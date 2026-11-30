@@ -1,6 +1,7 @@
 package org.vander.android.vinylify.designsystem.component
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -8,21 +9,24 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -32,6 +36,7 @@ import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VinylArmShadow
 import org.vander.android.vinylify.designsystem.VinylInk
 import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VotDimens.Deck
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -41,6 +46,9 @@ import kotlin.math.sqrt
 /** Course du bras entre repos et lecture, en ms. Même valeur que [VinylMiniTurntable]. */
 private const val ARM_TRAVEL_MS = 600
 
+/** Descente amortie, comme avec un lève-bras hydraulique, une fois le bras arrivé au-dessus du sillon. */
+private const val ARM_DROP_MS = 1_400
+
 /** Même courbe que les bras de [VinylLoader] et [VinylMiniTurntable] : les platines bougent pareil. */
 private val ARM_EASING = CubicBezierEasing(0.34f, 0.06f, 0.2f, 1f)
 
@@ -48,7 +56,7 @@ private val ARM_EASING = CubicBezierEasing(0.34f, 0.06f, 0.2f, 1f)
 private const val START_RADIUS = 0.93f
 
 /** Rayon atteint en fin de titre. Pas plus près du centre : le sillon serait caché sous la pochette. */
-private const val END_RADIUS = 0.52f
+private const val END_RADIUS = 0.40f
 
 /**
  * Bras relevé : l'aiguille est juste au-delà du bord du disque. Plus loin, la cellule sortirait de
@@ -101,20 +109,20 @@ private const val GRAB_FROM = 0.35f
 /** Cotes de la platine déduites de la taille du bloc, communes au dessin et au geste. */
 internal class ArmGeometry(
     size: Size,
-    discOverhangRatio: Float,
 ) {
-    /** Côté de la pochette = diamètre du disque. */
-    val side = size.width / (1f + discOverhangRatio)
+    private val unit = size.width / Deck.WIDTH
+
+    /** Diamètre du disque, unité de toutes les cotes du bras. */
+    val side = Deck.DISC * unit
     val discRadius = side / 2f
-    private val top = size.height - side
-    val center = Offset(size.width - discRadius, top + discRadius)
-    val pivot = Offset(size.width - PIVOT_INSET * side, top - PIVOT_RISE * side)
+    private val right = Deck.DISC_RIGHT * unit
+    private val top = Deck.DISC_BOTTOM * unit - side
+    val center = Offset(right - discRadius, top + discRadius)
+    val pivot = Offset(right - PIVOT_INSET * side, top - PIVOT_RISE * side)
     val length = ARM_LENGTH_RADII * discRadius
 
-    fun needleAt(progress: Float): Offset {
-        val radius = START_RADIUS + (END_RADIUS - START_RADIUS) * progress.coerceIn(0f, 1f)
-        return solveNeedle(pivot, center, length, radius * discRadius)
-    }
+    /** Pointe de lecture à l'avancement [progress] ; `null` : bras au repos, hors du disque. */
+    fun needleAt(progress: Float?): Offset = solveNeedle(pivot, center, length, needleRadiusAt(progress) * discRadius)
 
     /**
      * Inverse de [needleAt] : avancement du titre quand le bras vise [point]. Seule la direction
@@ -135,7 +143,7 @@ internal class ArmGeometry(
     /** Vrai si [point] est à moins de [slop] de la partie saisissable du bras. */
     fun grabs(
         point: Offset,
-        progress: Float,
+        progress: Float?,
         slop: Float,
     ): Boolean {
         val tip = needleAt(progress)
@@ -146,6 +154,9 @@ internal class ArmGeometry(
         return (toPoint - segment * along).getDistance() <= slop
     }
 }
+
+private fun needleRadiusAt(progress: Float?): Float =
+    if (progress == null) REST_RADIUS else START_RADIUS + (END_RADIUS - START_RADIUS) * progress.coerceIn(0f, 1f)
 
 private fun Offset.rotatedBy(radians: Float): Offset {
     val c = cos(radians)
@@ -163,7 +174,7 @@ private fun Offset.angle(): Float = atan2(y, x)
  * pour que ni le balayage de la pochette ni le glissement vertical ne réagissent. L'écart entre le
  * doigt et la pointe est conservé : le bras ne saute pas à la prise. Un simple appui ne change rien.
  *
- * @param progress avancement affiché, lu à l'appui pour savoir où se trouve le bras.
+ * @param progress avancement montré par le bras, `null` s'il est au repos ; lu à l'appui.
  * @param onDrag avancement visé, à chaque mouvement.
  * @param onRelease le doigt est levé après un déplacement.
  * @param onCancel le geste est interrompu après un déplacement.
@@ -171,17 +182,16 @@ private fun Offset.angle(): Float = atan2(y, x)
 fun Modifier.tonearmDrag(
     enabled: Boolean,
     key: Any?,
-    discOverhangRatio: Float,
-    progress: () -> Float,
+    progress: () -> Float?,
     onDrag: (Float) -> Unit,
     onRelease: () -> Unit,
     onCancel: () -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(key, discOverhangRatio) {
+    return pointerInput(key) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val geometry = ArmGeometry(size.toSize(), discOverhangRatio)
+            val geometry = ArmGeometry(size.toSize())
             val start = progress()
             if (!geometry.grabs(down.position, start, GRAB_SLOP.toPx())) return@awaitEachGesture
             down.consume()
@@ -210,51 +220,60 @@ fun Modifier.tonearmDrag(
 /**
  * Bras de platine posé par-dessus un disque qui dépasse d'une pochette (voir le Lecteur).
  *
- * La géométrie se déduit de la taille du bloc : [discOverhangRatio] donne le côté de la pochette
- * (`largeur / (1 + ratio)`), le disque est calé à droite et le surplus de hauteur au-dessus est
- * la place du pivot. Le composant ne dessine rien d'autre que le bras et son socle, et ne
- * capte aucun geste : voir [tonearmDrag].
+ * La géométrie se déduit de la largeur du bloc, aux proportions de [Deck]. Le composant ne dessine
+ * rien d'autre que le bras et son socle, et ne capte aucun geste : voir [tonearmDrag].
  *
- * - [playing] : l'aiguille repose sur le disque et avance vers l'intérieur avec [progress] ;
- *   à `false` le bras se relève et repart au repos, hors du disque, et l'ombre s'écarte pour
- *   donner la hauteur.
+ * - [playing] : l'aiguille descend sur le disque et avance vers l'intérieur avec [progress].
+ * - [held] : à l'arrêt, le bras reste en l'air au-dessus du sillon [progress] au lieu de repartir
+ *   au repos.
  * - [progress] : de 0 à 1, avancement du titre.
- * - [dragged] : le bras est tenu au doigt, il suit [progress] sans animation.
+ * - [dragged] : le bras est tenu au doigt, levé, et suit [progress] sans animation.
  */
 @Composable
 fun Tonearm(
     progress: Float,
     playing: Boolean,
-    discOverhangRatio: Float,
     modifier: Modifier = Modifier,
+    held: Boolean = false,
     dragged: Boolean = false,
 ) {
+    val onGroove = playing || held || dragged
+    val down = playing && !dragged
     val needleRadius by animateFloatAsState(
-        targetValue = if (playing) START_RADIUS + (END_RADIUS - START_RADIUS) * progress.coerceIn(0f, 1f) else REST_RADIUS,
+        targetValue = needleRadiusAt(progress.takeIf { onGroove }),
         animationSpec = if (dragged) snap() else tween(ARM_TRAVEL_MS, easing = ARM_EASING),
         label = "needleRadius",
     )
+    val haptic = LocalHapticFeedback.current
     val lift by animateFloatAsState(
-        targetValue = if (playing) 0f else 1f,
-        animationSpec = tween(ARM_TRAVEL_MS, easing = ARM_EASING),
+        targetValue = if (down) 0f else 1f,
+        animationSpec =
+            if (down) {
+                tween(ARM_DROP_MS, delayMillis = ARM_TRAVEL_MS, easing = LinearOutSlowInEasing)
+            } else {
+                tween(ARM_TRAVEL_MS, easing = ARM_EASING)
+            },
         label = "lift",
+        // Le contact de l'aiguille avec le disque.
+        finishedListener = { if (it == 0f) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
     )
 
     Canvas(modifier) {
-        val geometry = ArmGeometry(size, discOverhangRatio)
+        val geometry = ArmGeometry(size)
         val u = geometry.side
         val pivot = geometry.pivot
         val length = geometry.length
         val needle = solveNeedle(pivot, geometry.center, length, needleRadius * geometry.discRadius)
         val angle = atan2(needle.y - pivot.y, needle.x - pivot.x) * 180f / PI.toFloat()
 
-        // Ombre : proche de l'objet quand l'aiguille est posée, décalée quand le bras est levé.
-        val shadow = Color.Black.copy(alpha = 0.38f - 0.16f * lift)
-        translate(left = (0.012f + 0.03f * lift) * u, top = (0.02f + 0.05f * lift) * u) {
+        // Le socle ne se soulève pas : son ombre reste fixe. Celle du bras s'écarte avec la hauteur.
+        translate(left = 0.012f * u, top = 0.02f * u) { drawBase(pivot, u, flat = Color.Black.copy(alpha = 0.38f)) }
+        val shadow = Color.Black.copy(alpha = 0.55f - 0.27f * lift)
+        translate(left = (0.012f + 0.06f * lift) * u, top = (0.02f + 0.09f * lift) * u) {
             drawArm(pivot, u, length, angle, flat = shadow)
-            drawBase(pivot, u, flat = shadow)
         }
-        drawArm(pivot, u, length, angle, flat = null)
+        // Levé, le bras paraît un peu plus proche.
+        scale(1f + 0.05f * lift, pivot) { drawArm(pivot, u, length, angle, flat = null) }
         drawBase(pivot, u, flat = null)
     }
 }
@@ -340,7 +359,7 @@ private fun DrawScope.drawBase(
 @Composable
 private fun TonearmPreview() {
     AndroidAppTheme {
-        Tonearm(progress = 0.3f, playing = true, discOverhangRatio = 0.33f, modifier = Modifier.fillMaxWidth().height(300.dp))
+        Tonearm(progress = 0.3f, playing = true, modifier = Modifier.fillMaxWidth().aspectRatio(Deck.WIDTH / Deck.HEIGHT))
     }
 }
 
@@ -348,6 +367,6 @@ private fun TonearmPreview() {
 @Composable
 private fun TonearmRestPreview() {
     AndroidAppTheme {
-        Tonearm(progress = 0.3f, playing = false, discOverhangRatio = 0.33f, modifier = Modifier.fillMaxWidth().height(300.dp))
+        Tonearm(progress = 0.3f, playing = false, modifier = Modifier.fillMaxWidth().aspectRatio(Deck.WIDTH / Deck.HEIGHT))
     }
 }

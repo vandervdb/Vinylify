@@ -1,6 +1,18 @@
 package org.vander.android.vinylify.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import org.vander.android.vinylify.designsystem.VotDimens.Deck
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +42,6 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
@@ -49,7 +59,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
@@ -58,7 +67,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -180,10 +188,9 @@ fun PlayerScreen(
             .background(MaterialTheme.colorScheme.background)
             .drawGrainOverlay(alpha = 0.82f)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = VotDimens.screenPadding),
+            .navigationBarsPadding(),
     ) {
-        IconButton(onClick = onClose) {
+        IconButton(onClick = onClose, modifier = Modifier.padding(start = VotDimens.screenPadding)) {
             Icon(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = stringResource(R.string.content_desc_close_player),
@@ -200,11 +207,11 @@ fun PlayerScreen(
 
         // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
         // au-dessus de la platine, entre les deux blocs et sous les boutons.
-        Spacer(Modifier.height(VotDimens.space12))
+        Spacer(Modifier.height(VotDimens.space32))
         Spacer(Modifier.weight(0.4f))
         // Balayage de la pochette : gauche = suivant, droite = précédent. Les boutons du bas gardent
         // leur sens habituel (le précédent y redémarre le titre passé 3 s).
-        // Position visée au bras, montrée aussi par la barre. Remise à zéro à chaque titre.
+        // Position visée au bras, montrée aussi par les temps. Remise à zéro à chaque titre.
         val scrub = remember(nowPlaying.track) { ScrubState() }
         // Gardée après le relâchement jusqu'au nouvel état poussé, sinon le bras reviendrait un instant en arrière.
         LaunchedEffect(scrub, nowPlaying) { if (!scrub.dragging) scrub.positionMs = null }
@@ -225,7 +232,7 @@ fun PlayerScreen(
         )
         Spacer(Modifier.height(VotDimens.space12))
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = VotDimens.screenPadding), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 // Inertes tant que l'ID manque (fichier local, publicité) : rien vers quoi naviguer.
                 val albumId = nowPlaying.albumId
@@ -259,11 +266,11 @@ fun PlayerScreen(
 
         Spacer(Modifier.height(VotDimens.space20))
         Spacer(Modifier.weight(0.7f))
-        ProgressBar(nowPlaying, scrub.positionMs, onSeek)
+        Box(Modifier.padding(horizontal = VotDimens.screenPadding)) { PlaybackTimes(nowPlaying, scrub.positionMs) }
         Spacer(Modifier.height(VotDimens.space12))
 
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().padding(horizontal = VotDimens.screenPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -308,7 +315,7 @@ fun PlayerScreen(
         }
 
         Spacer(Modifier.weight(1.0f))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = VotDimens.screenPadding), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = onOpenLyrics) {
                 Text(stringResource(R.string.player_open_lyrics), color = VinylTextSecondary)
             }
@@ -328,15 +335,17 @@ private class ScrubState {
     /** Position visée ; `null` quand la platine suit la lecture. */
     var positionMs by mutableStateOf<Long?>(null)
     var dragging by mutableStateOf(false)
+
+    /** Bras déplacé à l'arrêt : il reste au-dessus du sillon choisi. */
+    var held by mutableStateOf(false)
 }
 
 /**
  * Platine du Lecteur : le disque reste en place, seule la pochette tourne au balayage de [CrateFlip]
  * (le geste doit partir de la pochette). Le bras, par-dessus, reste en place lui aussi, comme
- * la base d'une vraie platine ; en lecture, le déplacer avance ou recule le titre.
+ * la base d'une vraie platine ; le déplacer avance ou recule le titre, en lecture comme à l'arrêt.
  *
- * La pochette est réduite pour que pochette + dépassement du disque occupent exactement la largeur
- * disponible ; au-dessus, [VotDimens.TONEARM_HEADROOM_RATIO] de sa taille est réservé au pivot.
+ * Toutes les cotes viennent de [VotDimens.Deck], mises à l'échelle de la largeur disponible.
  */
 @Composable
 private fun PlayerTurntable(
@@ -354,21 +363,24 @@ private fun PlayerTurntable(
     val progress = if (nowPlaying.durationMs > 0) shown.toFloat() / nowPlaying.durationMs else 0f
     val currentProgress by rememberUpdatedState(progress)
     val currentSeek by rememberUpdatedState(onSeek)
+    val paused by rememberUpdatedState(nowPlaying.isPaused)
+    // La reprise repose le bras : la pause suivante le renverra au repos.
+    LaunchedEffect(scrub, nowPlaying.isPaused) { if (!nowPlaying.isPaused) scrub.held = false }
     // Course de la pochette (0 = au repos, 1 = sortie) : l'ombre qu'elle porte sur le disque s'efface avec elle.
     val slide = remember { mutableFloatStateOf(0f) }
 
     val armDrag =
         Modifier.tonearmDrag(
-            enabled = !nowPlaying.isPaused && nowPlaying.durationMs > 0,
+            enabled = nowPlaying.durationMs > 0,
             key = nowPlaying.track to nowPlaying.durationMs,
-            discOverhangRatio = VotDimens.PLAYER_DISC_OVERHANG_RATIO,
-            progress = { currentProgress },
+            progress = { currentProgress.takeIf { !paused || scrub.held } },
             onDrag = {
                 scrub.dragging = true
                 scrub.positionMs = (it * nowPlaying.durationMs).toLong()
             },
             onRelease = {
                 scrub.positionMs?.let(currentSeek)
+                scrub.held = paused
                 scrub.dragging = false
             },
             onCancel = {
@@ -378,46 +390,83 @@ private fun PlayerTurntable(
         )
 
     // Au-dessus du titre : la pochette qui tourne déborde de la platine par le bas.
-    BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f).then(armDrag)) {
-        val cover = maxWidth / (1f + VotDimens.PLAYER_DISC_OVERHANG_RATIO)
-        Box(Modifier.padding(top = cover * VotDimens.TONEARM_HEADROOM_RATIO).fillMaxWidth().height(cover)) {
-            TurntableDisc(
-                cover = cover,
-                albumName = nowPlaying.album,
-                track = nowPlaying.track,
-                spinning = !nowPlaying.isPaused,
-                // Lue au moment du swap : la position est celle de cet instant, pas celle de la dernière image.
-                currentLyric = { lyricsState.lineAt(interpolatePosition(nowPlaying)) },
-                shadowAlpha = { 1f - slide.floatValue },
-            )
-            CrateFlip(
-                current =
-                    Sleeve(
-                        trackKey = nowPlaying.track,
-                        coverUrl = spotifyImageUrl(nowPlaying.coverImageUri),
-                        title = nowPlaying.title,
-                        artist = nowPlaying.artist,
-                        album = nowPlaying.album,
-                    ),
-                neighbors = neighbors,
-                onNext = onNext,
-                onPrevious = onPrevious,
-                skipAnimation = skipAnimation,
-                slideFraction = slide,
-                modifier = Modifier.size(cover).align(Alignment.CenterStart),
-            ) { sleeve ->
-                TurntableCover(cover = cover, coverUrl = sleeve.coverUrl)
-            }
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .zIndex(1f)
+            .padding(horizontal = VotDimens.deckMargin)
+            .aspectRatio(Deck.WIDTH / Deck.HEIGHT)
+            .then(armDrag),
+    ) {
+        val unit = maxWidth / Deck.WIDTH
+        val cover = unit * Deck.COVER
+        TurntableDisc(
+            disc = unit * Deck.DISC,
+            albumName = nowPlaying.album,
+            track = nowPlaying.track,
+            spinning = !nowPlaying.isPaused,
+            // Lue au moment du swap : la position est celle de cet instant, pas celle de la dernière image.
+            currentLyric = { lyricsState.lineAt(interpolatePosition(nowPlaying)) },
+            shadowAlpha = { 1f - slide.floatValue },
+            modifier = Modifier.offset(x = unit * (Deck.DISC_RIGHT - Deck.DISC), y = unit * (Deck.DISC_BOTTOM - Deck.DISC)),
+        )
+        CrateFlip(
+            current =
+                Sleeve(
+                    trackKey = nowPlaying.track,
+                    coverUrl = spotifyImageUrl(nowPlaying.coverImageUri),
+                    title = nowPlaying.title,
+                    artist = nowPlaying.artist,
+                    album = nowPlaying.album,
+                ),
+            neighbors = neighbors,
+            onNext = onNext,
+            onPrevious = onPrevious,
+            skipAnimation = skipAnimation,
+            slideFraction = slide,
+            modifier = Modifier.offset(y = unit * (Deck.COVER_BOTTOM - Deck.COVER)).size(cover),
+        ) { sleeve ->
+            TurntableCover(cover = cover, coverUrl = sleeve.coverUrl)
         }
         Tonearm(
             progress = progress,
             playing = !nowPlaying.isPaused,
-            discOverhangRatio = VotDimens.PLAYER_DISC_OVERHANG_RATIO,
             modifier = Modifier.matchParentSize(),
+            held = scrub.held,
             dragged = scrub.dragging,
+        )
+        // Sans barre de progression, c'est par là que TalkBack lit et règle la position.
+        val label = stringResource(R.string.content_desc_playback_position)
+        val times = stringResource(R.string.playback_position_state, formatTime(shown), formatTime(nowPlaying.durationMs))
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .width(maxWidth - cover)
+                .fillMaxHeight()
+                // Au repos, le bras longe le bord de l'écran : sans cela, le tirer ferait « retour ».
+                // Android n'exempte que 200 dp par bord, d'où une bande limitée à la course du bras.
+                .systemGestureExclusion { bounds ->
+                    val height = bounds.size.height.toFloat()
+                    Rect(0f, height * ARM_STRIP_TOP, bounds.size.width.toFloat(), height * ARM_STRIP_BOTTOM)
+                }.semantics {
+                    contentDescription = label
+                    stateDescription = times
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f, SEEK_STEPS)
+                    setProgress { target ->
+                        currentSeek((target.coerceIn(0f, 1f) * nowPlaying.durationMs).toLong())
+                        true
+                    }
+                },
         )
     }
 }
+
+/** Crans proposés à TalkBack : un pas de 5 % du titre. */
+private const val SEEK_STEPS = 19
+
+/** Bande du bord droit prise au geste système, en parts de la hauteur de la platine. */
+private const val ARM_STRIP_TOP = 0.2f
+private const val ARM_STRIP_BOTTOM = 0.8f
 
 private const val GROOVE_RING_RADIUS = 0.83f
 
@@ -432,24 +481,25 @@ private const val COVER_SHADOW_REACH_RATIO = 0.24f
 private const val GROOVE_TEXT_MAX_ARC_DEGREES = 150f
 
 private val HIDDEN_ARC =
-    coverHiddenArc(VotDimens.PLAYER_DISC_OVERHANG_RATIO, GROOVE_RING_RADIUS, GROOVE_TEXT_MAX_ARC_DEGREES)
+    coverHiddenArc(Deck.DISC_OVERHANG_RATIO, GROOVE_RING_RADIUS, GROOVE_TEXT_MAX_ARC_DEGREES)
 
 /**
- * Le disque, immobile dans son cadre : il a le diamètre de la pochette ([cover]), passe derrière elle
- * et dépasse à droite de [VotDimens.PLAYER_DISC_OVERHANG_RATIO]. Le nom de l'album, ou la ligne de
+ * Le disque, immobile dans son cadre, de diamètre [disc] : il passe derrière la pochette
+ * et dépasse à droite de [Deck.DISC_OVERHANG_RATIO]. Le nom de l'album, ou la ligne de
  * paroles en cours, est gravé sur un sillon et tourne avec lui.
  *
  * @param shadowAlpha opacité de l'ombre de la pochette sur le disque, lue au dessin : elle baisse
  *   quand la pochette s'éloigne.
  */
 @Composable
-private fun BoxScope.TurntableDisc(
-    cover: Dp,
+private fun TurntableDisc(
+    disc: Dp,
     albumName: String,
     track: Any?,
     spinning: Boolean,
     currentLyric: () -> String?,
     shadowAlpha: () -> Float,
+    modifier: Modifier = Modifier,
 ) {
     SpinningDisc(
         spinning = spinning,
@@ -463,13 +513,12 @@ private fun BoxScope.TurntableDisc(
         swappedGrooveText = currentLyric,
         // Nouveau titre : le nom de l'album revient tout de suite, tant que les paroles n'ont pas commencé.
         resetKey = track,
-        // Calé à droite : il dépasse de la pochette de PLAYER_DISC_OVERHANG_RATIO, sans décalage en plus.
-        modifier = Modifier.size(cover).align(Alignment.CenterEnd),
+        modifier = modifier.size(disc),
     )
     // Ombre de la pochette sur le disque. À part, donc fixe : le disque tourne, pas l'ombre. Limitée
     // au disque, car au-delà de la pochette il n'y a rien sur quoi la porter. Lumière en haut à gauche.
-    Canvas(Modifier.size(cover).align(Alignment.CenterEnd).graphicsLayer { alpha = shadowAlpha() }) {
-        val edge = size.width * (1f - VotDimens.PLAYER_DISC_OVERHANG_RATIO)
+    Canvas(modifier.size(disc).graphicsLayer { alpha = shadowAlpha() }) {
+        val edge = size.width * (1f - Deck.DISC_OVERHANG_RATIO)
         clipPath(Path().apply { addOval(Rect(Offset.Zero, size)) }) {
             drawRect(
                 Brush.horizontalGradient(
@@ -514,56 +563,16 @@ private fun TurntableCover(
     )
 }
 
-/**
- * Barre de progression interpolée.
- *
- * Le SDK ne pousse la position qu'aux changements d'état ; elle ne s'écoule pas toute seule.
- * On repart donc de `positionMs` au moment `emittedAtElapsedMs` et on ajoute le temps écoulé
- * tant que la lecture n'est pas en pause. Pendant un glissement, la position affichée est celle
- * du doigt, et le `seekTo` n'est envoyé qu'au relâchement. [scrubMs], position visée au bras de la
- * platine, prend le pas quand elle est renseignée.
- */
+/** Temps écoulé et durée. [scrubMs], position visée au bras, prend le pas quand elle est renseignée. */
 @Composable
-private fun ProgressBar(
+private fun PlaybackTimes(
     nowPlaying: NowPlaying,
     scrubMs: Long?,
-    onSeek: (Long) -> Unit,
 ) {
-    var position by remember(nowPlaying) { mutableLongStateOf(interpolatePosition(nowPlaying)) }
-    var dragging by remember { mutableStateOf(false) }
-
-    LaunchedEffect(nowPlaying) {
-        while (true) {
-            if (!dragging) position = interpolatePosition(nowPlaying)
-            delay(TICK_MS)
-        }
-    }
-
-    val shown = scrubMs ?: position
-
-    Column {
-        Slider(
-            value = shown.toFloat(),
-            onValueChange = {
-                dragging = true
-                position = it.toLong()
-            },
-            onValueChangeFinished = {
-                onSeek(position)
-                dragging = false
-            },
-            valueRange = 0f..nowPlaying.durationMs.coerceAtLeast(1).toFloat(),
-            colors =
-                SliderDefaults.colors(
-                    thumbColor = VinylPurple,
-                    activeTrackColor = VinylPurple,
-                    inactiveTrackColor = VinylTextMuted.copy(alpha = 0.3f),
-                ),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(shown), style = DurationTextStyle, color = VinylTextSecondary)
-            Text(formatTime(nowPlaying.durationMs), style = DurationTextStyle, color = VinylTextSecondary)
-        }
+    val position = rememberLivePosition(nowPlaying)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatTime(scrubMs ?: position), style = DurationTextStyle, color = VinylTextSecondary)
+        Text(formatTime(nowPlaying.durationMs), style = DurationTextStyle, color = VinylTextSecondary)
     }
 }
 

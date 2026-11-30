@@ -97,6 +97,8 @@
     <!-- Écran 06 « Lecteur » -->
     <string name="player_nothing_playing">Rien en cours de lecture</string>
     <string name="content_desc_close_player">Fermer le lecteur</string>
+    <string name="content_desc_playback_position">Position de lecture</string>
+    <string name="playback_position_state">%1$s sur %2$s</string>
     <string name="content_desc_shuffle">Lecture aléatoire</string>
     <string name="content_desc_previous">Titre précédent</string>
     <string name="content_desc_next">Titre suivant</string>
