@@ -15,6 +15,10 @@ import org.vander.spotify.android.RepeatMode
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
+import org.vander.spotify.model.Album
+import org.vander.spotify.model.Image
+import org.vander.spotify.model.Queue
+import org.vander.spotify.model.Track
 import org.vander.spotify.model.TrackId
 import org.vander.spotify.testing.FakeSpotifyClient
 
@@ -98,6 +102,20 @@ class PlayerViewModelTest {
             assertEquals(1, player.connectCalls)
             watcher.cancel()
         }
+
+    @Test
+    fun `la pochette suivante est connue des le changement de titre, avant la relecture de la file`() {
+        val queued = listOf("t2", "t3").map { Track(TrackId(it), it, album = Album(it, it, listOf(Image("https://i/$it")))) }
+        val subject = viewModel()
+        client.emitQueue(Queue(currentlyPlaying = Track(TrackId("t1"), "t1"), upcoming = queued))
+        player.emitNowPlaying(nowPlaying())
+        assertEquals("https://i/t2", subject.neighbors.value.next?.coverUrl)
+
+        // La file n'a pas encore suivi : elle annonce toujours t1 en cours.
+        player.emitNowPlaying(nowPlaying().copy(track = TrackId("t2")))
+
+        assertEquals("https://i/t3", subject.neighbors.value.next?.coverUrl)
+    }
 
     @Test
     fun `togglePlayPause met en pause un titre qui joue`() {

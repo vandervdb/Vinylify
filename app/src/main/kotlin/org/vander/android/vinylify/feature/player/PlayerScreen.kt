@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,6 +46,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -63,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -73,7 +78,7 @@ import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.DurationTextStyle
 import org.vander.android.vinylify.R
-import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.util.largeCoverRequest
 import org.vander.android.vinylify.designsystem.VinylPurple
 import org.vander.android.vinylify.designsystem.VinylPurpleSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
@@ -122,10 +127,12 @@ fun NavGraphBuilder.playerNavGraph(
         val viewModel = playerOwner(entry)
         val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
         val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
+        val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
         PlayerScreen(
             nowPlaying = nowPlaying,
             isSaved = isSaved,
+            neighbors = neighbors,
             lyricsState = lyricsState,
             onClose = onClose,
             onOpenQueue = onOpenQueue,
@@ -148,6 +155,7 @@ fun NavGraphBuilder.playerNavGraph(
 fun PlayerScreen(
     nowPlaying: NowPlaying?,
     isSaved: Boolean?,
+    neighbors: CoverNeighbors,
     lyricsState: LyricsState,
     onClose: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -207,6 +215,7 @@ fun PlayerScreen(
         }
         PlayerTurntable(
             nowPlaying = nowPlaying,
+            neighbors = neighbors,
             scrub = scrub,
             onSeek = onSeek,
             lyricsState = lyricsState,
@@ -322,7 +331,7 @@ private class ScrubState {
 }
 
 /**
- * Platine du Lecteur : le disque reste en place, seule la pochette glisse au balayage de [SwipeToSkip]
+ * Platine du Lecteur : le disque reste en place, seule la pochette tourne au balayage de [CrateFlip]
  * (le geste doit partir de la pochette). Le bras, par-dessus, reste en place lui aussi, comme
  * la base d'une vraie platine ; en lecture, le déplacer avance ou recule le titre.
  *
@@ -332,6 +341,7 @@ private class ScrubState {
 @Composable
 private fun PlayerTurntable(
     nowPlaying: NowPlaying,
+    neighbors: CoverNeighbors,
     scrub: ScrubState,
     onSeek: (Long) -> Unit,
     lyricsState: LyricsState,
@@ -367,7 +377,8 @@ private fun PlayerTurntable(
             },
         )
 
-    BoxWithConstraints(Modifier.fillMaxWidth().then(armDrag)) {
+    // Au-dessus du titre : la pochette qui tourne déborde de la platine par le bas.
+    BoxWithConstraints(Modifier.fillMaxWidth().zIndex(1f).then(armDrag)) {
         val cover = maxWidth / (1f + VotDimens.PLAYER_DISC_OVERHANG_RATIO)
         Box(Modifier.padding(top = cover * VotDimens.TONEARM_HEADROOM_RATIO).fillMaxWidth().height(cover)) {
             TurntableDisc(
@@ -379,17 +390,23 @@ private fun PlayerTurntable(
                 currentLyric = { lyricsState.lineAt(interpolatePosition(nowPlaying)) },
                 shadowAlpha = { 1f - slide.floatValue },
             )
-            SwipeToSkip(
-                trackKey = nowPlaying.track,
-                item = spotifyImageUrl(nowPlaying.coverImageUri),
+            CrateFlip(
+                current =
+                    Sleeve(
+                        trackKey = nowPlaying.track,
+                        coverUrl = spotifyImageUrl(nowPlaying.coverImageUri),
+                        title = nowPlaying.title,
+                        artist = nowPlaying.artist,
+                        album = nowPlaying.album,
+                    ),
+                neighbors = neighbors,
                 onNext = onNext,
                 onPrevious = onPrevious,
-                modifier = Modifier.fillMaxSize(),
                 skipAnimation = skipAnimation,
                 slideFraction = slide,
-                gestureWidth = cover,
-            ) { coverUrl ->
-                TurntableCover(cover = cover, coverUrl = coverUrl)
+                modifier = Modifier.size(cover).align(Alignment.CenterStart),
+            ) { sleeve ->
+                TurntableCover(cover = cover, coverUrl = sleeve.coverUrl)
             }
         }
         Tonearm(
@@ -472,7 +489,11 @@ private fun TurntableCover(
     cover: Dp,
     coverUrl: String?,
 ) {
-    SpotifyTrackCover(
+    AsyncImage(
+        // Sans image d'attente : préchargée, la pochette vient aussitôt de la mémoire.
+        model = largeCoverRequest(LocalContext.current, coverUrl),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
         modifier =
             Modifier
                 .size(cover)
@@ -489,8 +510,7 @@ private fun TurntableCover(
                         cornerRadius = CornerRadius(4.dp.toPx()),
                         style = Stroke(width = 1.dp.toPx()),
                     )
-                },
-        model = coverUrl,
+                }.clip(CoverShape),
     )
 }
 

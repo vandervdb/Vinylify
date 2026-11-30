@@ -3,20 +3,26 @@ package org.vander.android.vinylify.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.PlayerConnection
 import org.vander.spotify.android.RepeatMode
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.auth.SessionState
+import org.vander.spotify.model.Track
 import javax.inject.Inject
 
 /**
@@ -41,9 +47,14 @@ class PlayerViewModel
         private val _isSaved = MutableStateFlow<Boolean?>(null)
         val isSaved: StateFlow<Boolean?> = _isSaved.asStateFlow()
 
+        /** Pochettes de part et d'autre du titre joué, pour les montrer pendant qu'on feuillette. */
+        private val _neighbors = MutableStateFlow(CoverNeighbors())
+        val neighbors: StateFlow<CoverNeighbors> = _neighbors.asStateFlow()
+
         init {
             connectWhenSignedIn()
             trackSavedState()
+            trackNeighbors()
         }
 
         fun toggleSave() {
@@ -132,6 +143,41 @@ class PlayerViewModel
             }
         }
 
+        /**
+         * La précédente vient des titres vus passer ; la suivante de la file d'attente, relue tant
+         * qu'elle annonce encore l'ancien titre (la Web API met un instant à suivre).
+         */
+        private fun trackNeighbors() {
+            val history = CoverHistory()
+            // Dernière file connue : elle annonce déjà la pochette d'après quand le titre change.
+            var upcoming = emptyList<Track>()
+            viewModelScope.launch {
+                player.nowPlaying
+                    .filterNotNull()
+                    .distinctUntilChangedBy { it.track }
+                    .collectLatest { playing ->
+                        val track = playing.track ?: return@collectLatest
+                        val sleeve =
+                            Sleeve(track, spotifyImageUrl(playing.coverImageUri), playing.title, playing.artist, playing.album)
+                        val position = upcoming.indexOfFirst { it.id == track }
+                        val known = if (position >= 0) upcoming.getOrNull(position + 1)?.toSleeve() else null
+                        _neighbors.value = CoverNeighbors(previous = history.onTrack(sleeve), next = known)
+                        repeat(QUEUE_ATTEMPTS) { attempt ->
+                            val queue = spotify.refreshQueue().getOrNull()
+                            if (queue?.currentlyPlaying?.id == track) {
+                                upcoming = queue.upcoming
+                                _neighbors.update { it.copy(next = upcoming.firstOrNull()?.toSleeve()) }
+                                return@collectLatest
+                            }
+                            delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
+                        }
+                    }
+            }
+        }
+
+        private fun Track.toSleeve() =
+            Sleeve(id, album?.images?.firstOrNull()?.url, name, artistNames, album?.name.orEmpty())
+
         private fun connectWhenSignedIn() {
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
@@ -146,5 +192,7 @@ class PlayerViewModel
 
         private companion object {
             const val RESTART_THRESHOLD_MS = 3_000L
+            const val QUEUE_ATTEMPTS = 4
+            const val QUEUE_RETRY_STEP_MS = 1_000L
         }
     }
