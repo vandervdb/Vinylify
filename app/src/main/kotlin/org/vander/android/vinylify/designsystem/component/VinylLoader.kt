@@ -205,7 +205,7 @@ private fun rememberLoaderAngles(cycleMs: Int): LoaderAngles {
     return LoaderAngles(disc = { discAngle }, arm = { armAngle })
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun VinylLoaderPreview() {
     AndroidAppTheme {
@@ -213,7 +213,7 @@ private fun VinylLoaderPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun VinylLoaderAtRestPreview() {
     AndroidAppTheme {

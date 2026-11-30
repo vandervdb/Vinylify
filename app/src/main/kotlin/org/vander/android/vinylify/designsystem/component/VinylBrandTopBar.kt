@@ -123,7 +123,7 @@ private fun BrandDot() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF7C5CFF)
+@Preview(showBackground = true, backgroundColor = 0xFFD9783F)
 @Composable
 private fun VinylBrandTopBarPreview() {
     AndroidAppTheme {

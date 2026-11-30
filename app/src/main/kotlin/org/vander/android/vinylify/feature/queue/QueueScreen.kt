@@ -159,7 +159,7 @@ private fun formatDuration(ms: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun QueueScreenPreview() {
     fun track(

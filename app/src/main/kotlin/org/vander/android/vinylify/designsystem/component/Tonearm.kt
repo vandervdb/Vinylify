@@ -371,7 +371,7 @@ private fun DrawScope.drawBase(
     if (flat == null) drawCircle(VinylInk, radius = 0.009f * u, center = pivot)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, widthDp = 360)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, widthDp = 360)
 @Composable
 private fun TonearmPreview() {
     AndroidAppTheme {
@@ -379,7 +379,7 @@ private fun TonearmPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, widthDp = 360, name = "Relevé")
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, widthDp = 360, name = "Relevé")
 @Composable
 private fun TonearmRestPreview() {
     AndroidAppTheme {

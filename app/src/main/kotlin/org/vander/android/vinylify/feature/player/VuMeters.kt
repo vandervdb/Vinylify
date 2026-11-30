@@ -68,8 +68,8 @@ private const val SCALE_SWEEP = 1.46f
 private const val RED_START = -1.15f
 private const val SCALE_END = -0.84f
 
-private val Dial = Color(0xFFEDE9F6)
-private val DialInk = Color(0xFF1D1830)
+private val Dial = Color(0xFFECEEF2)
+private val DialInk = Color(0xFF14202F)
 private val DialRed = Color(0xFFC0392B)
 private val LampVeil = Color(0xFF301C0C)
 private val LampColors =

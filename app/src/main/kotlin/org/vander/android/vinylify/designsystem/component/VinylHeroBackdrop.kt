@@ -46,7 +46,7 @@ fun VinylHeroBackdrop(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun VinylHeroBackdropPreview() {
     AndroidAppTheme {

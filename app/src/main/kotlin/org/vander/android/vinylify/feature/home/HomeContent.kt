@@ -483,19 +483,19 @@ private val previewState =
         isLoaded = true,
     )
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, heightDp = 900)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, heightDp = 900)
 @Composable
 private fun HomeContentPreview() {
     AndroidAppTheme { HomeContent(state = previewState, modifier = Modifier.fillMaxSize()) }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, heightDp = 900, name = "Nothing played yet")
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, heightDp = 900, name = "Nothing played yet")
 @Composable
 private fun HomeContentEmptyPreview() {
     AndroidAppTheme { HomeContent(state = HomeUiState(isLoaded = true), modifier = Modifier.fillMaxSize()) }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, heightDp = 900, name = "Load failed")
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, heightDp = 900, name = "Load failed")
 @Composable
 private fun HomeContentFailedPreview() {
     AndroidAppTheme { HomeContent(state = HomeUiState(loadFailed = true), modifier = Modifier.fillMaxSize()) }

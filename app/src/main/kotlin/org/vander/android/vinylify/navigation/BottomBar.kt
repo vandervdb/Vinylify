@@ -48,7 +48,7 @@ private val DockShape = RoundedCornerShape(percent = 50)
  * container `#16121E`, `1px solid rgba(255,255,255,0.07)`, `border-radius: 999px`,
  * `padding: 12px 8px`, `box-shadow: 0 12px 40px rgba(0,0,0,0.5)`, `space-around`;
  * selected item `rgba(124,92,255,0.18)`, `border-radius: 999px`, `padding: 6px 14px`,
- * label 12px/600 `#C7B4FF` (sans icône, choix postérieur à la maquette); unselected icons `#7A7387`.
+ * label 12px/600 `#F4BE95` (sans icône, choix postérieur à la maquette); unselected icons `#6F7C90`.
  */
 @Composable
 fun BottomBar(
