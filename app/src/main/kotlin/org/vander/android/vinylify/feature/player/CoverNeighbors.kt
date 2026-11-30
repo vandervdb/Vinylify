@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.player
 
+import org.vander.spotify.android.NowPlaying
+
 /** Une pochette du bac : sa face, et de quoi écrire son dos. */
 data class Sleeve(
     val trackKey: Any?,
@@ -14,6 +16,39 @@ data class CoverNeighbors(
     val previous: Sleeve? = null,
     val next: Sleeve? = null,
 )
+
+/** Durée du défilement des pochettes, quel que soit le nombre de titres sautés. */
+internal const val RIFFLE_MS = 1_200
+
+/** Attente avant de défiler : le temps que la sous-pochette rentre. */
+internal const val RIFFLE_DELAY_MS = 700
+
+/** Marge avant de rendre la platine à la lecture : les images de l'animation démarrent après le saut. */
+internal const val RIFFLE_SETTLE_MS = 200
+
+private const val RIFFLE_MAX_COVERS = 5
+
+/**
+ * Saut vers un titre plus loin dans la file. Tant qu'il dure, la platine reste sur [from] et fait
+ * défiler [covers], dont la dernière est celle du titre choisi.
+ */
+data class QueueJump(
+    val from: NowPlaying,
+    val covers: List<Sleeve>,
+)
+
+/** Au plus [RIFFLE_MAX_COVERS] pochettes réparties sur le trajet, la dernière toujours comprise. */
+internal fun riffleCovers(passed: List<Sleeve>): List<Sleeve> {
+    if (passed.size <= RIFFLE_MAX_COVERS) return passed
+    return (1..RIFFLE_MAX_COVERS).map { passed[it * passed.size / RIFFLE_MAX_COVERS - 1] }
+}
+
+/** Durée de chaque rotation d'un défilement de [count] pochettes : la dernière, qui se pose, prend le double. */
+internal fun riffleDurations(count: Int): List<Int> {
+    if (count <= 0) return emptyList()
+    val step = RIFFLE_MS / (count + 1)
+    return List(count - 1) { step } + (RIFFLE_MS - step * (count - 1))
+}
 
 /**
  * Titres vus passer, pour retrouver la pochette précédente : la Web API ne la donne pas.

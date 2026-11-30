@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.player
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.imageLoader
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -118,6 +120,7 @@ fun CrateFlip(
     skipAnimation: SkipAnimationState,
     slideFraction: MutableFloatState,
     modifier: Modifier = Modifier,
+    riffle: List<Sleeve>? = null,
     front: @Composable (Sleeve) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -132,6 +135,7 @@ fun CrateFlip(
     val currentNeighbors by rememberUpdatedState(neighbors)
     val currentNext by rememberUpdatedState(onNext)
     val currentPrevious by rememberUpdatedState(onPrevious)
+    val riffling by rememberUpdatedState(riffle != null)
 
     // Chargées d'avance, pour que la pochette découverte soit là dès le début du geste.
     val context = LocalContext.current
@@ -179,11 +183,33 @@ fun CrateFlip(
         }
     }
 
+    // Saut dans la file : les pochettes du trajet sont feuilletées d'une traite, à durée fixe.
+    LaunchedEffect(riffle) {
+        val covers = riffle ?: return@LaunchedEffect
+        covers.forEach { cover -> cover.coverUrl?.let { context.imageLoader.enqueue(largeCoverRequest(context, it)) } }
+        delay(RIFFLE_DELAY_MS.toLong())
+        val durations = riffleDurations(covers.size)
+        covers.forEachIndexed { index, cover ->
+            progress.snapTo(0f)
+            flip = Flip(from = shown, to = cover, forward = true)
+            val easing = if (index == covers.lastIndex) EASE_OUT else LinearEasing
+            progress.animateTo(1f, tween(durations[index], easing = easing))
+            rest(cover)
+        }
+    }
+
     // Titre changé d'ailleurs que du doigt, ou simples détails du titre courant arrivés après coup.
-    LaunchedEffect(current) {
-        if (settling) return@LaunchedEffect
+    // La fin d'un saut le relance aussi : s'il a échoué, la pochette revient au titre joué.
+    LaunchedEffect(current, riffle == null) {
+        if (settling || riffle != null) return@LaunchedEffect
         if (current.trackKey == shown.trackKey) {
             if (flip == null) shown = current
+            return@LaunchedEffect
+        }
+        // Un saut peut s'achever un instant avant sa dernière rotation : on la termine au lieu de la rejouer.
+        if (flip?.forward == true && flip?.to?.trackKey == current.trackKey) {
+            turnTo(1f)
+            rest(current)
             return@LaunchedEffect
         }
         // L'indice de SkipAnimationState vaut +1 pour « précédent ».
@@ -206,7 +232,7 @@ fun CrateFlip(
             detectHorizontalDragGestures(
                 onDragStart = {
                     dragPx = 0f
-                    accepted = !settling && flip == null
+                    accepted = !settling && !riffling && flip == null
                 },
                 onHorizontalDrag = { change, delta ->
                     change.consume()

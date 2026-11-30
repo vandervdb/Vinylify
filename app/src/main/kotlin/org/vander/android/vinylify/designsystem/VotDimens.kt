@@ -44,11 +44,33 @@ object VotDimens {
         const val DISC = 232f
         const val DISC_RIGHT = 312f
         const val DISC_BOTTOM = 264f
-        const val COVER = 222f
-        const val COVER_BOTTOM = 259f
+        const val COVER = 196f
+        const val COVER_BOTTOM = 246f
 
-        /** Part du disque qui dépasse à droite de la pochette, en diamètres. */
-        const val DISC_OVERHANG_RATIO = (DISC_RIGHT - COVER) / DISC
+        /** Jante du plateau autour du vinyle ; [DISC] est le diamètre du plateau. */
+        const val PLATTER_RIM = 9f
+        const val VINYL = DISC - 2 * PLATTER_RIM
+
+        /** Part du vinyle qui dépasse à droite de la pochette, en diamètres. */
+        const val DISC_OVERHANG_RATIO = (DISC_RIGHT - PLATTER_RIM - COVER) / VINYL
+
+        /**
+         * Sous-pochette : son décalage depuis la gauche, rentrée puis sortie, et sa marge haute et basse
+         * une fois rentrée. Sortie, elle grandit jusqu'à [SLEEVE_WIDTH] x [SLEEVE_HEIGHT] pour que la liste respire.
+         */
+        const val SLEEVE_IN = 18f
+        const val SLEEVE_OUT = 82f
+        const val SLEEVE_INSET = 4f
+        const val SLEEVE_WIDTH = 222f
+        const val SLEEVE_HEIGHT = 214f
+        const val SLEEVE_TOP = 41f
+
+        /** Écart de la pochette vers la gauche quand la sous-pochette sort. */
+        const val COVER_ASIDE = 124f
+
+        /** Zone touchée pour sortir la sous-pochette : le bord droit de la pochette et ce qui dépasse. */
+        const val SLEEVE_TOUCH_FROM = 170f
+        const val SLEEVE_TOUCH_TO = 222f
     }
 
     /** Marge latérale de la platine : elle va plus près des bords que le reste de l'écran. */
