@@ -79,6 +79,29 @@ val ListTitleTextStyle =
         letterSpacing = 0.2.sp,
     )
 
+// Lecteur « Platine 1978 » : Michroma, d'allure façade hi-fi, pour les libellés et les chiffres,
+// Space Grotesk pour le titre joué. Le reste de l'app ne les utilise pas.
+private val Michroma = FontFamily(Font(GoogleFont("Michroma"), googleFontProvider, FontWeight.Normal))
+private val SpaceGrotesk = FontFamily(Font(GoogleFont("Space Grotesk"), googleFontProvider, FontWeight.SemiBold))
+
+val DeckLabelTextStyle =
+    TextStyle(
+        fontFamily = Michroma,
+        fontWeight = FontWeight.Normal,
+        fontSize = 8.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 1.1.sp,
+    )
+
+val DeckTitleTextStyle =
+    TextStyle(
+        fontFamily = SpaceGrotesk,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 27.sp,
+        letterSpacing = 0.sp,
+    )
+
 // Set of Material typography styles to start with
 val Typography =
     Typography(

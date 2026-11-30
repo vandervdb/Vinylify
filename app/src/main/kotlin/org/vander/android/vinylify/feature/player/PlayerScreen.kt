@@ -1,6 +1,12 @@
 package org.vander.android.vinylify.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextOverflow
+import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
+import org.vander.android.vinylify.designsystem.DeckTitleTextStyle
+import org.vander.android.vinylify.designsystem.VinylOutline
+import org.vander.android.vinylify.designsystem.VinylSurfaceHigh
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,18 +33,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,12 +81,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
-import org.vander.android.vinylify.designsystem.ListTitleTextStyle
-import org.vander.android.vinylify.designsystem.DurationTextStyle
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.util.largeCoverRequest
 import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -107,7 +102,6 @@ import org.vander.android.vinylify.navigation.modalEnter
 import org.vander.android.vinylify.navigation.modalExit
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.android.NowPlaying
-import org.vander.spotify.android.RepeatMode
 
 /**
  * Écran 06, **modale** : il vit à la racine du graphe, hors de `MainGraph`, donc `ScreenChrome`
@@ -239,16 +233,18 @@ fun PlayerScreen(
                 val artistId = nowPlaying.artistId
                 Text(
                     nowPlaying.title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = DeckTitleTextStyle,
                     color = VinylTextEmphasis,
-                    maxLines = 2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(enabled = albumId != null) { albumId?.let(onOpenAlbum) },
                 )
                 Text(
                     nowPlaying.artist,
-                    style = ListTitleTextStyle,
-                    color = VinylTextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VinylTextMuted,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(enabled = artistId != null) { artistId?.let(onOpenArtist) },
                 )
             }
@@ -266,61 +262,33 @@ fun PlayerScreen(
 
         Spacer(Modifier.height(VotDimens.space20))
         Spacer(Modifier.weight(0.7f))
-        Box(Modifier.padding(horizontal = VotDimens.screenPadding)) { PlaybackTimes(nowPlaying, scrub.positionMs) }
-        Spacer(Modifier.height(VotDimens.space12))
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = VotDimens.screenPadding),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onToggleShuffle) {
-                Icon(
-                    Icons.Filled.Shuffle,
-                    contentDescription = stringResource(R.string.content_desc_shuffle),
-                    tint = if (nowPlaying.shuffle) VinylPurpleSoft else VinylTextMuted,
-                )
-            }
-            IconButton(onClick = {
+        PlayerFace(nowPlaying, scrub.positionMs, Modifier.padding(horizontal = VotDimens.screenPadding))
+        Spacer(Modifier.height(VotDimens.space14))
+        MechanicalKeys(
+            playing = !nowPlaying.isPaused,
+            shuffle = nowPlaying.shuffle,
+            repeat = nowPlaying.repeat,
+            onToggleShuffle = onToggleShuffle,
+            onPrevious = {
                 skipAnimation.expectPrevious()
                 onSkipPrevious()
-            }) {
-                Icon(Icons.Filled.SkipPrevious, stringResource(R.string.content_desc_previous), tint = VinylTextEmphasis, modifier = Modifier.size(36.dp))
-            }
-            IconButton(
-                onClick = onTogglePlayPause,
-                modifier = Modifier.size(72.dp).background(VinylPurple, CircleShape),
-            ) {
-                Icon(
-                    if (nowPlaying.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                    contentDescription =
-                        stringResource(if (nowPlaying.isPaused) R.string.content_desc_play else R.string.content_desc_pause),
-                    tint = Color.White,
-                    modifier = Modifier.size(36.dp),
-                )
-            }
-            IconButton(onClick = {
+            },
+            onTogglePlayPause = onTogglePlayPause,
+            onNext = {
                 skipAnimation.expectNext()
                 onSkipNext()
-            }) {
-                Icon(Icons.Filled.SkipNext, stringResource(R.string.content_desc_next), tint = VinylTextEmphasis, modifier = Modifier.size(36.dp))
-            }
-            IconButton(onClick = onCycleRepeat) {
-                Icon(
-                    if (nowPlaying.repeat == RepeatMode.Track) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = stringResource(R.string.content_desc_repeat),
-                    tint = if (nowPlaying.repeat == RepeatMode.Off) VinylTextMuted else VinylPurpleSoft,
-                )
-            }
-        }
+            },
+            onCycleRepeat = onCycleRepeat,
+            modifier = Modifier.padding(horizontal = VotDimens.screenPadding),
+        )
 
         Spacer(Modifier.weight(1.0f))
         Row(Modifier.fillMaxWidth().padding(horizontal = VotDimens.screenPadding), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onClick = onOpenLyrics) {
-                Text(stringResource(R.string.player_open_lyrics), color = VinylTextSecondary)
+                Text(stringResource(R.string.player_open_lyrics).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
             }
             TextButton(onClick = onOpenQueue) {
-                Text(stringResource(R.string.player_open_queue), color = VinylTextSecondary)
+                Text(stringResource(R.string.player_open_queue).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
             }
         }
     }
@@ -563,20 +531,30 @@ private fun TurntableCover(
     )
 }
 
-/** Temps écoulé et durée. [scrubMs], position visée au bras, prend le pas quand elle est renseignée. */
+/** Façade : voyant, compteur et durée. [scrubMs], position visée au bras, prend le pas quand elle est renseignée. */
 @Composable
-private fun PlaybackTimes(
+private fun PlayerFace(
     nowPlaying: NowPlaying,
     scrubMs: Long?,
+    modifier: Modifier = Modifier,
 ) {
     val position = rememberLivePosition(nowPlaying)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(formatTime(scrubMs ?: position), style = DurationTextStyle, color = VinylTextSecondary)
-        Text(formatTime(nowPlaying.durationMs), style = DurationTextStyle, color = VinylTextSecondary)
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier
+            .background(VinylSurfaceHigh, shape)
+            .border(1.dp, VinylOutline, shape)
+            .padding(VotDimens.space10),
+    ) {
+        TapeCounterRow(
+            positionMs = scrubMs ?: position,
+            duration = formatTime(nowPlaying.durationMs),
+            playing = !nowPlaying.isPaused,
+        )
     }
 }
 
-private fun formatTime(ms: Long): String {
+internal fun formatTime(ms: Long): String {
     val totalSeconds = ms / 1_000
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
