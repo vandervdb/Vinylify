@@ -33,11 +33,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.imageLoader
-import coil.request.ImageRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.designsystem.DurationTextStyle
+import org.vander.android.vinylify.util.largeCoverRequest
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -137,7 +137,7 @@ fun CrateFlip(
     val context = LocalContext.current
     LaunchedEffect(neighbors) {
         listOfNotNull(neighbors.next?.coverUrl, neighbors.previous?.coverUrl).forEach {
-            context.imageLoader.enqueue(ImageRequest.Builder(context).data(it).build())
+            context.imageLoader.enqueue(largeCoverRequest(context, it))
         }
     }
 
@@ -213,8 +213,9 @@ fun CrateFlip(
                     if (!accepted) return@detectHorizontalDragGestures
                     dragPx += delta
                     val forward = dragPx < 0f
-                    if (flip?.forward != forward) {
-                        val to = if (forward) currentNeighbors.next else currentNeighbors.previous
+                    val to = if (forward) currentNeighbors.next else currentNeighbors.previous
+                    // Aussi quand la pochette n'arrive qu'en cours de geste.
+                    if (flip?.forward != forward || (flip?.to == null && to != null)) {
                         flip = Flip(from = shown, to = to, forward = forward)
                     }
                     val target = (abs(dragPx) / (size.width * DRAG_SPAN)).coerceIn(0f, 1f)

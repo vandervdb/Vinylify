@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,6 +46,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -74,7 +78,7 @@ import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.DurationTextStyle
 import org.vander.android.vinylify.R
-import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.util.largeCoverRequest
 import org.vander.android.vinylify.designsystem.VinylPurple
 import org.vander.android.vinylify.designsystem.VinylPurpleSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
@@ -485,7 +489,11 @@ private fun TurntableCover(
     cover: Dp,
     coverUrl: String?,
 ) {
-    SpotifyTrackCover(
+    AsyncImage(
+        // Sans image d'attente : préchargée, la pochette vient aussitôt de la mémoire.
+        model = largeCoverRequest(LocalContext.current, coverUrl),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
         modifier =
             Modifier
                 .size(cover)
@@ -502,8 +510,7 @@ private fun TurntableCover(
                         cornerRadius = CornerRadius(4.dp.toPx()),
                         style = Stroke(width = 1.dp.toPx()),
                     )
-                },
-        model = coverUrl,
+                }.clip(CoverShape),
     )
 }
 

@@ -149,6 +149,8 @@ class PlayerViewModel
          */
         private fun trackNeighbors() {
             val history = CoverHistory()
+            // Dernière file connue : elle annonce déjà la pochette d'après quand le titre change.
+            var upcoming = emptyList<Track>()
             viewModelScope.launch {
                 player.nowPlaying
                     .filterNotNull()
@@ -157,11 +159,14 @@ class PlayerViewModel
                         val track = playing.track ?: return@collectLatest
                         val sleeve =
                             Sleeve(track, spotifyImageUrl(playing.coverImageUri), playing.title, playing.artist, playing.album)
-                        _neighbors.value = CoverNeighbors(previous = history.onTrack(sleeve))
+                        val position = upcoming.indexOfFirst { it.id == track }
+                        val known = if (position >= 0) upcoming.getOrNull(position + 1)?.toSleeve() else null
+                        _neighbors.value = CoverNeighbors(previous = history.onTrack(sleeve), next = known)
                         repeat(QUEUE_ATTEMPTS) { attempt ->
                             val queue = spotify.refreshQueue().getOrNull()
                             if (queue?.currentlyPlaying?.id == track) {
-                                _neighbors.update { it.copy(next = queue.upcoming.firstOrNull()?.toSleeve()) }
+                                upcoming = queue.upcoming
+                                _neighbors.update { it.copy(next = upcoming.firstOrNull()?.toSleeve()) }
                                 return@collectLatest
                             }
                             delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
