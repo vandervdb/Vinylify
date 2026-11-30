@@ -1,7 +1,9 @@
 package org.vander.android.vinylify.feature.player
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,6 +24,7 @@ import org.vander.spotify.model.Track
 import org.vander.spotify.model.TrackId
 import org.vander.spotify.testing.FakeSpotifyClient
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -115,6 +118,90 @@ class PlayerViewModelTest {
         player.emitNowPlaying(nowPlaying().copy(track = TrackId("t2")))
 
         assertEquals("https://i/t3", subject.neighbors.value.next?.coverUrl)
+    }
+
+    private fun queueOf(vararg ids: String) =
+        Queue(currentlyPlaying = Track(TrackId("t1"), "t1"), upcoming = ids.map { Track(TrackId(it), it) })
+
+    @Test
+    fun `toucher un titre a suivre saute jusqu'a lui sans remplacer la file`() {
+        val subject = viewModel()
+        client.emitSession(SessionState.Authorized)
+        client.emitQueue(queueOf("t2", "t3", "t4"))
+        player.emitNowPlaying(nowPlaying())
+
+        subject.playUpcoming(2)
+
+        assertEquals(List<PlayerCommand>(3) { PlayerCommand.SkipNext }, player.commands)
+    }
+
+    @Test
+    fun `la platine reste sur le titre de depart tant que dure le defilement`() =
+        runTest {
+            val subject = viewModel()
+            client.emitSession(SessionState.Authorized)
+            client.emitQueue(queueOf("t2", "t3", "t4"))
+            player.emitNowPlaying(nowPlaying())
+
+            subject.playUpcoming(2)
+            player.emitNowPlaying(nowPlaying().copy(track = TrackId("t4")))
+            advanceTimeBy(RIFFLE_DELAY_MS + RIFFLE_MS + RIFFLE_SETTLE_MS - 1L)
+
+            assertEquals(TrackId("t1"), subject.queueJump.value?.from?.track)
+            assertEquals(listOf(TrackId("t2"), TrackId("t3"), TrackId("t4")), subject.queueJump.value?.covers?.map { it.trackKey })
+
+            advanceTimeBy(2)
+            assertNull(subject.queueJump.value)
+        }
+
+    @Test
+    fun `si le titre choisi n'arrive pas, la platine finit par suivre la lecture`() =
+        runTest {
+            val subject = viewModel()
+            client.emitSession(SessionState.Authorized)
+            client.emitQueue(queueOf("t2", "t3"))
+            player.emitNowPlaying(nowPlaying())
+
+            subject.playUpcoming(1)
+            advanceTimeBy(10_000)
+
+            assertNull(subject.queueJump.value)
+        }
+
+    @Test
+    fun `le titre juste suivant se passe de defilement`() {
+        val subject = viewModel()
+        client.emitSession(SessionState.Authorized)
+        client.emitQueue(queueOf("t2", "t3"))
+        player.emitNowPlaying(nowPlaying())
+
+        subject.playUpcoming(0)
+
+        assertNull(subject.queueJump.value)
+        assertEquals(listOf<PlayerCommand>(PlayerCommand.SkipNext), player.commands)
+    }
+
+    @Test
+    fun `une place hors de la file ne fait rien`() {
+        val subject = viewModel()
+        client.emitSession(SessionState.Authorized)
+        client.emitQueue(queueOf("t2"))
+        player.emitNowPlaying(nowPlaying())
+
+        subject.playUpcoming(5)
+
+        assertEquals(emptyList<PlayerCommand>(), player.commands)
+    }
+
+    @Test
+    fun `les titres a suivre avancent avec le titre joue`() {
+        val subject = viewModel()
+        client.emitQueue(queueOf("t2", "t3"))
+        player.emitNowPlaying(nowPlaying())
+
+        player.emitNowPlaying(nowPlaying().copy(track = TrackId("t2")))
+
+        assertEquals(listOf(TrackId("t3")), subject.upcoming.value.map { it.id })
     }
 
     @Test

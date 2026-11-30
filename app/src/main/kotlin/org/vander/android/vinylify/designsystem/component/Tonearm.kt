@@ -11,7 +11,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -172,12 +175,14 @@ private fun Offset.angle(): Float = atan2(y, x)
  *
  * Le geste n'est pris que s'il part du bras ; il est alors consommé dès l'appui, avant les enfants,
  * pour que ni le balayage de la pochette ni le glissement vertical ne réagissent. L'écart entre le
- * doigt et la pointe est conservé : le bras ne saute pas à la prise. Un simple appui ne change rien.
+ * doigt et la pointe est conservé : le bras ne saute pas à la prise. Un simple appui ne déplace rien ;
+ * il est rendu à [onTap], pour ce que le bras recouvre.
  *
  * @param progress avancement montré par le bras, `null` s'il est au repos ; lu à l'appui.
  * @param onDrag avancement visé, à chaque mouvement.
  * @param onRelease le doigt est levé après un déplacement.
  * @param onCancel le geste est interrompu après un déplacement.
+ * @param onTap appui relâché sans déplacement, à la position donnée.
  */
 fun Modifier.tonearmDrag(
     enabled: Boolean,
@@ -186,6 +191,7 @@ fun Modifier.tonearmDrag(
     onDrag: (Float) -> Unit,
     onRelease: () -> Unit,
     onCancel: () -> Unit,
+    onTap: (Offset) -> Unit = {},
 ): Modifier {
     if (!enabled) return this
     return pointerInput(key) {
@@ -211,6 +217,8 @@ fun Modifier.tonearmDrag(
             } finally {
                 if (moved) {
                     if (released) onRelease() else onCancel()
+                } else if (released) {
+                    onTap(down.position)
                 }
             }
         }
@@ -228,6 +236,7 @@ fun Modifier.tonearmDrag(
  *   au repos.
  * - [progress] : de 0 à 1, avancement du titre.
  * - [dragged] : le bras est tenu au doigt, levé, et suit [progress] sans animation.
+ * - [onContact] : prévient quand l'aiguille touche le disque ou le quitte.
  */
 @Composable
 fun Tonearm(
@@ -236,6 +245,7 @@ fun Tonearm(
     modifier: Modifier = Modifier,
     held: Boolean = false,
     dragged: Boolean = false,
+    onContact: (Boolean) -> Unit = {},
 ) {
     val onGroove = playing || held || dragged
     val down = playing && !dragged
@@ -245,7 +255,7 @@ fun Tonearm(
         label = "needleRadius",
     )
     val haptic = LocalHapticFeedback.current
-    val lift by animateFloatAsState(
+    val liftState = animateFloatAsState(
         targetValue = if (down) 0f else 1f,
         animationSpec =
             if (down) {
@@ -257,6 +267,12 @@ fun Tonearm(
         // Le contact de l'aiguille avec le disque.
         finishedListener = { if (it == 0f) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
     )
+    val lift by liftState
+    val currentContact by rememberUpdatedState(onContact)
+    val currentDown by rememberUpdatedState(down)
+    LaunchedEffect(liftState) {
+        snapshotFlow { currentDown && liftState.value == 0f }.collect { currentContact(it) }
+    }
 
     Canvas(modifier) {
         val geometry = ArmGeometry(size)

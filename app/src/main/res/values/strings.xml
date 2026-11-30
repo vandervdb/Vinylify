@@ -107,6 +107,17 @@
     <string name="deck_key_pause">PAUSE</string>
     <string name="deck_key_next">SUIV.</string>
     <string name="deck_key_repeat">RÉPÉT.</string>
+    <string name="vu_left">VU · G</string>
+    <string name="vu_right">VU · D</string>
+    <string name="vu_enable">Faire suivre la musique aux VU-mètres</string>
+    <string name="vu_permission_title">VU-mètres sur la musique</string>
+    <string name="vu_permission_text">Pour suivre le son, Android demande l\'autorisation d\'enregistrer des fichiers audio. Vinylify lit seulement le niveau de sortie : rien n\'est enregistré ni conservé.</string>
+    <string name="vu_permission_confirm">Continuer</string>
+    <string name="vu_permission_dismiss">Pas maintenant</string>
+    <string name="sleeve_up_next">À SUIVRE</string>
+    <string name="sleeve_empty">Aucun titre à suivre</string>
+    <string name="sleeve_open">Afficher les titres à suivre</string>
+    <string name="sleeve_close">Ranger la sous-pochette</string>
     <string name="playback_position_state">%1$s sur %2$s</string>
     <string name="content_desc_shuffle">Lecture aléatoire</string>
     <string name="content_desc_previous">Titre précédent</string>

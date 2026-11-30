@@ -1,6 +1,25 @@
 package org.vander.android.vinylify.feature.player
 
 import androidx.compose.foundation.background
+import org.vander.spotify.model.Track
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextOverflow
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
@@ -114,7 +133,6 @@ fun NavGraphBuilder.playerNavGraph(
     playerOwner: @Composable (NavBackStackEntry) -> PlayerViewModel,
     lyricsOwner: @Composable (NavBackStackEntry) -> LyricsViewModel,
     onClose: () -> Unit,
-    onOpenQueue: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
@@ -122,7 +140,7 @@ fun NavGraphBuilder.playerNavGraph(
     composable<PlayerRoute>(
         enterTransition = { modalEnter() },
         popExitTransition = { modalExit() },
-        // La File d'attente se superpose au Lecteur : il reste en place dessous, sans fondu.
+        // La page suivante se superpose au Lecteur : il reste en place dessous, sans fondu.
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
     ) { entry ->
@@ -131,13 +149,19 @@ fun NavGraphBuilder.playerNavGraph(
         val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
         val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
+        val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+        val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
         PlayerScreen(
-            nowPlaying = nowPlaying,
+            // Pendant un saut dans la file, l'écran reste sur le titre de départ.
+            nowPlaying = queueJump?.from ?: nowPlaying,
+            riffle = queueJump?.covers,
             isSaved = isSaved,
             neighbors = neighbors,
             lyricsState = lyricsState,
+            upcoming = upcoming,
+            onOpenSleeve = viewModel::refreshUpcoming,
+            onPlayUpcoming = viewModel::playUpcoming,
             onClose = onClose,
-            onOpenQueue = onOpenQueue,
             onOpenLyrics = onOpenLyrics,
             onTogglePlayPause = viewModel::togglePlayPause,
             onSkipNext = viewModel::skipNext,
@@ -159,8 +183,11 @@ fun PlayerScreen(
     isSaved: Boolean?,
     neighbors: CoverNeighbors,
     lyricsState: LyricsState,
+    riffle: List<Sleeve>?,
+    upcoming: List<Track>,
+    onOpenSleeve: () -> Unit,
+    onPlayUpcoming: (Int) -> Unit,
     onClose: () -> Unit,
-    onOpenQueue: () -> Unit,
     onOpenLyrics: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipNext: () -> Unit,
@@ -178,7 +205,7 @@ fun PlayerScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .verticalSwipe(onSwipeDown = onClose, onSwipeUp = onOpenQueue)
+            .verticalSwipe(onSwipeDown = onClose, onSwipeUp = onOpenLyrics)
             .background(MaterialTheme.colorScheme.background)
             .drawGrainOverlay(alpha = 0.82f)
             .statusBarsPadding()
@@ -201,8 +228,7 @@ fun PlayerScreen(
 
         // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
         // au-dessus de la platine, entre les deux blocs et sous les boutons.
-        Spacer(Modifier.height(VotDimens.space32))
-        Spacer(Modifier.weight(0.4f))
+        Spacer(Modifier.height(VotDimens.space20))
         // Balayage de la pochette : gauche = suivant, droite = précédent. Les boutons du bas gardent
         // leur sens habituel (le précédent y redémarre le titre passé 3 s).
         // Position visée au bras, montrée aussi par les temps. Remise à zéro à chaque titre.
@@ -214,7 +240,23 @@ fun PlayerScreen(
             delay(SCRUB_HOLD_MS)
             scrub.positionMs = null
         }
+        // Rangée d'office à chaque nouveau titre.
+        var sleeveOpen by remember(nowPlaying.track) { mutableStateOf(false) }
+        var sounding by remember { mutableStateOf(false) }
+        BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
         PlayerTurntable(
+            riffle = riffle,
+            upcoming = upcoming,
+            sleeveOpen = sleeveOpen,
+            onSleeveChange = {
+                sleeveOpen = it
+                if (it) onOpenSleeve()
+            },
+            onPlayUpcoming = {
+                sleeveOpen = false
+                onPlayUpcoming(it)
+            },
+            onContact = { sounding = it },
             nowPlaying = nowPlaying,
             neighbors = neighbors,
             scrub = scrub,
@@ -260,9 +302,9 @@ fun PlayerScreen(
             }
         }
 
-        Spacer(Modifier.height(VotDimens.space20))
-        Spacer(Modifier.weight(0.7f))
-        PlayerFace(nowPlaying, scrub.positionMs, Modifier.padding(horizontal = VotDimens.screenPadding))
+        Spacer(Modifier.height(VotDimens.space12))
+        Spacer(Modifier.weight(0.4f))
+        PlayerFace(nowPlaying, if (riffle != null) 0L else scrub.positionMs, sounding, Modifier.padding(horizontal = VotDimens.screenPadding))
         Spacer(Modifier.height(VotDimens.space14))
         MechanicalKeys(
             playing = !nowPlaying.isPaused,
@@ -283,13 +325,8 @@ fun PlayerScreen(
         )
 
         Spacer(Modifier.weight(1.0f))
-        Row(Modifier.fillMaxWidth().padding(horizontal = VotDimens.screenPadding), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onOpenLyrics) {
-                Text(stringResource(R.string.player_open_lyrics).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
-            }
-            TextButton(onClick = onOpenQueue) {
-                Text(stringResource(R.string.player_open_queue).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
-            }
+        TextButton(onClick = onOpenLyrics, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.player_open_lyrics).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
         }
     }
 }
@@ -317,6 +354,12 @@ private class ScrubState {
  */
 @Composable
 private fun PlayerTurntable(
+    riffle: List<Sleeve>?,
+    upcoming: List<Track>,
+    sleeveOpen: Boolean,
+    onSleeveChange: (Boolean) -> Unit,
+    onPlayUpcoming: (Int) -> Unit,
+    onContact: (Boolean) -> Unit,
     nowPlaying: NowPlaying,
     neighbors: CoverNeighbors,
     scrub: ScrubState,
@@ -337,9 +380,24 @@ private fun PlayerTurntable(
     // Course de la pochette (0 = au repos, 1 = sortie) : l'ombre qu'elle porte sur le disque s'efface avec elle.
     val slide = remember { mutableFloatStateOf(0f) }
 
+    // Sortie de la sous-pochette, de 0 à 1.
+    val sleeve = animateFloatAsState(if (sleeveOpen) 1f else 0f, tween(SLEEVE_MS, easing = SLEEVE_EASING), label = "sleeve")
+    // Vrai tant qu'elle n'est pas entièrement rentrée : elle reste alors au-dessus du bras.
+    val sleeveOut by remember { derivedStateOf { sleeve.value > 0.001f } }
+    val haptic = LocalHapticFeedback.current
+    val setSleeve = { open: Boolean ->
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onSleeveChange(open)
+    }
+    val density = LocalDensity.current
+
+    // En fin de titre le bras passe devant le bord de la sous-pochette : un appui à cet endroit la sort quand même.
+    var deckWidthPx by remember { mutableFloatStateOf(0f) }
+    val currentSetSleeve by rememberUpdatedState(setSleeve)
+    val canOpen by rememberUpdatedState(!sleeveOpen && riffle == null)
     val armDrag =
         Modifier.tonearmDrag(
-            enabled = nowPlaying.durationMs > 0,
+            enabled = nowPlaying.durationMs > 0 && !sleeveOpen && riffle == null,
             key = nowPlaying.track to nowPlaying.durationMs,
             progress = { currentProgress.takeIf { !paused || scrub.held } },
             onDrag = {
@@ -355,6 +413,7 @@ private fun PlayerTurntable(
                 scrub.positionMs = null
                 scrub.dragging = false
             },
+            onTap = { if (canOpen && sleeveRegion(deckWidthPx).contains(it)) currentSetSleeve(true) },
         )
 
     // Au-dessus du titre : la pochette qui tourne déborde de la platine par le bas.
@@ -364,19 +423,62 @@ private fun PlayerTurntable(
             .zIndex(1f)
             .padding(horizontal = VotDimens.deckMargin)
             .aspectRatio(Deck.WIDTH / Deck.HEIGHT)
-            .then(armDrag),
+            .onSizeChanged { deckWidthPx = it.width.toFloat() }
+            .then(armDrag)
+            .sleeveTap(
+                enabled = !sleeveOpen && riffle == null,
+                region = ::sleeveRegion,
+                onTap = { setSleeve(true) },
+            ),
     ) {
         val unit = maxWidth / Deck.WIDTH
         val cover = unit * Deck.COVER
+        val coverTop = unit * (Deck.COVER_BOTTOM - Deck.COVER)
+        val unitPx = with(density) { unit.toPx() }
+        val motion = rememberPlatterMotion(playing = !nowPlaying.isPaused)
+        Platter(motion, playing = !nowPlaying.isPaused, modifier = Modifier.matchParentSize())
         TurntableDisc(
-            disc = unit * Deck.DISC,
+            disc = unit * Deck.VINYL,
             albumName = nowPlaying.album,
             track = nowPlaying.track,
             spinning = !nowPlaying.isPaused,
             // Lue au moment du swap : la position est celle de cet instant, pas celle de la dernière image.
             currentLyric = { lyricsState.lineAt(interpolatePosition(nowPlaying)) },
-            shadowAlpha = { 1f - slide.floatValue },
-            modifier = Modifier.offset(x = unit * (Deck.DISC_RIGHT - Deck.DISC), y = unit * (Deck.DISC_BOTTOM - Deck.DISC)),
+            shadowAlpha = { 1f - maxOf(slide.floatValue, sleeve.value) },
+            modifier =
+                Modifier.offset(
+                    x = unit * (Deck.DISC_RIGHT - Deck.PLATTER_RIM - Deck.VINYL),
+                    y = unit * (Deck.DISC_BOTTOM - Deck.PLATTER_RIM - Deck.VINYL),
+                ),
+        )
+        // Au-dessus du vinyle, sous la pochette : c'est lui qui montre que le disque tourne.
+        PlatterSheen(motion, Modifier.matchParentSize())
+        InnerSleeve(
+            tracks = upcoming,
+            progress = { sleeve.value },
+            open = sleeveOut,
+            onClose = { setSleeve(false) },
+            onPlay = onPlayUpcoming,
+            modifier =
+                Modifier
+                    .zIndex(if (sleeveOut) 1f else 0f)
+                    .layout { measurable, constraints ->
+                        // Rentrée, la feuille tient dans la pochette ; elle grandit en sortant.
+                        val out = sleeve.value
+                        fun between(
+                            from: Float,
+                            to: Float,
+                        ) = ((from + (to - from) * out) * unitPx).roundToInt()
+                        val width = between(Deck.COVER, Deck.SLEEVE_WIDTH)
+                        val height = between(Deck.COVER - 2 * Deck.SLEEVE_INSET, Deck.SLEEVE_HEIGHT)
+                        val sheet = measurable.measure(Constraints.fixed(width, height))
+                        layout(constraints.minWidth, constraints.minHeight) {
+                            sheet.place(
+                                between(Deck.SLEEVE_IN, Deck.SLEEVE_OUT),
+                                between(Deck.COVER_BOTTOM - Deck.COVER + Deck.SLEEVE_INSET, Deck.SLEEVE_TOP),
+                            )
+                        }
+                    },
         )
         CrateFlip(
             current =
@@ -392,17 +494,50 @@ private fun PlayerTurntable(
             onPrevious = onPrevious,
             skipAnimation = skipAnimation,
             slideFraction = slide,
-            modifier = Modifier.offset(y = unit * (Deck.COVER_BOTTOM - Deck.COVER)).size(cover),
-        ) { sleeve ->
-            TurntableCover(cover = cover, coverUrl = sleeve.coverUrl)
+            riffle = riffle,
+            modifier =
+                Modifier
+                    .zIndex(if (sleeveOut) 2f else 0f)
+                    .offset {
+                        IntOffset(
+                            (-Deck.COVER_ASIDE * sleeve.value * unitPx).roundToInt(),
+                            ((Deck.COVER_BOTTOM - Deck.COVER) * unitPx).roundToInt(),
+                        )
+                    }.size(cover),
+        ) { shown ->
+            TurntableCover(cover = cover, coverUrl = shown.coverUrl)
+        }
+        if (sleeveOpen) {
+            // Ce qui reste de la pochette la range, au toucher ou en la repoussant ; elle ne tourne plus.
+            val close = stringResource(R.string.sleeve_close)
+            Box(
+                Modifier
+                    .zIndex(3f)
+                    .offset(y = coverTop)
+                    .size(unit * (Deck.COVER - Deck.COVER_ASIDE), cover)
+                    .pointerInput(Unit) {
+                        var dragged = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragged = 0f },
+                            onHorizontalDrag = { change, delta ->
+                                change.consume()
+                                dragged += delta
+                            },
+                            onDragEnd = { if (dragged < 0f) onSleeveChange(false) },
+                        )
+                    }.clickable(onClickLabel = close) { setSleeve(false) },
+            )
         }
         Tonearm(
             progress = progress,
-            playing = !nowPlaying.isPaused,
+            // Relevé pendant qu'on change de disque.
+            playing = !nowPlaying.isPaused && riffle == null,
             modifier = Modifier.matchParentSize(),
-            held = scrub.held,
+            held = scrub.held && riffle == null,
             dragged = scrub.dragging,
+            onContact = onContact,
         )
+        if (sleeveOpen) return@BoxWithConstraints
         // Sans barre de progression, c'est par là que TalkBack lit et règle la position.
         val label = stringResource(R.string.content_desc_playback_position)
         val times = stringResource(R.string.playback_position_state, formatTime(shown), formatTime(nowPlaying.durationMs))
@@ -426,11 +561,35 @@ private fun PlayerTurntable(
                     }
                 },
         )
+        // Le bord de la sous-pochette, annoncé à part pour TalkBack ; le toucher passe par sleeveTap.
+        val show = stringResource(R.string.sleeve_open)
+        Box(
+            Modifier
+                .offset(x = cover, y = coverTop)
+                .size(unit * Deck.SLEEVE_IN, cover)
+                .semantics {
+                    contentDescription = show
+                    role = Role.Button
+                    onClick {
+                        setSleeve(true)
+                        true
+                    }
+                },
+        )
     }
 }
 
 /** Crans proposés à TalkBack : un pas de 5 % du titre. */
 private const val SEEK_STEPS = 19
+
+/** Zone dont le toucher sort la sous-pochette, pour une platine large de [width] pixels. */
+private fun sleeveRegion(width: Float): Rect {
+    val px = width / Deck.WIDTH
+    return Rect(Deck.SLEEVE_TOUCH_FROM * px, (Deck.COVER_BOTTOM - Deck.COVER) * px, Deck.SLEEVE_TOUCH_TO * px, Deck.COVER_BOTTOM * px)
+}
+
+private const val SLEEVE_MS = 700
+private val SLEEVE_EASING = CubicBezierEasing(0.25f, 0.9f, 0.3f, 1f)
 
 /** Bande du bord droit prise au geste système, en parts de la hauteur de la platine. */
 private const val ARM_STRIP_TOP = 0.2f
@@ -536,6 +695,7 @@ private fun TurntableCover(
 private fun PlayerFace(
     nowPlaying: NowPlaying,
     scrubMs: Long?,
+    sounding: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val position = rememberLivePosition(nowPlaying)
@@ -546,11 +706,14 @@ private fun PlayerFace(
             .border(1.dp, VinylOutline, shape)
             .padding(VotDimens.space10),
     ) {
-        TapeCounterRow(
-            positionMs = scrubMs ?: position,
-            duration = formatTime(nowPlaying.durationMs),
-            playing = !nowPlaying.isPaused,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(VotDimens.space8)) {
+            TapeCounterRow(
+                positionMs = scrubMs ?: position,
+                duration = formatTime(nowPlaying.durationMs),
+                playing = !nowPlaying.isPaused,
+            )
+            VuMeters(playing = !nowPlaying.isPaused, sounding = sounding, track = nowPlaying.track)
+        }
     }
 }
 

@@ -112,7 +112,6 @@ fun AppNavHost(
             },
             lyricsOwner = lyricsOwner,
             onClose = { navController.popBackStack() },
-            onOpenQueue = { navController.navigate(QueueRoute) },
             onOpenLyrics = { navController.navigate(LyricsRoute) },
             // La modale se referme : la page s'empile sur l'onglet courant, avec dock et MiniPlayer,
             // et Retour ramène à cet onglet plutôt qu'au Lecteur.
