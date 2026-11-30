@@ -45,7 +45,7 @@ private val DRUM_WIDTH = 18.dp
 private val DRUM_HEIGHT = 20.dp
 private val DRUM_DIGIT_SIZE = 12.dp
 private val LAMP_SIZE = 7.dp
-private val LampOff = Color(0xFF3A3345)
+private val LampOff = Color(0xFF33404F)
 private val DrumDigit = Color(0xFFF3EFE6)
 private val DrumSeparator = Color(0xFFAAAAAA)
 private val CapShape = RoundedCornerShape(2.dp)
@@ -54,7 +54,7 @@ private val CapShape = RoundedCornerShape(2.dp)
 private val DRUM_EASING = CubicBezierEasing(0.3f, 1.5f, 0.5f, 1f)
 private const val DRUM_ROLL_MS = 350
 
-private val DrumBackground = Brush.verticalGradient(0f to Color.Black, 0.45f to Color(0xFF3B3642), 1f to Color.Black)
+private val DrumBackground = Brush.verticalGradient(0f to Color.Black, 0.45f to Color(0xFF363F4C), 1f to Color.Black)
 
 /** Ombre et reflet par-dessus le chiffre, pour que le rouleau paraisse bombé. */
 private val DrumGloss =

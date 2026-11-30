@@ -63,9 +63,9 @@ internal fun strobeWobble(seconds: Float): Float =
         FAST_WOBBLE * sin(2f * PI.toFloat() * seconds / FAST_WOBBLE_S)
 
 private val Amber = Color(0xFFFFE08A)
-private val DotOff = Color(0xFF26222C)
-private val PilotSocket = Color(0xFF1A1720)
-private val PilotOff = Color(0xFF4A4453)
+private val DotOff = Color(0xFF222833)
+private val PilotSocket = Color(0xFF171D27)
+private val PilotOff = Color(0xFF45505F)
 
 /** Vitesse angulaire à 33 tours ⅓, en radians par seconde. */
 private const val NOMINAL_SPEED = 3.49f
