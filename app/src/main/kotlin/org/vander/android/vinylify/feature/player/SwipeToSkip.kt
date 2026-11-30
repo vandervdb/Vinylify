@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.LaunchedEffect
@@ -16,11 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -114,6 +119,9 @@ fun SwipeToSkip(
  * [skipAnimation] dit de quel côté sortir ; sans indice, vers la gauche, comme « suivant ».
  * [slideFraction], s'il est fourni, reçoit la part de course du glissement (0 à 1).
  *
+ * [gestureWidth] limite le départ du geste à cette largeur depuis la gauche ; la zone d'animation,
+ * elle, reste celle de [modifier]. Non précisée : tout le composant capte le geste.
+ *
  * Ce n'est pas un `HorizontalPager` : la file d'attente de la Web API est un instantané et ne
  * connaît pas le titre précédent, un pager n'aurait donc pas de page de gauche à montrer.
  */
@@ -127,6 +135,7 @@ fun <T> SwipeToSkip(
     skipAnimation: SkipAnimationState? = null,
     animateExternalChanges: Boolean = true,
     slideFraction: MutableFloatState? = null,
+    gestureWidth: Dp = Dp.Unspecified,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -189,8 +198,25 @@ fun <T> SwipeToSkip(
     Box(
         modifier
             .onSizeChanged { widthPx = it.width.toFloat() }
-            .clipToBounds()
-            .pointerInput(Unit) {
+            .clipToBounds(),
+    ) {
+        Box(
+            Modifier.graphicsLayer {
+                translationX = offset.value
+                alpha = (1f - abs(offset.value) / widthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            },
+        ) {
+            content(face)
+        }
+        // Calque fixe, après le contenu : la zone de geste ne glisse pas avec lui.
+        val gestureArea =
+            if (gestureWidth == Dp.Unspecified) {
+                Modifier.matchParentSize()
+            } else {
+                Modifier.matchParentSize().wrapContentWidth(Alignment.Start).fillMaxHeight().width(gestureWidth)
+            }
+        Box(
+            gestureArea.pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { scope.launch { offset.stop() } },
                     onHorizontalDrag = { change, delta ->
@@ -201,14 +227,6 @@ fun <T> SwipeToSkip(
                     onDragCancel = { scope.launch { offset.animateTo(0f, tween(SNAP_BACK_MS)) } },
                 )
             },
-    ) {
-        Box(
-            Modifier.graphicsLayer {
-                translationX = offset.value
-                alpha = (1f - abs(offset.value) / widthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
-            },
-        ) {
-            content(face)
-        }
+        )
     }
 }

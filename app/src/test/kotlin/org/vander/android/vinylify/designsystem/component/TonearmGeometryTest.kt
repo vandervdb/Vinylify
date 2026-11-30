@@ -1,7 +1,9 @@
 package org.vander.android.vinylify.designsystem.component
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +41,46 @@ class TonearmGeometryTest {
         val inner = solveNeedle(pivot, center, armLength, 90f)
 
         assertTrue(inner.x < outer.x)
+    }
+
+    // Même platine, déduite d'un bloc 399 x 400 avec un disque qui dépasse d'un tiers.
+    private val geometry = ArmGeometry(Size(399f, 400f), 0.33f)
+
+    @Test
+    fun `viser la pointe d'un avancement redonne cet avancement`() {
+        listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { progress ->
+            assertEquals(progress, geometry.progressAt(geometry.needleAt(progress)), 0.005f)
+        }
+    }
+
+    @Test
+    fun `seule la direction depuis le pivot compte`() {
+        val farther = geometry.pivot + (geometry.needleAt(0.5f) - geometry.pivot) * 1.8f
+
+        assertEquals(0.5f, geometry.progressAt(farther), 0.005f)
+    }
+
+    @Test
+    fun `tire hors du disque, le bras revient au debut`() {
+        val outside = geometry.pivot + Offset(0f, 200f)
+
+        assertEquals(0f, geometry.progressAt(outside + Offset(80f, 0f)), 0f)
+    }
+
+    @Test
+    fun `pousse au-dela de l'axe pivot-centre, le bras reste a la fin`() {
+        val beyond = geometry.pivot + Offset(-200f, 20f)
+
+        assertEquals(1f, geometry.progressAt(beyond), 0f)
+    }
+
+    @Test
+    fun `le bras se saisit pres de sa pointe, pas loin de lui ni au pivot`() {
+        val tip = geometry.needleAt(0.5f)
+
+        assertTrue(geometry.grabs(tip + Offset(10f, 0f), 0.5f, 24f))
+        assertFalse(geometry.grabs(tip + Offset(-120f, 0f), 0.5f, 24f))
+        assertFalse(geometry.grabs(geometry.pivot, 0.5f, 24f))
     }
 
     @Test

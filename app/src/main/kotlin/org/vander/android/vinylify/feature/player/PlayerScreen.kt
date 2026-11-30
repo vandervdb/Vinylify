@@ -50,6 +50,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +86,7 @@ import org.vander.android.vinylify.feature.lyrics.LyricsState
 import org.vander.android.vinylify.feature.lyrics.LyricsViewModel
 import org.vander.android.vinylify.feature.lyrics.lineAt
 import org.vander.android.vinylify.designsystem.component.Tonearm
+import org.vander.android.vinylify.designsystem.component.tonearmDrag
 import org.vander.android.vinylify.designsystem.modifier.drawGrainOverlay
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -192,8 +196,19 @@ fun PlayerScreen(
         Spacer(Modifier.weight(0.4f))
         // Balayage de la pochette : gauche = suivant, droite = précédent. Les boutons du bas gardent
         // leur sens habituel (le précédent y redémarre le titre passé 3 s).
+        // Position visée au bras, montrée aussi par la barre. Remise à zéro à chaque titre.
+        val scrub = remember(nowPlaying.track) { ScrubState() }
+        // Gardée après le relâchement jusqu'au nouvel état poussé, sinon le bras reviendrait un instant en arrière.
+        LaunchedEffect(scrub, nowPlaying) { if (!scrub.dragging) scrub.positionMs = null }
+        LaunchedEffect(scrub, scrub.dragging) {
+            if (scrub.dragging) return@LaunchedEffect
+            delay(SCRUB_HOLD_MS)
+            scrub.positionMs = null
+        }
         PlayerTurntable(
             nowPlaying = nowPlaying,
+            scrub = scrub,
+            onSeek = onSeek,
             lyricsState = lyricsState,
             onNext = onSkipNext,
             onPrevious = onPreviousTrack,
@@ -235,7 +250,7 @@ fun PlayerScreen(
 
         Spacer(Modifier.height(VotDimens.space20))
         Spacer(Modifier.weight(0.7f))
-        ProgressBar(nowPlaying, onSeek)
+        ProgressBar(nowPlaying, scrub.positionMs, onSeek)
         Spacer(Modifier.height(VotDimens.space12))
 
         Row(
@@ -295,10 +310,21 @@ fun PlayerScreen(
     }
 }
 
+/** Attente maximale du nouvel état après un `seekTo` parti du bras. */
+private const val SCRUB_HOLD_MS = 1_500L
+
+/** Déplacement du bras en cours, ou tout juste terminé. */
+@Stable
+private class ScrubState {
+    /** Position visée ; `null` quand la platine suit la lecture. */
+    var positionMs by mutableStateOf<Long?>(null)
+    var dragging by mutableStateOf(false)
+}
+
 /**
  * Platine du Lecteur : le disque reste en place, seule la pochette glisse au balayage de [SwipeToSkip]
- * (sa zone de geste couvre pochette + disque). Le bras, par-dessus, reste en place lui aussi, comme
- * la base d'une vraie platine.
+ * (le geste doit partir de la pochette). Le bras, par-dessus, reste en place lui aussi, comme
+ * la base d'une vraie platine ; en lecture, le déplacer avance ou recule le titre.
  *
  * La pochette est réduite pour que pochette + dépassement du disque occupent exactement la largeur
  * disponible ; au-dessus, [VotDimens.TONEARM_HEADROOM_RATIO] de sa taille est réservé au pivot.
@@ -306,17 +332,42 @@ fun PlayerScreen(
 @Composable
 private fun PlayerTurntable(
     nowPlaying: NowPlaying,
+    scrub: ScrubState,
+    onSeek: (Long) -> Unit,
     lyricsState: LyricsState,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     skipAnimation: SkipAnimationState,
 ) {
     val position = rememberLivePosition(nowPlaying)
-    val progress = if (nowPlaying.durationMs > 0) position.toFloat() / nowPlaying.durationMs else 0f
+    val shown = scrub.positionMs ?: position
+    val progress = if (nowPlaying.durationMs > 0) shown.toFloat() / nowPlaying.durationMs else 0f
+    val currentProgress by rememberUpdatedState(progress)
+    val currentSeek by rememberUpdatedState(onSeek)
     // Course de la pochette (0 = au repos, 1 = sortie) : l'ombre qu'elle porte sur le disque s'efface avec elle.
     val slide = remember { mutableFloatStateOf(0f) }
 
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val armDrag =
+        Modifier.tonearmDrag(
+            enabled = !nowPlaying.isPaused && nowPlaying.durationMs > 0,
+            key = nowPlaying.track to nowPlaying.durationMs,
+            discOverhangRatio = VotDimens.PLAYER_DISC_OVERHANG_RATIO,
+            progress = { currentProgress },
+            onDrag = {
+                scrub.dragging = true
+                scrub.positionMs = (it * nowPlaying.durationMs).toLong()
+            },
+            onRelease = {
+                scrub.positionMs?.let(currentSeek)
+                scrub.dragging = false
+            },
+            onCancel = {
+                scrub.positionMs = null
+                scrub.dragging = false
+            },
+        )
+
+    BoxWithConstraints(Modifier.fillMaxWidth().then(armDrag)) {
         val cover = maxWidth / (1f + VotDimens.PLAYER_DISC_OVERHANG_RATIO)
         Box(Modifier.padding(top = cover * VotDimens.TONEARM_HEADROOM_RATIO).fillMaxWidth().height(cover)) {
             TurntableDisc(
@@ -336,6 +387,7 @@ private fun PlayerTurntable(
                 modifier = Modifier.fillMaxSize(),
                 skipAnimation = skipAnimation,
                 slideFraction = slide,
+                gestureWidth = cover,
             ) { coverUrl ->
                 TurntableCover(cover = cover, coverUrl = coverUrl)
             }
@@ -345,6 +397,7 @@ private fun PlayerTurntable(
             playing = !nowPlaying.isPaused,
             discOverhangRatio = VotDimens.PLAYER_DISC_OVERHANG_RATIO,
             modifier = Modifier.matchParentSize(),
+            dragged = scrub.dragging,
         )
     }
 }
@@ -447,15 +500,17 @@ private fun TurntableCover(
  * Le SDK ne pousse la position qu'aux changements d'état ; elle ne s'écoule pas toute seule.
  * On repart donc de `positionMs` au moment `emittedAtElapsedMs` et on ajoute le temps écoulé
  * tant que la lecture n'est pas en pause. Pendant un glissement, la position affichée est celle
- * du doigt, et le `seekTo` n'est envoyé qu'au relâchement.
+ * du doigt, et le `seekTo` n'est envoyé qu'au relâchement. [scrubMs], position visée au bras de la
+ * platine, prend le pas quand elle est renseignée.
  */
 @Composable
 private fun ProgressBar(
     nowPlaying: NowPlaying,
+    scrubMs: Long?,
     onSeek: (Long) -> Unit,
 ) {
     var position by remember(nowPlaying) { mutableLongStateOf(interpolatePosition(nowPlaying)) }
-    var dragging by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
 
     LaunchedEffect(nowPlaying) {
         while (true) {
@@ -464,9 +519,11 @@ private fun ProgressBar(
         }
     }
 
+    val shown = scrubMs ?: position
+
     Column {
         Slider(
-            value = position.toFloat(),
+            value = shown.toFloat(),
             onValueChange = {
                 dragging = true
                 position = it.toLong()
@@ -484,7 +541,7 @@ private fun ProgressBar(
                 ),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(position), style = DurationTextStyle, color = VinylTextSecondary)
+            Text(formatTime(shown), style = DurationTextStyle, color = VinylTextSecondary)
             Text(formatTime(nowPlaying.durationMs), style = DurationTextStyle, color = VinylTextSecondary)
         }
     }
