@@ -127,6 +127,16 @@ fun MiniPlayer(
                             enabled = true,
                         )
                     }
+                    // Les testeurs n'ont pas logcat : la cause s'affiche pour qu'ils puissent la rapporter.
+                    if (nowPlaying == null && connection is PlayerConnection.Failed) {
+                        MarqueeTextInfinite(
+                            text = failureDetail(connection.error),
+                            textStyle = ListTitleTextStyle.copy(fontSize = 12.sp, lineHeight = 18.sp),
+                            color = VinylTextSecondary,
+                            fadeColor = VinylSurfaceCard,
+                            enabled = true,
+                        )
+                    }
                 }
             }
         }
@@ -177,6 +187,13 @@ private fun idleTitle(connection: PlayerConnection): String =
             is PlayerConnection.Failed -> R.string.mini_idle_failed
         },
     )
+
+// La cause la plus profonde est l'exception du SDK App Remote, celle qui nomme le vrai problème.
+private fun failureDetail(error: Throwable): String {
+    var root = error
+    while (root.cause != null && root.cause !== root) root = root.cause!!
+    return listOfNotNull(root::class.simpleName, root.message).joinToString(" : ")
+}
 
 private val previewNowPlaying =
     NowPlaying(
