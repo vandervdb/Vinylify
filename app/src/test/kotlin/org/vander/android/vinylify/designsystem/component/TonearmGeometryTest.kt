@@ -43,8 +43,8 @@ class TonearmGeometryTest {
         assertTrue(inner.x < outer.x)
     }
 
-    // Même platine, déduite d'un bloc 399 x 400 avec un disque qui dépasse d'un tiers.
-    private val geometry = ArmGeometry(Size(399f, 400f), 0.33f)
+    // La platine du Lecteur, à l'échelle 1 des unités de la maquette.
+    private val geometry = ArmGeometry(Size(322f, 274f))
 
     @Test
     fun `viser la pointe d'un avancement redonne cet avancement`() {
@@ -81,6 +81,16 @@ class TonearmGeometryTest {
         assertTrue(geometry.grabs(tip + Offset(10f, 0f), 0.5f, 24f))
         assertFalse(geometry.grabs(tip + Offset(-120f, 0f), 0.5f, 24f))
         assertFalse(geometry.grabs(geometry.pivot, 0.5f, 24f))
+    }
+
+    @Test
+    fun `au repos, la pointe est hors du disque, au bord du bloc, et le bras reste saisissable`() {
+        val rest = geometry.needleAt(null)
+
+        assertTrue(dist(geometry.center, rest) > geometry.discRadius)
+        // Au ras du bord droit : la marge de la platine laisse la place à la cellule.
+        assertEquals(322f, rest.x, 0.5f)
+        assertTrue(geometry.grabs(rest, null, 24f))
     }
 
     @Test

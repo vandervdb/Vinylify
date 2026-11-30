@@ -33,11 +33,26 @@ object VotDimens {
     val gridGutterV = 14.dp
     const val DISC_OVERHANG_RATIO = 0.18f
 
-    /** Lecteur : le disque dépasse d'environ un tiers de la pochette. */
-    const val PLAYER_DISC_OVERHANG_RATIO = 0.33f
+    /**
+     * Platine du Lecteur, en unités de la maquette : un bloc [WIDTH] x [HEIGHT] mis à l'échelle de
+     * l'écran. La pochette est calée à gauche, le disque dépasse à droite et le pivot du bras
+     * prend place au-dessus de lui.
+     */
+    object Deck {
+        const val WIDTH = 322f
+        const val HEIGHT = 274f
+        const val DISC = 232f
+        const val DISC_RIGHT = 312f
+        const val DISC_BOTTOM = 264f
+        const val COVER = 222f
+        const val COVER_BOTTOM = 259f
 
-    /** Lecteur : place laissée au pivot du bras au-dessus de la pochette, en fraction de son côté. */
-    const val TONEARM_HEADROOM_RATIO = 0.12f
+        /** Part du disque qui dépasse à droite de la pochette, en diamètres. */
+        const val DISC_OVERHANG_RATIO = (DISC_RIGHT - COVER) / DISC
+    }
+
+    /** Marge latérale de la platine : elle va plus près des bords que le reste de l'écran. */
+    val deckMargin = 11.dp
 
     // Composants
     val markSize = 68.dp // diamètre du cercle de la marque, écrans 01 / 02
