@@ -182,7 +182,7 @@ fun VinylMiniTurntable(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF221C2E)
+@Preview(showBackground = true, backgroundColor = 0xFF1F2836)
 @Composable
 private fun VinylMiniTurntablePreview() {
     AndroidAppTheme {
@@ -192,7 +192,7 @@ private fun VinylMiniTurntablePreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF221C2E)
+@Preview(showBackground = true, backgroundColor = 0xFF1F2836)
 @Composable
 private fun VinylMiniTurntablePausedPreview() {
     AndroidAppTheme {

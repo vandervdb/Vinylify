@@ -22,13 +22,13 @@ private val googleFontProvider =
         certificates = R.array.com_google_android_gms_fonts_certs,
     )
 
-// Titres : Aldrich (années 70, façon cadrans de platine). Une seule graisse existe : on demande toujours
-// Normal, sinon Compose fabriquerait un gras artificiel. Interlettrage neutre : l'interlettrage négatif
-// des titres précédents ferait se toucher ses lettres.
+// Titres : Righteous (années 70, style pochette de disque). Une seule graisse existe : on demande toujours
+// Normal, sinon Compose fabriquerait un gras artificiel. Interlettrage neutre : un interlettrage négatif
+// ferait se toucher ses lettres.
 // Corps de texte et labels : DM Sans.
-private val Aldrich =
+private val Righteous =
     FontFamily(
-        Font(GoogleFont("Aldrich"), googleFontProvider, FontWeight.Normal),
+        Font(GoogleFont("Righteous"), googleFontProvider, FontWeight.Normal),
     )
 
 private val DMSans =
@@ -38,33 +38,30 @@ private val DMSans =
         Font(GoogleFont("DM Sans"), googleFontProvider, FontWeight.Bold),
     )
 
-// Texte gravé sur les disques : Righteous (années 70), une seule graisse comme Aldrich.
-val GrooveFontFamily =
-    FontFamily(
-        Font(GoogleFont("Righteous"), googleFontProvider, FontWeight.Normal),
-    )
+// Texte gravé sur les disques : la police des titres.
+val GrooveFontFamily: FontFamily = Righteous
 
-// Chiffres (durées, compteurs, années) : Aldrich, comme les titres.
+// Chiffres (durées, compteurs, années) : la police des titres.
 val DurationTextStyle =
     TextStyle(
-        fontFamily = Aldrich,
+        fontFamily = Righteous,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 18.sp,
         letterSpacing = 0.4.sp,
     )
 
-private val NumeralSpan = SpanStyle(fontFamily = Aldrich)
+private val NumeralSpan = SpanStyle(fontFamily = Righteous)
 private val NumeralRun = Regex("""\d+(?::\d+)*""")
 
-/** Le texte, avec chaque suite de chiffres (et « 4:30 ») composée en Aldrich ; le reste ne change pas. */
+/** Le texte, avec chaque suite de chiffres (et « 4:30 ») composée dans la police des chiffres ; le reste ne change pas. */
 fun String.withNumerals(): AnnotatedString =
     buildAnnotatedString {
         append(this@withNumerals)
         NumeralRun.findAll(this@withNumerals).forEach { addStyle(NumeralSpan, it.range.first, it.range.last + 1) }
     }
 
-// Labels (boutons, dock, filtres, surtitres) : Chakra Petch, d'allure « boutons de platine ».
+// Chakra Petch, d'allure « boutons de platine », pour les titres des listes.
 private val ChakraPetch =
     FontFamily(
         Font(GoogleFont("Chakra Petch"), googleFontProvider, FontWeight.Medium),
@@ -82,12 +79,35 @@ val ListTitleTextStyle =
         letterSpacing = 0.2.sp,
     )
 
+// Lecteur « Platine 1978 » : Michroma, d'allure façade hi-fi, pour les libellés et les chiffres,
+// Space Grotesk pour le titre joué. Le reste de l'app ne les utilise pas.
+private val Michroma = FontFamily(Font(GoogleFont("Michroma"), googleFontProvider, FontWeight.Normal))
+private val SpaceGrotesk = FontFamily(Font(GoogleFont("Space Grotesk"), googleFontProvider, FontWeight.SemiBold))
+
+val DeckLabelTextStyle =
+    TextStyle(
+        fontFamily = Michroma,
+        fontWeight = FontWeight.Normal,
+        fontSize = 8.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 1.1.sp,
+    )
+
+val DeckTitleTextStyle =
+    TextStyle(
+        fontFamily = SpaceGrotesk,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 27.sp,
+        letterSpacing = 0.sp,
+    )
+
 // Set of Material typography styles to start with
 val Typography =
     Typography(
         displayMedium =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 48.sp,
                 lineHeight = 54.sp,
@@ -95,7 +115,7 @@ val Typography =
             ),
         displaySmall =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 40.sp,
                 lineHeight = 46.sp,
@@ -104,7 +124,7 @@ val Typography =
         // Hero headline (e.g. "Ta discothèque, à ta façon.") — screen 01 "Connexion Spotify".
         headlineLarge =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 36.sp,
                 lineHeight = 42.sp,
@@ -112,7 +132,7 @@ val Typography =
             ),
         headlineMedium =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
@@ -120,7 +140,7 @@ val Typography =
             ),
         headlineSmall =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 24.sp,
                 lineHeight = 30.sp,
@@ -128,7 +148,7 @@ val Typography =
             ),
         titleMedium =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 17.sp,
                 lineHeight = 23.sp,
@@ -139,7 +159,7 @@ val Typography =
         // break the brand typeface on every component reading this slot.
         titleSmall =
             TextStyle(
-                fontFamily = Aldrich,
+                fontFamily = Righteous,
                 fontWeight = FontWeight.Normal,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
@@ -173,16 +193,16 @@ val Typography =
         // Button label text (Material3's Button() defaults its Text to labelLarge).
         labelLarge =
             TextStyle(
-                fontFamily = ChakraPetch,
-                fontWeight = FontWeight.SemiBold,
+                fontFamily = Righteous,
+                fontWeight = FontWeight.Normal,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
                 letterSpacing = 0.sp,
             ),
         labelMedium =
             TextStyle(
-                fontFamily = ChakraPetch,
-                fontWeight = FontWeight.Medium,
+                fontFamily = Righteous,
+                fontWeight = FontWeight.Normal,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
                 letterSpacing = 0.sp,
@@ -190,8 +210,8 @@ val Typography =
         // Overline: never below 11sp, 0.18em tracking, uppercase.
         labelSmall =
             TextStyle(
-                fontFamily = ChakraPetch,
-                fontWeight = FontWeight.Medium,
+                fontFamily = Righteous,
+                fontWeight = FontWeight.Normal,
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 letterSpacing = 2.0.sp,

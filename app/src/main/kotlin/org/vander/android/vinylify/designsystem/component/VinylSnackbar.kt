@@ -340,7 +340,7 @@ private const val DURATION_WITH_ACTION = 6_000L
  * reste jusqu'au retour du réseau, où l'on appelle snack.dismiss().
  */
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun VinylSnackbarPreviews() {
     AndroidAppTheme {

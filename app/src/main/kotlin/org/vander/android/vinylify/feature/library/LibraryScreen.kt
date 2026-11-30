@@ -181,7 +181,7 @@ private fun RowTexts(
 
 private val COVER_SIZE = 56.dp
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, heightDp = 700)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, heightDp = 700)
 @Composable
 private fun LibraryContentPreview() {
     AndroidAppTheme {

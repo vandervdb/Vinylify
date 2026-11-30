@@ -255,7 +255,7 @@ private fun DrawScope.drawTextAlongArc(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun VinylDiscPreview() {
     AndroidAppTheme {
@@ -266,7 +266,7 @@ private fun VinylDiscPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, name = "Custom Label")
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, name = "Custom Label")
 @Composable
 private fun VinylDiscCustomLabelPreview() {
     AndroidAppTheme {

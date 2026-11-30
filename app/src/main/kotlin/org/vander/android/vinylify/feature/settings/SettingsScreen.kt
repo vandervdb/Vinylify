@@ -148,7 +148,7 @@ private fun Card(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().background(VinylSurfaceCard, MaterialTheme.shapes.medium)) { content() }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10, heightDp = 700)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12, heightDp = 700)
 @Composable
 private fun SettingsScreenPreview() {
     AndroidAppTheme {

@@ -210,7 +210,7 @@ private val previewNowPlaying =
         emittedAtElapsedMs = 0,
     )
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun MiniPlayerPreview() {
     AndroidAppTheme {
@@ -220,7 +220,7 @@ private fun MiniPlayerPreview() {
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0C0A10)
+@Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
 private fun MiniPlayerIdlePreview() {
     AndroidAppTheme {

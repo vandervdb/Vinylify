@@ -3,6 +3,7 @@ package org.vander.android.vinylify.feature.player
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
@@ -22,7 +24,9 @@ import org.vander.spotify.android.PlayerConnection
 import org.vander.spotify.android.RepeatMode
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.auth.SessionState
+import org.vander.spotify.model.Queue
 import org.vander.spotify.model.Track
+import org.vander.spotify.model.TrackId
 import javax.inject.Inject
 
 /**
@@ -50,6 +54,16 @@ class PlayerViewModel
         /** Pochettes de part et d'autre du titre joué, pour les montrer pendant qu'on feuillette. */
         private val _neighbors = MutableStateFlow(CoverNeighbors())
         val neighbors: StateFlow<CoverNeighbors> = _neighbors.asStateFlow()
+
+        /** Titres à suivre, pour la sous-pochette. */
+        private val _upcoming = MutableStateFlow<List<Track>>(emptyList())
+        val upcoming: StateFlow<List<Track>> = _upcoming.asStateFlow()
+
+        private var jump: Job? = null
+
+        /** Saut en cours vers un titre éloigné ; `null` le reste du temps. */
+        private val _queueJump = MutableStateFlow<QueueJump?>(null)
+        val queueJump: StateFlow<QueueJump?> = _queueJump.asStateFlow()
 
         init {
             connectWhenSignedIn()
@@ -114,6 +128,63 @@ class PlayerViewModel
             viewModelScope.launch { player.setRepeat(next) }
         }
 
+        /**
+         * Joue le titre à la place [index] des titres à suivre en sautant jusqu'à lui : lancé
+         * directement, il remplacerait la file. Un saut en cours ignore les demandes suivantes.
+         *
+         * Au-delà du titre juste suivant, [queueJump] est renseigné le temps du défilement des
+         * pochettes, pour que la platine n'affiche pas les titres traversés.
+         */
+        fun playUpcoming(index: Int) {
+            val queued = _upcoming.value
+            if (index !in queued.indices || jump?.isActive == true) return
+            val from = nowPlaying.value ?: return
+            val target = queued[index].id
+            if (index > 0) _queueJump.value = QueueJump(from, riffleCovers(queued.take(index + 1).map { it.toSleeve() }))
+            jump =
+                viewModelScope.launch {
+                    try {
+                        if (index == 0) {
+                            player.skipNext()
+                            return@launch
+                        }
+                        // Le défilement se joue en entier même quand les sauts sont immédiats.
+                        val riffle = launch { delay((RIFFLE_DELAY_MS + RIFFLE_MS + RIFFLE_SETTLE_MS).toLong()) }
+                        repeat(index + 1) {
+                            if (player.skipNext().isFailure) {
+                                riffle.cancel()
+                                return@launch
+                            }
+                        }
+                        // Si Spotify n'arrive pas au titre choisi, la platine reprend le titre réellement joué.
+                        withTimeoutOrNull(JUMP_TIMEOUT_MS) { nowPlaying.first { it?.track == target } }
+                        riffle.join()
+                    } finally {
+                        _queueJump.value = null
+                    }
+                }
+        }
+
+        /** Relit la file : elle a pu changer depuis le dernier titre, par exemple depuis Spotify. */
+        fun refreshUpcoming() {
+            val track = nowPlaying.value?.track ?: return
+            viewModelScope.launch { queueFor(track)?.let { _upcoming.value = it.upcoming } }
+        }
+
+        /**
+         * La file quand elle annonce bien [track] en cours : la Web API met un instant à suivre,
+         * d'où quelques essais. `null` si elle ne suit pas ou si un autre titre a pris la place.
+         */
+        private suspend fun queueFor(track: TrackId): Queue? {
+            repeat(QUEUE_ATTEMPTS) { attempt ->
+                if (nowPlaying.value?.track != track) return null
+                val queue = spotify.refreshQueue().getOrNull()
+                if (queue?.currentlyPlaying?.id == track) return queue
+                delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
+            }
+            return null
+        }
+
         fun retryConnect() {
             viewModelScope.launch { player.connect() }
         }
@@ -149,8 +220,6 @@ class PlayerViewModel
          */
         private fun trackNeighbors() {
             val history = CoverHistory()
-            // Dernière file connue : elle annonce déjà la pochette d'après quand le titre change.
-            var upcoming = emptyList<Track>()
             viewModelScope.launch {
                 player.nowPlaying
                     .filterNotNull()
@@ -159,17 +228,14 @@ class PlayerViewModel
                         val track = playing.track ?: return@collectLatest
                         val sleeve =
                             Sleeve(track, spotifyImageUrl(playing.coverImageUri), playing.title, playing.artist, playing.album)
-                        val position = upcoming.indexOfFirst { it.id == track }
-                        val known = if (position >= 0) upcoming.getOrNull(position + 1)?.toSleeve() else null
+                        // La dernière file connue annonce déjà ce qui suit le nouveau titre.
+                        val position = _upcoming.value.indexOfFirst { it.id == track }
+                        if (position >= 0) _upcoming.value = _upcoming.value.drop(position + 1)
+                        val known = if (position >= 0) _upcoming.value.firstOrNull()?.toSleeve() else null
                         _neighbors.value = CoverNeighbors(previous = history.onTrack(sleeve), next = known)
-                        repeat(QUEUE_ATTEMPTS) { attempt ->
-                            val queue = spotify.refreshQueue().getOrNull()
-                            if (queue?.currentlyPlaying?.id == track) {
-                                upcoming = queue.upcoming
-                                _neighbors.update { it.copy(next = upcoming.firstOrNull()?.toSleeve()) }
-                                return@collectLatest
-                            }
-                            delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
+                        queueFor(track)?.let { queue ->
+                            _upcoming.value = queue.upcoming
+                            _neighbors.update { it.copy(next = queue.upcoming.firstOrNull()?.toSleeve()) }
                         }
                     }
             }
@@ -194,5 +260,6 @@ class PlayerViewModel
             const val RESTART_THRESHOLD_MS = 3_000L
             const val QUEUE_ATTEMPTS = 4
             const val QUEUE_RETRY_STEP_MS = 1_000L
+            const val JUMP_TIMEOUT_MS = 4_000L
         }
     }

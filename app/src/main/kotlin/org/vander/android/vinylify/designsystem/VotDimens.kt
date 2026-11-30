@@ -33,11 +33,48 @@ object VotDimens {
     val gridGutterV = 14.dp
     const val DISC_OVERHANG_RATIO = 0.18f
 
-    /** Lecteur : le disque dépasse d'environ un tiers de la pochette. */
-    const val PLAYER_DISC_OVERHANG_RATIO = 0.33f
+    /**
+     * Platine du Lecteur, en unités de la maquette : un bloc [WIDTH] x [HEIGHT] mis à l'échelle de
+     * l'écran. La pochette est calée à gauche, le disque dépasse à droite et le pivot du bras
+     * prend place au-dessus de lui.
+     */
+    object Deck {
+        const val WIDTH = 322f
+        const val HEIGHT = 274f
+        const val DISC = 232f
+        const val DISC_RIGHT = 312f
+        const val DISC_BOTTOM = 264f
+        const val COVER = 196f
+        const val COVER_BOTTOM = 246f
 
-    /** Lecteur : place laissée au pivot du bras au-dessus de la pochette, en fraction de son côté. */
-    const val TONEARM_HEADROOM_RATIO = 0.12f
+        /** Jante du plateau autour du vinyle ; [DISC] est le diamètre du plateau. */
+        const val PLATTER_RIM = 9f
+        const val VINYL = DISC - 2 * PLATTER_RIM
+
+        /** Part du vinyle qui dépasse à droite de la pochette, en diamètres. */
+        const val DISC_OVERHANG_RATIO = (DISC_RIGHT - PLATTER_RIM - COVER) / VINYL
+
+        /**
+         * Sous-pochette : son décalage depuis la gauche, rentrée puis sortie, et sa marge haute et basse
+         * une fois rentrée. Sortie, elle grandit jusqu'à [SLEEVE_WIDTH] x [SLEEVE_HEIGHT] pour que la liste respire.
+         */
+        const val SLEEVE_IN = 18f
+        const val SLEEVE_OUT = 82f
+        const val SLEEVE_INSET = 4f
+        const val SLEEVE_WIDTH = 222f
+        const val SLEEVE_HEIGHT = 214f
+        const val SLEEVE_TOP = 41f
+
+        /** Écart de la pochette vers la gauche quand la sous-pochette sort. */
+        const val COVER_ASIDE = 124f
+
+        /** Zone touchée pour sortir la sous-pochette : le bord droit de la pochette et ce qui dépasse. */
+        const val SLEEVE_TOUCH_FROM = 170f
+        const val SLEEVE_TOUCH_TO = 222f
+    }
+
+    /** Marge latérale de la platine : elle va plus près des bords que le reste de l'écran. */
+    val deckMargin = 11.dp
 
     // Composants
     val markSize = 68.dp // diamètre du cercle de la marque, écrans 01 / 02
