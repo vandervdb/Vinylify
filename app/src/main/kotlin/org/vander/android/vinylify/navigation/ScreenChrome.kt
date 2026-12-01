@@ -39,7 +39,7 @@ data class ScreenChrome(
  * inherits the chrome without being registered here.
  *
  * A route missing from this map gets [ScreenChrome.None] — ConnectionRoute is absent on
- * purpose, and so are the modals (Lecteur, File d'attente, Paroles), which live at the
+ * purpose, and so are the modals (Lecteur, Paroles), which live at the
  * root of the graph precisely so that nothing here matches them.
  */
 private val CHROME: Map<KClass<*>, ScreenChrome> =

@@ -152,14 +152,6 @@
     <string name="profile_account_manage">Gérer ›</string>
     <string name="profile_sign_out">Se déconnecter</string>
 
-    <!-- Écran 07 « File d\'attente » -->
-    <string name="queue_title">File d\'attente</string>
-    <string name="queue_now">En cours</string>
-    <string name="queue_next">Ensuite</string>
-    <string name="queue_empty">Rien à suivre</string>
-    <string name="content_desc_close_queue">Fermer la file d\'attente</string>
-    <string name="player_open_queue">File d\'attente</string>
-
     <!-- Paroles (source : LRCLIB) -->
     <string name="lyrics_title">Paroles</string>
     <string name="player_open_lyrics">Paroles</string>
