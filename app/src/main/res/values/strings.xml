@@ -283,4 +283,8 @@
         <item quantity="other">%d ans</item>
     </plurals>
     <string name="content_desc_place_on_crate">Poser %1$s sur le bac, %2$s</string>
+    <string name="crate_riffling">On feuillette…</string>
+    <string name="content_desc_crate_sleeve">Pochette : %1$s</string>
+    <string name="content_desc_crate_next">Disque suivant</string>
+    <string name="content_desc_crate_previous">Disque précédent</string>
 </resources>

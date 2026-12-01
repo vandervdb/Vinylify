@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +70,29 @@ private val BACK_SLEEVES =
     )
 
 /**
+ * Le bac et ses mouvements : le tirage feuilleté, et le doigt qui rabat ou relève une pochette.
+ *
+ * @param riffle pochettes du tirage en cours, voir [CrateUiState.riffle].
+ * @param onDrawn appelé une fois la dernière pochette révélée et le disque ressorti.
+ * @param onStep le doigt a feuilleté d'un disque, en avant (1) ou en arrière (-1).
+ */
+@Composable
+internal fun CrateStage(
+    records: List<CrateRecord>,
+    current: CrateRecord?,
+    riffle: List<CrateRecord>?,
+    onDrawn: () -> Unit,
+    onStep: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val motion = rememberCrateMotion()
+    CrateMotionEffects(motion, records, current, riffle, onDrawn)
+    CrateFrame(current, modifier, discOut = { motion.discOut.value }) { placed ->
+        FlippingSleeve(motion, records, current, riffle != null, onStep, placed)
+    }
+}
+
+/**
  * Le bac : des pochettes dressées derrière une barre argentée, la première laissant sortir son
  * disque. Dessiné à une taille fixe, réduit d'un bloc sur les écrans plus étroits.
  *
@@ -77,11 +101,11 @@ private val BACK_SLEEVES =
  * @param sleeve ce qui occupe la place de la première pochette.
  */
 @Composable
-internal fun CrateStage(
+private fun CrateFrame(
     record: CrateRecord?,
-    modifier: Modifier = Modifier,
-    discOut: () -> Float = { 1f },
-    sleeve: @Composable (Modifier) -> Unit = { placed -> record?.let { Sleeve(it, placed) } },
+    modifier: Modifier,
+    discOut: () -> Float,
+    sleeve: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val scale = min(maxWidth, STAGE_WIDTH) / STAGE_WIDTH
@@ -93,7 +117,7 @@ internal fun CrateStage(
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        transformOrigin = TransformOrigin(0.5f, 0f)
                     },
             ) {
                 BACK_SLEEVES.forEach { (x, y, color) -> Box(Modifier.offset(x, y).size(SLEEVE).background(color, SleeveShape)) }

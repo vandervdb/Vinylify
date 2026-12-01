@@ -20,6 +20,7 @@ fun NavGraphBuilder.crateNavGraph() {
             onPlace = viewModel::place,
             onStep = viewModel::step,
             onDraw = viewModel::draw,
+            onDrawn = viewModel::finishDraw,
             onListen = viewModel::listen,
             onRetry = viewModel::retry,
         )
