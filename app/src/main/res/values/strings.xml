@@ -211,4 +211,11 @@
     <string name="settings_sign_out_title">Se déconnecter ?</string>
     <string name="settings_sign_out_message">Tu devras te reconnecter à Spotify pour retrouver ta bibliothèque.</string>
     <string name="settings_cancel">Annuler</string>
+
+    <!-- Widget -->
+    <string name="widget_medium_label">Platine Vinylify</string>
+    <string name="widget_medium_description">La lecture en cours et ses touches</string>
+    <string name="widget_idle_hint">Toucher pour choisir un disque</string>
+    <string name="widget_disconnected">Spotify n\'est pas relié</string>
+    <string name="widget_disconnected_hint">Toucher pour ouvrir Vinylify</string>
 </resources>
