@@ -1,6 +1,11 @@
 package org.vander.android.vinylify.feature.home
 
 import app.cash.turbine.test
+import co.touchlab.kermit.ExperimentalKermitApi
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.TestConfig
+import co.touchlab.kermit.TestLogWriter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -29,6 +34,7 @@ import org.vander.spotify.model.TrackId
 import org.vander.spotify.testing.FakeSpotifyClient
 import org.vander.spotify.testing.SpotifyCall
 
+@OptIn(ExperimentalKermitApi::class)
 class HomeViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
@@ -52,7 +58,10 @@ class HomeViewModelTest {
 
     private val store = InMemoryPlayHistoryStore()
 
-    private fun viewModel() = HomeViewModel(client, player, store) { now }
+    private val logs = TestLogWriter(loggable = Severity.Verbose)
+    private val logger = Logger(TestConfig(minSeverity = Severity.Verbose, logWriterList = listOf(logs)))
+
+    private fun viewModel() = HomeViewModel(client, player, store, logger) { now }
 
     /** Même contrat que la table Room : clé (instant, titre), tri décroissant, purge par date. */
     private class InMemoryPlayHistoryStore : PlayHistoryStore {
@@ -105,6 +114,8 @@ class HomeViewModelTest {
                 assertEquals(false, state.loadFailed)
                 assertEquals(true, state.isLoaded)
             }
+            // Un échec rattrapé n'est qu'un avertissement.
+            assertEquals(listOf(Severity.Warn), logs.logs.map { it.severity })
         }
 
     @Test
@@ -123,6 +134,10 @@ class HomeViewModelTest {
 
             assertEquals(3, client.calls.count { it is SpotifyCall.RecentlyPlayed })
             subject.state.test { assertEquals(true, expectMostRecentItem().loadFailed) }
+            assertEquals(
+                listOf(Severity.Warn, Severity.Warn, Severity.Warn, Severity.Error),
+                logs.logs.map { it.severity },
+            )
         }
 
     @Test
