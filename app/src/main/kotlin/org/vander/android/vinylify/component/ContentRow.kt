@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -50,7 +51,10 @@ fun ContentRow(
     }
 }
 
-/** Ligne de titre d'un album ou d'un artiste : numéro, nom, artistes, durée. */
+/**
+ * Ligne de titre d'un album ou d'un artiste : numéro, nom, artistes, durée. [numberWidth] est à
+ * élargir quand la liste dépasse deux chiffres : commune aux lignes, elle garde les titres alignés.
+ */
 @Composable
 fun TrackLine(
     number: Int?,
@@ -59,6 +63,7 @@ fun TrackLine(
     durationMs: Long,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    numberWidth: Dp = 24.dp,
 ) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -66,7 +71,7 @@ fun TrackLine(
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
     ) {
         if (number != null) {
-            Text(number.toString().withNumerals(), style = MaterialTheme.typography.bodyMedium, color = VinylTextSecondary, modifier = Modifier.size(width = 24.dp, height = 24.dp))
+            Text(number.toString().withNumerals(), style = MaterialTheme.typography.bodyMedium, color = VinylTextSecondary, maxLines = 1, modifier = Modifier.size(width = numberWidth, height = 24.dp))
         }
         Column(Modifier.weight(1f)) {
             MarqueeTextInfinite(text = title, textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)
