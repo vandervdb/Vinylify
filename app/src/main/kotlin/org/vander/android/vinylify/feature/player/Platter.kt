@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VotDimens.Deck
@@ -116,34 +117,40 @@ fun Platter(
     playing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier) {
-        val unit = size.width / Deck.WIDTH
-        val radius = Deck.DISC / 2f * unit
-        val center = Offset(Deck.DISC_RIGHT * unit - radius, Deck.DISC_BOTTOM * unit - radius)
-        drawCircle(VinylArmMetalDim, radius, center)
-        val ring = radius - Deck.PLATTER_RIM / 2f * unit
-        fun glow(
-            at: Offset,
-            reach: Float,
-            alpha: Float,
-        ) = drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = alpha), Color.Transparent), at, reach), reach, at)
-        for (dot in 0 until STROBE_DOTS) {
-            val angle = dot * 2f * PI.toFloat() / STROBE_DOTS + motion.drift
-            val at = center + Offset(cos(angle), sin(angle)) * ring
-            val light = if (playing) lampLight(angle) else 0f
-            if (light > 0f) {
-                glow(at, DOT_HALO_RADIUS * unit, 0.75f * light)
-                val core = DOT_RADIUS + (LIT_DOT_RADIUS - DOT_RADIUS) * light
-                drawCircle(lerp(Amber, Color.White, 0.55f * light), core * unit, at)
-            } else {
-                drawCircle(DotOff, DOT_RADIUS * unit, at)
-            }
+    Canvas(modifier) { drawPlatter(motion.drift, playing) }
+}
+
+/** Dessine le plateau, repères décalés de [drift]. Sert aussi à l'image du widget. */
+internal fun DrawScope.drawPlatter(
+    drift: Float,
+    playing: Boolean,
+) {
+    val unit = size.width / Deck.WIDTH
+    val radius = Deck.DISC / 2f * unit
+    val center = Offset(Deck.DISC_RIGHT * unit - radius, Deck.DISC_BOTTOM * unit - radius)
+    drawCircle(VinylArmMetalDim, radius, center)
+    val ring = radius - Deck.PLATTER_RIM / 2f * unit
+    fun glow(
+        at: Offset,
+        reach: Float,
+        alpha: Float,
+    ) = drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = alpha), Color.Transparent), at, reach), reach, at)
+    for (dot in 0 until STROBE_DOTS) {
+        val angle = dot * 2f * PI.toFloat() / STROBE_DOTS + drift
+        val at = center + Offset(cos(angle), sin(angle)) * ring
+        val light = if (playing) lampLight(angle) else 0f
+        if (light > 0f) {
+            glow(at, DOT_HALO_RADIUS * unit, 0.75f * light)
+            val core = DOT_RADIUS + (LIT_DOT_RADIUS - DOT_RADIUS) * light
+            drawCircle(lerp(Amber, Color.White, 0.55f * light), core * unit, at)
+        } else {
+            drawCircle(DotOff, DOT_RADIUS * unit, at)
         }
-        val pilot = Offset(center.x + radius - 18f * unit, 262f * unit)
-        drawCircle(PilotSocket, 7f * unit, pilot)
-        if (playing) glow(pilot, PILOT_HALO_RADIUS * unit, 0.7f)
-        drawCircle(if (playing) Amber else PilotOff, 3f * unit, pilot)
     }
+    val pilot = Offset(center.x + radius - 18f * unit, 262f * unit)
+    drawCircle(PilotSocket, 7f * unit, pilot)
+    if (playing) glow(pilot, PILOT_HALO_RADIUS * unit, 0.7f)
+    drawCircle(if (playing) Amber else PilotOff, 3f * unit, pilot)
 }
 
 /** Éclairement d'un repère à l'angle [angle] : 1 face à la lampe, 0 hors de sa portée. */

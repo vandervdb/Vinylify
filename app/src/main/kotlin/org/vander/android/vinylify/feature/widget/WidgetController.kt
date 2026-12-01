@@ -5,12 +5,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
+import org.vander.spotify.android.PlayerConnection
 import org.vander.spotify.android.SpotifyPlayer
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class WidgetAction { Refresh, TogglePlayPause, Next, Previous }
+enum class WidgetAction { Refresh, TogglePlayPause, Next, Previous, ToggleSave }
 
 /** Ce que le widget montre. */
 sealed interface WidgetState {
@@ -36,9 +38,14 @@ class WidgetController
     constructor(
         private val player: SpotifyPlayer,
         private val link: PlayerLink,
+        private val spotify: SpotifyClient,
     ) {
         /** Deux appuis rapprochés se suivent au lieu de se croiser. */
         private val mutex = Mutex()
+
+        /** Vrai quand l'application tient la liaison : le widget recevra la suite sans être touché. */
+        val followed: Boolean
+            get() = link.held && player.connection.value is PlayerConnection.Connected
 
         suspend fun run(action: WidgetAction): WidgetState =
             mutex.withLock {
@@ -59,6 +66,10 @@ class WidgetController
             val result =
                 when (action) {
                     WidgetAction.Refresh -> return WidgetState.Playing(before)
+                    WidgetAction.ToggleSave -> {
+                        toggleSave(before)
+                        return WidgetState.Playing(before)
+                    }
                     WidgetAction.TogglePlayPause -> if (before.isPaused) player.resume() else player.pause()
                     WidgetAction.Next -> player.skipNext()
                     WidgetAction.Previous -> player.skipPrevious()
@@ -71,13 +82,20 @@ class WidgetController
             return WidgetState.Playing(after ?: player.nowPlaying.value ?: before)
         }
 
+        /** État « liké » inconnu : rien n'est écrit, comme dans le Lecteur. */
+        private suspend fun toggleSave(playing: NowPlaying) {
+            val track = playing.track ?: return
+            val saved = spotify.isSaved(track).getOrNull() ?: return
+            spotify.setSaved(track, !saved)
+        }
+
         /** Cet état montre-t-il l'effet de [action] ? « Précédent » peut seulement redémarrer le titre. */
         private fun NowPlaying.answers(
             action: WidgetAction,
             before: NowPlaying,
         ): Boolean =
             when (action) {
-                WidgetAction.Refresh -> true
+                WidgetAction.Refresh, WidgetAction.ToggleSave -> true
                 WidgetAction.TogglePlayPause -> isPaused != before.isPaused
                 WidgetAction.Next -> track != before.track
                 WidgetAction.Previous -> track != before.track || positionMs < before.positionMs

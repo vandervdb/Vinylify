@@ -10,14 +10,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Widget « Platine 1978 », format 4 × 2. */
+/** Widget « Platine 1978 », format 4 × 2. Il reçoit aussi les touches des autres formats. */
 @AndroidEntryPoint
-class PlayerWidget : AppWidgetProvider() {
+class PlayerWidget : PlayerWidgetReceiver()
+
+/** Format 4 × 3 : la platine avec son bras, et le cœur. */
+@AndroidEntryPoint
+class PlayerWidgetLarge : PlayerWidgetReceiver()
+
+/** Ce que font les récepteurs, un par format proposé dans la liste des widgets. */
+abstract class PlayerWidgetReceiver : AppWidgetProvider() {
     @Inject
     lateinit var controller: WidgetController
 
     @Inject
     lateinit var renderer: WidgetRenderer
+
+    @Inject
+    lateinit var jobs: WidgetJobs
 
     override fun onReceive(
         context: Context,
@@ -31,11 +41,17 @@ class PlayerWidget : AppWidgetProvider() {
             } else {
                 WidgetAction.entries.firstOrNull { intent.action == actionName(it) } ?: return
             }
+        // Le cœur écrit sur le Web : il passe par une tâche, qui a le réseau.
+        if (action == WidgetAction.ToggleSave) {
+            jobs.schedule(action)
+            return
+        }
         val pending = goAsync()
         // App Remote rappelle sur le fil principal.
         CoroutineScope(Dispatchers.Main).launch {
             try {
-                renderer.render(controller.run(action))
+                val state = controller.run(action)
+                if (!renderer.render(state, live = controller.followed)) jobs.complete(state)
             } finally {
                 pending.finish()
             }

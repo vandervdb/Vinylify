@@ -158,7 +158,7 @@ internal class ArmGeometry(
     }
 }
 
-private fun needleRadiusAt(progress: Float?): Float =
+internal fun needleRadiusAt(progress: Float?): Float =
     if (progress == null) REST_RADIUS else START_RADIUS + (END_RADIUS - START_RADIUS) * progress.coerceIn(0f, 1f)
 
 private fun Offset.rotatedBy(radians: Float): Offset {
@@ -274,24 +274,33 @@ fun Tonearm(
         snapshotFlow { currentDown && liftState.value == 0f }.collect { currentContact(it) }
     }
 
-    Canvas(modifier) {
-        val geometry = ArmGeometry(size)
-        val u = geometry.side
-        val pivot = geometry.pivot
-        val length = geometry.length
-        val needle = solveNeedle(pivot, geometry.center, length, needleRadius * geometry.discRadius)
-        val angle = atan2(needle.y - pivot.y, needle.x - pivot.x) * 180f / PI.toFloat()
+    Canvas(modifier) { drawTonearm(needleRadius, lift) }
+}
 
-        // Le socle ne se soulève pas : son ombre reste fixe. Celle du bras s'écarte avec la hauteur.
-        translate(left = 0.012f * u, top = 0.02f * u) { drawBase(pivot, u, flat = Color.Black.copy(alpha = 0.38f)) }
-        val shadow = Color.Black.copy(alpha = 0.55f - 0.27f * lift)
-        translate(left = (0.012f + 0.06f * lift) * u, top = (0.02f + 0.09f * lift) * u) {
-            drawArm(pivot, u, length, angle, flat = shadow)
-        }
-        // Levé, le bras paraît un peu plus proche.
-        scale(1f + 0.05f * lift, pivot) { drawArm(pivot, u, length, angle, flat = null) }
-        drawBase(pivot, u, flat = null)
+/**
+ * Dessine le bras, aux proportions de [Deck], la pointe au rayon [needleRadius] (fraction du
+ * disque) et levé de [lift] (0 posé, 1 relevé). Sert aussi à l'image du widget.
+ */
+internal fun DrawScope.drawTonearm(
+    needleRadius: Float,
+    lift: Float,
+) {
+    val geometry = ArmGeometry(size)
+    val u = geometry.side
+    val pivot = geometry.pivot
+    val length = geometry.length
+    val needle = solveNeedle(pivot, geometry.center, length, needleRadius * geometry.discRadius)
+    val angle = atan2(needle.y - pivot.y, needle.x - pivot.x) * 180f / PI.toFloat()
+
+    // Le socle ne se soulève pas : son ombre reste fixe. Celle du bras s'écarte avec la hauteur.
+    translate(left = 0.012f * u, top = 0.02f * u) { drawBase(pivot, u, flat = Color.Black.copy(alpha = 0.38f)) }
+    val shadow = Color.Black.copy(alpha = 0.55f - 0.27f * lift)
+    translate(left = (0.012f + 0.06f * lift) * u, top = (0.02f + 0.09f * lift) * u) {
+        drawArm(pivot, u, length, angle, flat = shadow)
     }
+    // Levé, le bras paraît un peu plus proche.
+    scale(1f + 0.05f * lift, pivot) { drawArm(pivot, u, length, angle, flat = null) }
+    drawBase(pivot, u, flat = null)
 }
 
 private fun fill(

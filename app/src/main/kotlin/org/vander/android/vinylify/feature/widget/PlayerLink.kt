@@ -17,6 +17,10 @@ class PlayerLink
     ) {
         private var holders = 0
 
+        /** Quelqu'un tient la liaison. */
+        val held: Boolean
+            @Synchronized get() = holders > 0
+
         @Synchronized
         fun retain() {
             holders++
