@@ -10,7 +10,7 @@ enum class RecordKind { Track, Album, Playlist }
  *
  * @property subtitle artistes d'un titre ou d'un album ; `null` pour une playlist.
  * @property trackCount nombre de titres d'une playlist ; `0` si inconnu.
- * @property position rang dans la collection d'origine, nécessaire pour lire la suite des titres likés.
+ * @property position rang dans la collection d'origine, qui en garde l'ordre.
  * @property lastPlayedAtMs `null` : aucune écoute notée sur ce téléphone.
  */
 data class CrateRecord(
