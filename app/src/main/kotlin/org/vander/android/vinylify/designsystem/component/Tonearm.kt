@@ -38,7 +38,7 @@ import org.vander.android.vinylify.designsystem.VinylArmMetal
 import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VinylArmShadow
 import org.vander.android.vinylify.designsystem.VinylInk
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VotDimens.Deck
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -334,7 +334,7 @@ private fun DrawScope.drawArm(
         // Cellule : un corps plus épais, puis la pointe accent qui touche le sillon en (length, 0).
         cylinder(length - 0.085f * u, length - 0.02f * u, 0.05f * u, VinylArmMetal, VinylArmMetalDim)
         drawRoundRect(
-            brush = fill(SolidColor(VinylPurple), flat),
+            brush = fill(SolidColor(VinylCopper), flat),
             topLeft = Offset(pivot.x + length - 0.035f * u, pivot.y - 0.013f * u),
             size = Size(0.04f * u, 0.026f * u),
             cornerRadius = CornerRadius(0.008f * u),

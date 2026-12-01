@@ -52,7 +52,7 @@ import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
 import org.vander.android.vinylify.designsystem.VinylTextTertiary
@@ -244,7 +244,7 @@ private fun RecentRow(
                     Text(
                         entry.title,
                         style = ListTitleTextStyle,
-                        color = if (isPlaying) VinylPurpleSoft else VinylTextEmphasis,
+                        color = if (isPlaying) VinylCopperSoft else VinylTextEmphasis,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -263,7 +263,7 @@ private fun RecentRow(
                         Text(
                             line.withNumerals(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isPlaying) VinylPurpleSoft else VinylTextTertiary,
+                            color = if (isPlaying) VinylCopperSoft else VinylTextTertiary,
                         )
                     }
                     progress?.let {

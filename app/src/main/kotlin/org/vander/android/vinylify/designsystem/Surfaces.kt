@@ -36,12 +36,12 @@ val HeroScrim =
     )
 
 /**
- * Halo violet de l'écran de connexion : 2 arrêts, coupé à 68 % du rayon.
+ * Halo cuivre de l'écran de connexion : 2 arrêts, coupé à 68 % du rayon.
  * Valeurs de la maquette — ne pas adoucir le falloff, le halo doit rester net.
  */
 fun loginHalo(radiusPx: Float) =
     Brush.radialGradient(
-        0.00f to VinylPurple.copy(alpha = 0.42f),
+        0.00f to VinylCopper.copy(alpha = 0.42f),
         0.68f to Color.Transparent,
         radius = radiusPx,
     )

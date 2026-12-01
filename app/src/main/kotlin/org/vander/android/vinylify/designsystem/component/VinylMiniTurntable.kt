@@ -30,8 +30,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylInk
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylSurfaceCard
 import org.vander.android.vinylify.designsystem.VotDimens
 
@@ -165,7 +165,7 @@ fun VinylMiniTurntable(
                     rotationZ = armAngle.value
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }.clip(RoundedCornerShape(size * ARM_RADIUS_RATIO))
-                .background(VinylPurpleSoft),
+                .background(VinylCopperSoft),
         )
 
         // Le pivot est bordé de la couleur de la carte, pas d'une teinte à lui : c'est ce
@@ -176,7 +176,7 @@ fun VinylMiniTurntable(
                 .offset(x = size * 0.1f, y = -size * 0.05f)
                 .size(size * PIVOT_RATIO)
                 .clip(CircleShape)
-                .background(VinylPurpleSoft)
+                .background(VinylCopperSoft)
                 .border(1.dp, VinylSurfaceCard, CircleShape),
         )
     }
@@ -187,7 +187,7 @@ fun VinylMiniTurntable(
 private fun VinylMiniTurntablePreview() {
     AndroidAppTheme {
         VinylMiniTurntable {
-            Box(Modifier.fillMaxSize().background(VinylPurple))
+            Box(Modifier.fillMaxSize().background(VinylCopper))
         }
     }
 }
@@ -197,7 +197,7 @@ private fun VinylMiniTurntablePreview() {
 private fun VinylMiniTurntablePausedPreview() {
     AndroidAppTheme {
         VinylMiniTurntable(spinning = false) {
-            Box(Modifier.fillMaxSize().background(VinylPurple))
+            Box(Modifier.fillMaxSize().background(VinylCopper))
         }
     }
 }

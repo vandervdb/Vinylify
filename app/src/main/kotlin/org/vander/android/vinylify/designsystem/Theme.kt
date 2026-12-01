@@ -10,11 +10,11 @@ import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme =
     darkColorScheme(
-        primary = VinylPurple,
-        onPrimary = VinylOnPurple,
-        primaryContainer = VinylPurpleDim,
+        primary = VinylCopper,
+        onPrimary = VinylOnCopper,
+        primaryContainer = VinylCopperDim,
         onPrimaryContainer = VinylTextEmphasis,
-        secondary = VinylPurpleSoft,
+        secondary = VinylCopperSoft,
         background = VinylInk,
         onBackground = VinylTextPrimary,
         surface = VinylSurface,

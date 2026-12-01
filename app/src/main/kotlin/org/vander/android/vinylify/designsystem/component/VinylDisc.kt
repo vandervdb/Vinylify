@@ -26,8 +26,8 @@ import org.vander.android.vinylify.designsystem.VinylDiscGrooveHi
 import org.vander.android.vinylify.designsystem.VinylDiscHole
 import org.vander.android.vinylify.designsystem.VinylDiscMid
 import org.vander.android.vinylify.designsystem.VinylDiscRim
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleDim
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperDim
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
 import kotlin.math.PI
 import kotlin.math.cos
@@ -71,7 +71,7 @@ private const val GROOVE_TEXT_TRACKING = 0.008f
 @Composable
 fun VinylDisc(
     modifier: Modifier = Modifier,
-    labelColor: Color = VinylPurple,
+    labelColor: Color = VinylCopper,
     grooveText: String? = null,
     grooveTextColor: Color = VinylTextSecondary,
     grooveTextRadius: Float = GROOVE_TEXT_RADIUS,
@@ -88,8 +88,8 @@ fun VinylDisc(
             DISC_HOLE_RADIUS to VinylDiscHole,
             DISC_HOLE_RADIUS + 0.002f to labelColor,
             0.200f to labelColor,
-            0.204f to VinylPurpleDim,
-            0.214f to VinylPurpleDim,
+            0.204f to VinylCopperDim,
+            0.214f to VinylCopperDim,
             0.220f to VinylDiscMid,
             0.280f to VinylDiscMid,
             0.284f to VinylDiscGroove,

@@ -35,7 +35,7 @@ import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -165,7 +165,7 @@ private fun SyncedLyrics(
                 // Une ligne vide est une pause instrumentale : un repère plutôt qu'un trou.
                 text = line.text.ifBlank { "♪" },
                 style = MaterialTheme.typography.headlineSmall,
-                color = if (index == current) VinylPurpleSoft else VinylTextMuted,
+                color = if (index == current) VinylCopperSoft else VinylTextMuted,
             )
         }
     }

@@ -53,7 +53,7 @@ import org.vander.android.vinylify.designsystem.VinylFeedbackNeutralText
 import org.vander.android.vinylify.designsystem.VinylFeedbackSuccess
 import org.vander.android.vinylify.designsystem.VinylFeedbackSuccessText
 import org.vander.android.vinylify.designsystem.VinylOutlineStrong
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylSnackSurface
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextPrimary
@@ -100,7 +100,7 @@ private fun colorsFor(tone: VinylSnackTone) =
         }
 
         VinylSnackTone.Info -> {
-            ToneColors(VinylPurple, VinylFeedbackNeutralText, VinylPurple.copy(alpha = 0.42f))
+            ToneColors(VinylCopper, VinylFeedbackNeutralText, VinylCopper.copy(alpha = 0.42f))
         }
 
         VinylSnackTone.Offline -> {

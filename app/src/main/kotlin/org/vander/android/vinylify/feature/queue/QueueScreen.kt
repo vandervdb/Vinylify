@@ -40,7 +40,7 @@ import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -143,7 +143,7 @@ private fun TrackRow(
             MarqueeTextInfinite(
                 text = track.name,
                 textStyle = ListTitleTextStyle,
-                color = if (highlighted) VinylPurpleSoft else VinylTextEmphasis,
+                color = if (highlighted) VinylCopperSoft else VinylTextEmphasis,
                 fadeColor = MaterialTheme.colorScheme.background,
             )
             Text(track.artistNames, style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextTertiary
@@ -172,8 +172,8 @@ fun ConnectionScreen(
                         .shadow(
                             elevation = VotDimens.buttonElevation,
                             shape = RoundedCornerShape(percent = 50),
-                            ambientColor = VinylPurple,
-                            spotColor = VinylPurple,
+                            ambientColor = VinylCopper,
+                            spotColor = VinylCopper,
                         ),
             ) {
                 Text(stringResource(R.string.home_continue_button))

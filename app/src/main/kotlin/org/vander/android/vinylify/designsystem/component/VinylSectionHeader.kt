@@ -11,7 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.designsystem.withNumerals
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylTextPrimary
 
 /**
@@ -39,7 +39,7 @@ fun VinylSectionHeader(
             Text(
                 text = it.withNumerals(),
                 style = MaterialTheme.typography.labelMedium,
-                color = VinylPurple,
+                color = VinylCopper,
                 modifier = Modifier.alignBy(FirstBaseline),
             )
         }
