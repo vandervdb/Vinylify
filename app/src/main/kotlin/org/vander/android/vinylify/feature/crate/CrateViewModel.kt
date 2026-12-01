@@ -38,9 +38,6 @@ import org.vander.spotify.model.TrackId
 import javax.inject.Inject
 import kotlin.random.Random
 
-/** Titres likés relus pour retrouver un titre dont le rang a changé depuis la copie locale. */
-private const val LIKED_SEARCH_WINDOW = 50
-
 /** Ce qui empêche de montrer ou de lire un disque. */
 enum class CrateProblem {
     /** Spotify n'a pas répondu ; la copie gardée, s'il y en a une, reste affichée. */
@@ -215,8 +212,9 @@ class CrateViewModel(
 
     private suspend fun play(record: CrateRecord): Result<Unit> =
         when (record.kind) {
-            RecordKind.Track ->
-                if (choice.value.source == CrateSource.Liked) playLiked(record) else player.play(TrackId(record.id))
+            // Par son identifiant, même liké : lu par son rang dans la collection, c'est un autre titre
+            // qui démarre, Spotify ne la rangeant pas comme la Web API.
+            RecordKind.Track -> player.play(TrackId(record.id))
             RecordKind.Album ->
                 spotify.album(record.id).fold(
                     onSuccess = { player.playAlbum(it.album, startIndex(it.tracks, player.nowPlaying.value, random)) },
@@ -228,16 +226,6 @@ class CrateViewModel(
                     startIndex(emptyList(), player.nowPlaying.value, random, total = record.trackCount),
                 )
         }
-
-    /**
-     * Lit le titre liké puis la suite de la collection. De nouveaux likes décalent les rangs : le
-     * titre est cherché à partir de celui qu'il avait, et lu seul s'il reste introuvable.
-     */
-    private suspend fun playLiked(record: CrateRecord): Result<Unit> {
-        val page = spotify.savedTracks(limit = LIKED_SEARCH_WINDOW, offset = record.position).getOrNull()
-        val shift = page?.tracks?.indexOfFirst { it.id.value == record.id } ?: -1
-        return if (shift >= 0) player.playLikedTracks(record.position + shift) else player.play(TrackId(record.id))
-    }
 
     private fun refresh(
         source: CrateSource,

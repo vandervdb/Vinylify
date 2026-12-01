@@ -212,18 +212,16 @@ class CrateViewModelTest {
     }
 
     @Test
-    fun `ecouter un titre like lit la collection a partir de son rang`() =
+    fun `ecouter un titre like lit ce titre`() =
         runBlocking {
             player.connect()
             val subject = viewModel()
             subject.select(CrateSource.Liked)
             subject.step(2)
-            // Un nouveau like en tête décale tout d'un rang.
-            client.likedTracks = listOf(Track(TrackId("neuf"), "Neuf")) + client.likedTracks
 
             subject.listen()
 
-            assertEquals(PlayerCommand.PlayLikedTracks(3), player.commands.last())
+            assertEquals(PlayerCommand.Play(TrackId("t3")), player.commands.last())
         }
 
     @Test
