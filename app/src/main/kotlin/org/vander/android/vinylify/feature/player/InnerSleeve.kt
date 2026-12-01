@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,7 +41,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +62,9 @@ private val PaperRule = Color(0xFFA8987C)
 private val PaperShape = RoundedCornerShape(3.dp)
 private val THUMB_SIZE = 36.dp
 private val HEART_SIZE = 14.dp
+
+/** En sp : la colonne suit la taille de police. Assez large pour « 00:00 ». */
+private val DURATION_WIDTH = 32.sp
 
 /**
  * La sous-pochette imprimée : la feuille de papier glissée derrière la pochette, qui porte les
@@ -183,18 +189,24 @@ private fun SleeveRow(
                 track.album?.releaseYear?.let { Text(" · $it", style = detail, color = PaperInkSoft, maxLines = 1) }
             }
         }
-        if (liked) {
-            Icon(
-                Icons.Filled.Favorite,
-                contentDescription = stringResource(R.string.content_desc_liked),
-                tint = VinylCopperDim,
-                modifier = Modifier.size(HEART_SIZE),
-            )
+        // Place gardée même sans cœur, et durée de largeur fixe : les cœurs s'alignent en colonne.
+        Box(Modifier.size(HEART_SIZE)) {
+            if (liked) {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = stringResource(R.string.content_desc_liked),
+                    tint = VinylCopperDim,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Text(
             formatTime(track.durationMs),
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
             color = PaperInkSoft,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(with(LocalDensity.current) { DURATION_WIDTH.toDp() }),
         )
     }
 }
