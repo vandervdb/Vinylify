@@ -19,9 +19,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VinylOTech"
         tools:targetApi="31">
+        <!-- singleTop : lancée d'abord par un installeur ou adb, l'application recevrait sinon au retour
+             par son icône une seconde copie empilée, qui rejouerait le loader. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.VinylOTech.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
