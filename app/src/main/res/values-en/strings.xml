@@ -100,4 +100,66 @@
     <string name="widget_play_pause">Play or pause</string>
     <string name="widget_small_label">Small Vinylify turntable</string>
     <string name="widget_small_description">The record and the play key</string>
+
+    <!-- Bac -->
+    <string name="nav_label_crate">Crate</string>
+    <string name="crate_sources">Records to pick from</string>
+    <string name="crate_button_liked">Liked</string>
+    <string name="crate_button_playlists">Playlists</string>
+    <string name="crate_button_forgotten">Forgotten</string>
+    <string name="crate_list_open">List open</string>
+    <string name="crate_list_closed">List closed</string>
+    <plurals name="crate_count_liked">
+        <item quantity="one">%d liked</item>
+        <item quantity="other">%d liked</item>
+    </plurals>
+    <plurals name="crate_count_playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="crate_count_forgotten">
+        <item quantity="one">%d forgotten</item>
+        <item quantity="other">%d forgotten</item>
+    </plurals>
+    <string name="crate_list_liked">Liked records</string>
+    <string name="crate_list_playlists">My playlists</string>
+    <string name="crate_list_forgotten">Forgotten records</string>
+    <string name="crate_list_order">From the oldest listen to the most recent</string>
+    <string name="crate_draw">PICK</string>
+    <string name="crate_loading">Filling the crate…</string>
+    <string name="crate_failed">Crate unavailable</string>
+    <string name="crate_refresh_failed">Spotify isn\'t responding. Check your connection.</string>
+    <string name="crate_play_failed">Couldn\'t play. Check that Spotify is open and linked.</string>
+    <string name="crate_empty_liked">No liked songs</string>
+    <string name="crate_empty_liked_hint">Like a song in Spotify to find it here.</string>
+    <string name="crate_empty_playlists">No playlists</string>
+    <string name="crate_empty_playlists_hint">Your Spotify playlists will show up here.</string>
+    <string name="crate_empty_forgotten">Nothing to rediscover</string>
+    <string name="crate_empty_forgotten_hint">Records show up after your first listens.</string>
+    <string name="crate_status_never">no listen recorded</string>
+    <string name="crate_status_today">played today</string>
+    <plurals name="crate_status_days">
+        <item quantity="one">not played for %d day</item>
+        <item quantity="other">not played for %d days</item>
+    </plurals>
+    <string name="crate_status_since">not played for %1$s</string>
+    <string name="crate_note_never">No listen recorded</string>
+    <string name="crate_note_today">Today</string>
+    <plurals name="crate_age_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="crate_age_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="crate_age_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="crate_age_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <string name="content_desc_place_on_crate">Put %1$s on the crate, %2$s</string>
 </resources>

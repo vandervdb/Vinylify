@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.navigation
 
+import org.vander.android.vinylify.feature.crate.crateNavGraph
 import org.vander.android.vinylify.feature.settings.settingsNavGraph
 import org.vander.android.vinylify.feature.settings.SettingsRoute
 import org.vander.android.vinylify.feature.playlist.playlistNavGraph
@@ -89,6 +90,7 @@ fun AppNavHost(
             )
             searchNavGraph(onOpen = open)
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
+            crateNavGraph()
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
