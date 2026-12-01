@@ -17,7 +17,7 @@ Une application Android qui transforme ta bibliothèque Spotify en discothèque 
 - **Bibliothèque, Recherche** (par titre, album, artiste ou playlist), pages **Album**, **Artiste** et **Playlist**.
 - **Lecteur** : une vraie platine. La pochette surplombe le disque, le bras de lecture se pose, le disque tourne et ralentit à l'arrêt. Un balayage de la pochette passe au morceau suivant ou précédent, la platine reste en place. Un tap sur l'artiste ouvre sa page, un tap sur le titre ouvre l'album.
 - **Paroles** synchronisées (via [LRCLIB](https://lrclib.net)), affichées en plein écran et **gravées le long d'un sillon du disque** : le texte ne change que lorsqu'il passe derrière la pochette, sans mise à jour en temps réel.
-- **Mini-lecteur** persistant, **file d'attente**, favoris, mélange et répétition.
+- **Mini-lecteur** persistant, **titres à suivre**, favoris, mélange et répétition.
 - **Reconnexion automatique** à Spotify au retour au premier plan (Spotify coupe volontiers la liaison en arrière-plan). Si elle échoue, un tap sur le mini-lecteur la relance.
 - À la déconnexion, la lecture est mise en pause.
 

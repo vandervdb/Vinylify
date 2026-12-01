@@ -32,8 +32,6 @@ import org.vander.android.vinylify.feature.lyrics.lyricsNavGraph
 import org.vander.android.vinylify.feature.player.PlayerRoute
 import org.vander.android.vinylify.feature.player.playerNavGraph
 import org.vander.android.vinylify.feature.profile.profileNavGraph
-import org.vander.android.vinylify.feature.queue.QueueRoute
-import org.vander.android.vinylify.feature.queue.queueNavGraph
 import kotlin.reflect.KClass
 
 /**
@@ -123,7 +121,6 @@ fun AppNavHost(
             },
         )
 
-        queueNavGraph(onClose = { navController.popBackStack() })
         lyricsNavGraph(lyricsOwner = lyricsOwner, onClose = { navController.popBackStack() })
     }
 }

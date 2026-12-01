@@ -49,7 +49,7 @@ import org.vander.android.vinylify.navigation.modalExit
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.model.LyricLine
 
-/** Paroles du titre en lecture : **modale**, comme le Lecteur et la File d'attente. */
+/** Paroles du titre en lecture : **modale**, comme le Lecteur. */
 @Serializable
 object LyricsRoute
 
