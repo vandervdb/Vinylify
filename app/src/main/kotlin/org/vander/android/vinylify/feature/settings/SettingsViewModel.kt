@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.data.crate.CrateStore
+import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
@@ -44,7 +46,10 @@ class SettingsViewModel
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
         private val crate: CrateStore,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("SettingsViewModel")
+
         private val user = MutableStateFlow<User?>(null)
         private val likedCount = MutableStateFlow<Int?>(null)
 
@@ -66,12 +71,15 @@ class SettingsViewModel
                 // Demandés ici : ils ne sont chargés ailleurs que si la Bibliothèque a été ouverte.
                 launch { spotify.refreshSavedAlbums() }
                 launch { spotify.refreshFollowedArtists() }
-                launch { likedCount.value = spotify.savedTracksTotal().getOrNull() }
-                user.value = spotify.currentUser().getOrNull()
+                launch {
+                    likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
+                }
+                user.value = spotify.currentUser().logFailure(log) { "Current user failed to load" }.getOrNull()
             }
         }
 
         fun signOut() {
+            log.i { "Signing out" }
             viewModelScope.launch {
                 // D'abord : la déconnexion fait quitter MainGraph, ce qui ferme la liaison App Remote
                 // (`PlayerViewModel.onCleared`) et rendrait la pause impossible. Sans liaison ouverte elle

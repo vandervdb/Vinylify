@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.crate
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import org.vander.android.vinylify.data.crate.step
 import org.vander.android.vinylify.data.history.HistorySync
 import org.vander.android.vinylify.data.history.PlayHistoryStore
 import org.vander.android.vinylify.feature.startIndex
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.auth.SessionState
@@ -95,6 +97,7 @@ class CrateViewModel(
     private val store: CrateStore,
     private val history: PlayHistoryStore,
     private val historySync: HistorySync,
+    logger: Logger,
     private val random: Random,
     private val nowMs: () -> Long,
 ) : ViewModel() {
@@ -106,7 +109,10 @@ class CrateViewModel(
         store: CrateStore,
         history: PlayHistoryStore,
         historySync: HistorySync,
-    ) : this(spotify, player, catalog, store, history, historySync, Random.Default, System::currentTimeMillis)
+        logger: Logger,
+    ) : this(spotify, player, catalog, store, history, historySync, logger, Random.Default, System::currentTimeMillis)
+
+    private val log = logger.withTag("CrateViewModel")
 
     private val choice = MutableStateFlow(Choice())
     private val trouble = MutableStateFlow(Trouble())
@@ -194,7 +200,9 @@ class CrateViewModel(
         val record = state.value.current ?: return
         clearPlaybackProblem()
         viewModelScope.launch {
-            if (play(record).isFailure) trouble.update { it.copy(playback = true) }
+            play(record)
+                .logFailure(log) { "Playback of ${record.key} failed" }
+                .onFailure { trouble.update { it.copy(playback = true) } }
         }
     }
 
@@ -235,7 +243,10 @@ class CrateViewModel(
         viewModelScope.launch {
             try {
                 spotify.session.first { it is SessionState.Authorized }
-                if (!catalog.refresh(source, force)) trouble.update { it.copy(failed = it.failed + source) }
+                if (!catalog.refresh(source, force)) {
+                    log.w { "Crate refresh failed: $source" }
+                    trouble.update { it.copy(failed = it.failed + source) }
+                }
             } finally {
                 refreshing -= source
             }

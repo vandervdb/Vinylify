@@ -1,6 +1,7 @@
 package org.vander.android.vinylify.di
 
 import android.content.Context
+import co.touchlab.kermit.Logger
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,5 +24,6 @@ object SecurityModule {
     @Singleton
     fun provideTokenStore(
         @ApplicationContext context: Context,
-    ): TokenStore = EncryptedTokenStore.create(context)
+        logger: Logger,
+    ): TokenStore = EncryptedTokenStore.create(context, logger)
 }

@@ -99,6 +99,7 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.kermit)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -122,6 +123,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    testImplementation(libs.kermit.test)
     testImplementation(libs.spotify.testing)
     testImplementation(libs.spotify.android.testing)
 }

@@ -3,6 +3,7 @@ package org.vander.android.vinylify.feature.search
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.android.vinylify.R
@@ -53,7 +55,10 @@ class SearchViewModel
     constructor(
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("SearchViewModel")
+
         private val _state = MutableStateFlow(SearchUiState())
         val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
@@ -82,7 +87,8 @@ class SearchViewModel
                 viewModelScope.launch {
                     if (debounce) delay(DEBOUNCE_MS)
                     _state.update { it.copy(status = SearchStatus.Loading) }
-                    spotify.search(query, types = filter.types).fold(
+                    // Pas la requête dans le message : c'est ce que l'utilisateur a tapé.
+                    spotify.search(query, types = filter.types).logFailure(log) { "Search failed (filter=$filter)" }.fold(
                         onSuccess = { results -> _state.update { it.copy(results = results, status = SearchStatus.Done) } },
                         onFailure = { _state.update { it.copy(results = SearchResults.EMPTY, status = SearchStatus.Failed) } },
                     )
@@ -90,7 +96,7 @@ class SearchViewModel
         }
 
         fun onTrackClick(track: Track) {
-            viewModelScope.launch { player.play(track.id) }
+            viewModelScope.launch { player.play(track.id).logFailure(log) { "Play track ${track.id.value} failed" } }
         }
 
         companion object {
