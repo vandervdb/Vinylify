@@ -155,6 +155,22 @@ class PlayerViewModelTest {
         }
 
     @Test
+    fun `le coeur reste celui du titre de depart tant que dure le defilement`() =
+        runTest {
+            val subject = viewModel()
+            client.emitSession(SessionState.Authorized)
+            client.emitQueue(queueOf("t2", "t3"))
+            player.emitNowPlaying(nowPlaying())
+            subject.toggleSave()
+
+            subject.playUpcoming(1)
+            player.emitNowPlaying(nowPlaying().copy(track = TrackId("t3")))
+
+            assertEquals(true, subject.queueJump.value?.fromSaved)
+            assertEquals(false, subject.isSaved.value)
+        }
+
+    @Test
     fun `si le titre choisi n'arrive pas, la platine finit par suivre la lecture`() =
         runTest {
             val subject = viewModel()

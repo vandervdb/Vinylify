@@ -140,7 +140,10 @@ class PlayerViewModel
             if (index !in queued.indices || jump?.isActive == true) return
             val from = nowPlaying.value ?: return
             val target = queued[index].id
-            if (index > 0) _queueJump.value = QueueJump(from, riffleCovers(queued.take(index + 1).map { it.toSleeve() }))
+            if (index > 0) {
+                val covers = riffleCovers(queued.take(index + 1).map { it.toSleeve() })
+                _queueJump.value = QueueJump(from, covers, fromSaved = _isSaved.value)
+            }
             jump =
                 viewModelScope.launch {
                     try {
