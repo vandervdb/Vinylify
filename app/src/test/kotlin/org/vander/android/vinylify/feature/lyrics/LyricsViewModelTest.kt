@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.LyricsRepository
 import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.NowPlaying
@@ -72,7 +73,7 @@ class LyricsViewModelTest {
             val repository = FakeLyrics(Result.success(Lyrics(lines = lines, plain = "a\nb")))
             player.emitNowPlaying(playing())
 
-            LyricsViewModel(player, repository).state.test {
+            LyricsViewModel(player, repository, testLogger()).state.test {
                 assertEquals(LyricsState.Loading, awaitItem())
                 assertEquals(LyricsState.Synced(lines), awaitItem())
                 expectNoEvents()
@@ -86,7 +87,7 @@ class LyricsViewModelTest {
             val repository = FakeLyrics(Result.success(null))
             player.emitNowPlaying(playing())
 
-            LyricsViewModel(player, repository).state.test {
+            LyricsViewModel(player, repository, testLogger()).state.test {
                 assertEquals(LyricsState.Loading, awaitItem())
                 assertEquals(LyricsState.NotFound, awaitItem())
 
@@ -106,7 +107,7 @@ class LyricsViewModelTest {
     fun `la progression de lecture ne relance pas la recherche, un autre titre oui`() =
         runTest {
             val repository = FakeLyrics(Result.success(Lyrics(plain = "texte")))
-            val subject = LyricsViewModel(player, repository)
+            val subject = LyricsViewModel(player, repository, testLogger())
             subject.state.onEach { }.launchIn(backgroundScope)
 
             player.emitNowPlaying(playing(position = 0))

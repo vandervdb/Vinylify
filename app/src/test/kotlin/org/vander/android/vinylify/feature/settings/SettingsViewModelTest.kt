@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.settings
 
+import co.touchlab.kermit.ExperimentalKermitApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,6 +13,7 @@ import org.vander.android.vinylify.data.crate.CrateSource
 import org.vander.android.vinylify.data.crate.RecordKind
 import org.vander.android.vinylify.testing.InMemoryCrateStore
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
@@ -32,7 +34,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `le nom n'est charge qu'une fois la session autorisee`() {
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
         assertNull(subject.state.value.userName)
 
         client.emitSession(SessionState.Authorized)
@@ -43,20 +45,21 @@ class SettingsViewModelTest {
     @Test
     fun `sans nom affiche, l'identifiant sert de repli`() {
         client.user = User(UserId("raoul"), displayName = null)
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
 
         client.emitSession(SessionState.Authorized)
 
         assertEquals("raoul", subject.state.value.userName)
     }
 
+    @OptIn(ExperimentalKermitApi::class)
     @Test
     fun `le profil et ses compteurs se remplissent une fois la session autorisee`() {
         client.user = User(UserId("u1"), displayName = "Théo", product = "premium")
         client.savedTracksCount = 1284
         client.emitSavedAlbums(AlbumCollection(total = 243))
         client.emitFollowedArtists(ArtistCollection(total = 61))
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
         assertTrue(client.calls.isEmpty())
 
         client.emitSession(SessionState.Authorized)
@@ -72,7 +75,7 @@ class SettingsViewModelTest {
     @Test
     fun `signOut deconnecte le client`() {
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
 
         subject.signOut()
 
@@ -85,7 +88,7 @@ class SettingsViewModelTest {
         runBlocking {
             crate.replace(CrateSource.Playlists, listOf(CrateRecord(RecordKind.Playlist, "p1", "Matin")), atMs = 1)
             client.emitSession(SessionState.Authorized)
-            val subject = SettingsViewModel(client, player, crate)
+            val subject = SettingsViewModel(client, player, crate, testLogger())
 
             subject.signOut()
 
@@ -96,7 +99,7 @@ class SettingsViewModelTest {
     fun `signOut met la lecture en pause`() {
         runBlocking { player.connect() }
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
 
         subject.signOut()
 
@@ -108,7 +111,7 @@ class SettingsViewModelTest {
     fun `signOut deconnecte meme quand la liaison est fermee`() {
         // Sans liaison, la pause échoue : elle ne doit pas empêcher la déconnexion.
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player, crate)
+        val subject = SettingsViewModel(client, player, crate, testLogger())
 
         subject.signOut()
 

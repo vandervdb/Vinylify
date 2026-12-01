@@ -3,6 +3,7 @@ package org.vander.android.vinylify.feature.playlist
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.feature.DetailState
 import org.vander.android.vinylify.feature.startIndex
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.model.PlaylistDetail
@@ -25,7 +27,10 @@ class PlaylistViewModel
         savedStateHandle: SavedStateHandle,
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("PlaylistViewModel")
+
         private val playlistId = PlaylistId(checkNotNull(savedStateHandle[PlaylistRoute.ARG_ID]))
 
         private val _state = MutableStateFlow<DetailState<PlaylistDetail>>(DetailState.Loading)
@@ -39,7 +44,7 @@ class PlaylistViewModel
             _state.value = DetailState.Loading
             viewModelScope.launch {
                 _state.value =
-                    spotify.playlist(playlistId).fold(
+                    spotify.playlist(playlistId).logFailure(log) { "Playlist ${playlistId.value} failed to load" }.fold(
                         onSuccess = { DetailState.Loaded(it) },
                         onFailure = { DetailState.Failed },
                     )
@@ -49,10 +54,12 @@ class PlaylistViewModel
         fun playPlaylist() {
             val detail = (state.value as? DetailState.Loaded)?.value ?: return
             val index = startIndex(detail.tracks, player.nowPlaying.value)
-            viewModelScope.launch { player.playPlaylist(detail.playlist, index) }
+            viewModelScope.launch {
+                player.playPlaylist(detail.playlist, index).logFailure(log) { "Play playlist ${playlistId.value} failed" }
+            }
         }
 
         fun playTrack(track: Track) {
-            viewModelScope.launch { player.play(track.id) }
+            viewModelScope.launch { player.play(track.id).logFailure(log) { "Play track ${track.id.value} failed" } }
         }
     }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -30,23 +31,31 @@ import java.util.Base64
 class EncryptedTokenStore(
     private val dataStore: DataStore<Preferences>,
     private val cipher: TokenCipher,
+    logger: Logger,
 ) : TokenStore {
+    private val log = logger.withTag("EncryptedTokenStore")
+
     override suspend fun load(): StoredToken? {
         val encoded = dataStore.data.first()[TOKEN] ?: return null
         return try {
             val plain = cipher.decrypt(Base64.getDecoder().decode(encoded))
             Json.decodeFromString<Payload>(plain.decodeToString()).toStoredToken()
-        } catch (_: GeneralSecurityException) {
-            clear()
-            null
-        } catch (_: IllegalArgumentException) {
+        } catch (e: GeneralSecurityException) {
+            discardUnreadable(e)
+        } catch (e: IllegalArgumentException) {
             // Base64 invalide.
-            clear()
-            null
-        } catch (_: kotlinx.serialization.SerializationException) {
-            clear()
-            null
+            discardUnreadable(e)
+        } catch (e: kotlinx.serialization.SerializationException) {
+            discardUnreadable(e)
         }
+    }
+
+    private suspend fun discardUnreadable(failure: Exception): StoredToken? {
+        // Le nom de la classe seulement : le message d'une SerializationException peut citer le
+        // contenu déchiffré, c'est-à-dire le jeton.
+        log.w { "Stored token unreadable (${failure::class.simpleName}), cleared: sign-in needed" }
+        clear()
+        return null
     }
 
     override suspend fun save(token: StoredToken) {
@@ -85,12 +94,16 @@ class EncryptedTokenStore(
          * À n'appeler qu'une fois par processus : DataStore refuse plusieurs instances actives sur un
          * même fichier. Supprime au passage l'ancien fichier en clair, s'il existe.
          */
-        fun create(context: Context): EncryptedTokenStore {
+        fun create(
+            context: Context,
+            logger: Logger,
+        ): EncryptedTokenStore {
             val dir = File(context.applicationContext.filesDir, "datastore")
             File(dir, LEGACY_FILE_NAME).delete()
             return EncryptedTokenStore(
                 dataStore = PreferenceDataStoreFactory.create { File(dir, FILE_NAME) },
                 cipher = TinkTokenCipher(context.applicationContext),
+                logger = logger,
             )
         }
     }
