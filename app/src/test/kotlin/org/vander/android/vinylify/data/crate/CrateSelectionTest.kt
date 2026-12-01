@@ -106,6 +106,17 @@ class CrateSelectionTest {
     }
 
     @Test
+    fun `un tirage feuillette les suivants puis revele un autre disque`() {
+        val records = listOf(record("a"), record("b"), record("c"))
+
+        val riffle = records.riffle(record("a").key, Random(3))
+
+        assertEquals(listOf("b", "c", "a", "b"), riffle.dropLast(1).map { it.id })
+        assertTrue(riffle.last().id != "a")
+        assertTrue(listOf(record("a")).riffle(record("a").key).isEmpty())
+    }
+
+    @Test
     fun `le bac se feuillette en boucle dans les deux sens`() {
         val records = listOf(record("a"), record("b"), record("c"))
 

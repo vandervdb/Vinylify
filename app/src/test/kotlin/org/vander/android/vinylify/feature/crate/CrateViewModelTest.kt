@@ -114,8 +114,35 @@ class CrateViewModelTest {
 
         subject.draw()
 
+        val riffle = checkNotNull(subject.state.value.riffle)
+        assertEquals(5, riffle.size)
+        assertEquals(before, subject.state.value.current)
+
+        subject.finishDraw()
+
+        assertNull(subject.state.value.riffle)
+        assertEquals(riffle.last(), subject.state.value.current)
         assertNotEquals(before, subject.state.value.current)
-        assertTrue(subject.state.value.current in subject.state.value.records)
+    }
+
+    @Test
+    fun `pendant un tirage ni le bac ni la selection ne changent`() {
+        val subject = viewModel()
+        subject.draw()
+        val riffle = subject.state.value.riffle
+
+        subject.draw()
+        subject.select(CrateSource.Liked)
+        subject.place(subject.state.value.records.last().key)
+        subject.step(1)
+        subject.listen()
+
+        val state = subject.state.value
+        assertEquals(riffle, state.riffle)
+        assertEquals(CrateSource.Playlists, state.source)
+        assertEquals("p1", state.current?.id)
+        assertFalse(state.canDraw)
+        assertTrue(player.commands.isEmpty())
     }
 
     @Test

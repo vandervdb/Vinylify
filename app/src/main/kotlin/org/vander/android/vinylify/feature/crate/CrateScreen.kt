@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
@@ -106,6 +107,7 @@ fun CrateScreen(
     onPlace: (String) -> Unit,
     onStep: (Int) -> Unit,
     onDraw: () -> Unit,
+    onDrawn: () -> Unit,
     onListen: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -128,14 +130,21 @@ fun CrateScreen(
     ) {
         Header(state)
         SourceButtons(state, onSelect)
-        CrateStage(state.current, Modifier.padding(horizontal = VotDimens.space20))
+        CrateStage(
+            records = state.records,
+            current = state.current,
+            riffle = state.riffle,
+            onDrawn = onDrawn,
+            onStep = onStep,
+            modifier = Modifier.padding(horizontal = VotDimens.space20),
+        )
         Caption(state)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = VotDimens.space20).height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(VotDimens.space10),
         ) {
             DrawKey(enabled = state.canDraw, onClick = onDraw, modifier = Modifier.weight(1f).fillMaxHeight())
-            ListenButton(enabled = state.current != null, onClick = onListen, modifier = Modifier.weight(1f).fillMaxHeight())
+            ListenButton(enabled = state.current != null && !state.busy, onClick = onListen, modifier = Modifier.weight(1f).fillMaxHeight())
         }
         state.problem?.let { Problem(it, onRetry) }
         if (state.listOpen) Shelf(state, onPlace)
@@ -191,7 +200,7 @@ private fun SourceButtons(
                     .clip(ChipShape)
                     .background(if (chosen) ChipSelected else Color.Transparent)
                     .border(1.dp, if (chosen) VinylCopper else ChipBorder, ChipShape)
-                    .clickable(role = Role.Button) { onSelect(source) }
+                    .clickable(enabled = !state.busy, role = Role.Button) { onSelect(source) }
                     .semantics {
                         selected = chosen
                         stateDescription = if (chosen && state.listOpen) opened else closed
@@ -215,13 +224,16 @@ private fun Caption(state: CrateUiState) {
     val record = state.current
     val title =
         when {
+            state.busy -> stringResource(R.string.crate_riffling)
             record != null -> record.title
             state.loading -> stringResource(R.string.crate_loading)
             state.problem == CrateProblem.Refresh -> stringResource(R.string.crate_failed)
             else -> stringResource(emptyTitle(state.source))
         }
     val detail =
-        if (record != null) {
+        if (state.busy) {
+            ""
+        } else if (record != null) {
             val about =
                 if (record.kind == RecordKind.Playlist) {
                     pluralStringResource(R.plurals.library_sub_liked, record.trackCount, record.trackCount)
@@ -368,7 +380,7 @@ private fun Shelf(
                 contentPadding = PaddingValues(horizontal = VotDimens.space20),
                 horizontalArrangement = Arrangement.spacedBy(VotDimens.space12),
             ) {
-                items(state.records, key = { it.key }) { record -> ShelfItem(record, state.nowMs, onPlace) }
+                items(state.records, key = { it.key }) { record -> ShelfItem(record, state.nowMs, !state.busy, onPlace) }
             }
         }
     }
@@ -378,6 +390,7 @@ private fun Shelf(
 private fun ShelfItem(
     record: CrateRecord,
     nowMs: Long,
+    enabled: Boolean,
     onPlace: (String) -> Unit,
 ) {
     val note = note(ageOf(record.lastPlayedAtMs, nowMs))
@@ -385,10 +398,11 @@ private fun ShelfItem(
     Column(
         Modifier
             .width(ITEM_WIDTH)
-            .clickable(role = Role.Button) { onPlace(record.key) }
+            .clickable(enabled = enabled, role = Role.Button) { onPlace(record.key) }
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
+                if (!enabled) disabled()
                 onClick {
                     onPlace(record.key)
                     true

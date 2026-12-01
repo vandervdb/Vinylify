@@ -4,15 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -23,9 +20,9 @@ import org.vander.android.vinylify.data.crate.CrateSource
 import org.vander.android.vinylify.data.crate.CrateStore
 import org.vander.android.vinylify.data.crate.RecordKind
 import org.vander.android.vinylify.data.crate.datedAndSorted
-import org.vander.android.vinylify.data.crate.draw
 import org.vander.android.vinylify.data.crate.forgottenRecords
 import org.vander.android.vinylify.data.crate.onCrate
+import org.vander.android.vinylify.data.crate.riffle
 import org.vander.android.vinylify.data.crate.step
 import org.vander.android.vinylify.data.history.HistorySync
 import org.vander.android.vinylify.data.history.PlayHistoryStore
@@ -55,6 +52,8 @@ enum class CrateProblem {
 /**
  * @property records la sélection, de l'écoute la plus ancienne à la plus récente.
  * @property current le disque posé sur le bac ; `null` si la sélection est vide.
+ * @property riffle pochettes d'un tirage en cours, la dernière étant le disque tiré ; `null` au repos.
+ *   Pendant un tirage, rien d'autre ne change le bac.
  * @property loading la sélection n'a jamais été chargée et le chargement est en cours.
  */
 data class CrateUiState(
@@ -65,14 +64,17 @@ data class CrateUiState(
     val loading: Boolean = true,
     val problem: CrateProblem? = null,
     val nowMs: Long = 0,
+    val riffle: List<CrateRecord>? = null,
 ) {
-    val canDraw: Boolean get() = records.size > 1
+    val busy: Boolean get() = riffle != null
+    val canDraw: Boolean get() = records.size > 1 && !busy
 }
 
 private data class Choice(
     val source: CrateSource = CrateSource.Playlists,
     val listOpen: Boolean = false,
     val key: String? = null,
+    val riffle: List<CrateRecord>? = null,
 )
 
 private data class Shelf(
@@ -87,7 +89,6 @@ private data class Trouble(
 )
 
 /** Le bac : choisir une sélection, la feuilleter, tirer un disque au hasard et le lire. */
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class CrateViewModel(
     private val spotify: SpotifyClient,
@@ -117,21 +118,24 @@ class CrateViewModel(
     private val trouble = MutableStateFlow(Trouble())
     private val refreshing = mutableSetOf<CrateSource>()
 
-    private val shelf: Flow<Shelf> = choice.map { it.source }.distinctUntilChanged().flatMapLatest(::shelfOf)
+    // Les trois sélections sont suivies ensemble : passer de l'une à l'autre est immédiat.
+    private val shelves: Flow<Map<CrateSource, Shelf>> =
+        combine(CrateSource.entries.map(::shelfOf)) { shelves -> shelves.associateBy { it.source } }
 
     val state: StateFlow<CrateUiState> =
-        combine(shelf, choice, trouble) { shelf, choice, trouble ->
-            // Un instant sépare le changement de sélection de l'arrivée de ses disques.
-            val ready = shelf.source == choice.source
-            val records = if (ready) shelf.records else emptyList()
+        combine(shelves, choice, trouble) { shelves, choice, trouble ->
+            val shelf = shelves.getValue(choice.source)
+            val records = shelf.records
             val current = records.onCrate(choice.key)
+            // Le disque montré est retenu : une écoute qui reclasse la sélection ne doit pas le changer.
+            if (current != null) this.choice.compareAndSet(choice, choice.copy(key = current.key))
             val failed = choice.source in trouble.failed
             CrateUiState(
                 source = choice.source,
                 listOpen = choice.listOpen,
                 records = records,
                 current = current,
-                loading = !(ready && shelf.loaded) && !failed,
+                loading = !shelf.loaded && !failed,
                 problem =
                     when {
                         trouble.playback -> CrateProblem.Playback
@@ -139,6 +143,7 @@ class CrateViewModel(
                         else -> null
                     },
                 nowMs = nowMs(),
+                riffle = choice.riffle,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CrateUiState())
 
@@ -152,6 +157,7 @@ class CrateViewModel(
 
     /** Choisit [source] et ouvre sa liste ; le bouton de la liste ouverte la referme. */
     fun select(source: CrateSource) {
+        if (busy) return
         choice.update {
             if (it.source == source) it.copy(listOpen = !it.listOpen) else it.copy(source = source, listOpen = true)
         }
@@ -161,6 +167,7 @@ class CrateViewModel(
 
     /** Pose le disque [key] sur le bac. */
     fun place(key: String) {
+        if (busy) return
         choice.update { it.copy(key = key) }
         clearPlaybackProblem()
     }
@@ -171,10 +178,17 @@ class CrateViewModel(
         current.records.step(current.current?.key, offset)?.let { place(it.key) }
     }
 
+    /** Lance un tirage ; l'écran le feuillette puis appelle [finishDraw]. */
     fun draw() {
         val current = state.value
-        if (!current.canDraw) return
-        current.records.draw(current.current?.key, random)?.let { place(it.key) }
+        if (busy || !current.canDraw) return
+        clearPlaybackProblem()
+        choice.update { it.copy(riffle = current.records.riffle(current.current?.key, random)) }
+    }
+
+    /** Pose le disque tiré. */
+    fun finishDraw() {
+        choice.update { it.copy(key = it.riffle?.lastOrNull()?.key ?: it.key, riffle = null) }
     }
 
     fun retry() {
@@ -182,6 +196,7 @@ class CrateViewModel(
     }
 
     fun listen() {
+        if (busy) return
         val record = state.value.current ?: return
         clearPlaybackProblem()
         viewModelScope.launch {
@@ -190,6 +205,8 @@ class CrateViewModel(
                 .onFailure { trouble.update { it.copy(playback = true) } }
         }
     }
+
+    private val busy: Boolean get() = choice.value.riffle != null
 
     private suspend fun play(record: CrateRecord): Result<Unit> =
         when (record.kind) {
@@ -238,23 +255,14 @@ class CrateViewModel(
 
     private fun clearPlaybackProblem() = trouble.update { it.copy(playback = false) }
 
-    private fun shelfOf(source: CrateSource): Flow<Shelf> {
-        val shelf =
-            if (source == CrateSource.Forgotten) {
-                history.lastPlays.map { Shelf(source, forgottenRecords(it, nowMs()), loaded = true) }
-            } else {
-                combine(store.records(source), store.loadedAt(source), history.lastPlays) { records, loadedAt, plays ->
-                    Shelf(source, datedAndSorted(records, plays), loaded = loadedAt != null)
-                }
+    private fun shelfOf(source: CrateSource): Flow<Shelf> =
+        if (source == CrateSource.Forgotten) {
+            history.lastPlays.map { Shelf(source, forgottenRecords(it, nowMs()), loaded = true) }
+        } else {
+            combine(store.records(source), store.loadedAt(source), history.lastPlays) { records, loadedAt, plays ->
+                Shelf(source, datedAndSorted(records, plays), loaded = loadedAt != null)
             }
-        // Le disque montré est retenu : une écoute qui reclasse la sélection ne doit pas le changer.
-        return shelf.map { next ->
-            choice.update { choice ->
-                if (choice.source != source) choice else choice.copy(key = next.records.onCrate(choice.key)?.key ?: choice.key)
-            }
-            next
         }
-    }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

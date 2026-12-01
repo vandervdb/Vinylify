@@ -64,6 +64,21 @@ fun List<CrateRecord>.draw(
     random: Random = Random.Default,
 ): CrateRecord? = filter { it.key != key }.randomOrNull(random) ?: firstOrNull()
 
+/** Pochettes feuilletées avant celle que le tirage révèle. */
+private const val RIFFLED_BEFORE_DRAW = 4
+
+/**
+ * Les pochettes d'un tirage : celles qui suivent [key], puis le disque tiré au hasard, différent
+ * de lui. Vide si la sélection n'a pas d'autre disque à proposer.
+ */
+fun List<CrateRecord>.riffle(
+    key: String?,
+    random: Random = Random.Default,
+): List<CrateRecord> {
+    if (size < 2) return emptyList()
+    return (1..RIFFLED_BEFORE_DRAW).mapNotNull { step(key, it) } + listOfNotNull(draw(key, random))
+}
+
 /** Le disque à [offset] rangs de [key], le bac se feuilletant en boucle. */
 fun List<CrateRecord>.step(
     key: String?,
