@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,8 +47,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
+import org.vander.android.vinylify.designsystem.VinylCopperDim
 import org.vander.android.vinylify.designsystem.VotDimens
 import org.vander.spotify.model.Track
+import org.vander.spotify.model.TrackId
 
 private val Paper = Color(0xFFEFE6D2)
 private val PaperInk = Color(0xFF2A2118)
@@ -53,6 +58,7 @@ private val PaperInkSoft = Color(0xFF6D5F4A)
 private val PaperRule = Color(0xFFA8987C)
 private val PaperShape = RoundedCornerShape(3.dp)
 private val THUMB_SIZE = 36.dp
+private val HEART_SIZE = 14.dp
 
 /**
  * La sous-pochette imprimée : la feuille de papier glissée derrière la pochette, qui porte les
@@ -63,6 +69,7 @@ private val THUMB_SIZE = 36.dp
 @Composable
 fun InnerSleeve(
     tracks: List<Track>,
+    savedById: Map<TrackId, Boolean>,
     progress: () -> Float,
     open: Boolean,
     onClose: () -> Unit,
@@ -126,7 +133,9 @@ fun InnerSleeve(
                         verticalArrangement = Arrangement.spacedBy(VotDimens.space2),
                     ) {
                         // Un même titre peut revenir plusieurs fois dans la file : la place fait l'identité.
-                        itemsIndexed(tracks) { index, track -> SleeveRow(track, onClick = { onPlay(index) }) }
+                        itemsIndexed(tracks) { index, track ->
+                            SleeveRow(track, liked = savedById[track.id] == true, onClick = { onPlay(index) })
+                        }
                     }
                 }
             }
@@ -137,6 +146,7 @@ fun InnerSleeve(
 @Composable
 private fun SleeveRow(
     track: Track,
+    liked: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
@@ -159,12 +169,26 @@ private fun SleeveRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                track.artistNames,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp),
-                color = PaperInkSoft,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            val detail = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp)
+            Row {
+                Text(
+                    track.artistNames,
+                    style = detail,
+                    color = PaperInkSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // À part : des artistes nombreux sont tronqués, pas l'année.
+                track.album?.releaseYear?.let { Text(" · $it", style = detail, color = PaperInkSoft, maxLines = 1) }
+            }
+        }
+        if (liked) {
+            Icon(
+                Icons.Filled.Favorite,
+                contentDescription = stringResource(R.string.content_desc_liked),
+                tint = VinylCopperDim,
+                modifier = Modifier.size(HEART_SIZE),
             )
         }
         Text(

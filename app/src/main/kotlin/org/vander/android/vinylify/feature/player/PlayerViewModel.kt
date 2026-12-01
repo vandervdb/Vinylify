@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +67,10 @@ class PlayerViewModel
         private val _upcoming = MutableStateFlow<List<Track>>(emptyList())
         val upcoming: StateFlow<List<Track>> = _upcoming.asStateFlow()
 
+        /** État « liké » des titres déjà demandés, gardé d'un titre à l'autre pour ne pas le redemander. */
+        private val _savedById = MutableStateFlow<Map<TrackId, Boolean>>(emptyMap())
+        val savedById: StateFlow<Map<TrackId, Boolean>> = _savedById.asStateFlow()
+
         private var jump: Job? = null
 
         /** Saut en cours vers un titre éloigné ; `null` le reste du temps. */
@@ -78,6 +83,7 @@ class PlayerViewModel
             connectWhenSignedIn()
             trackSavedState()
             trackNeighbors()
+            trackUpcomingSaved()
         }
 
         fun toggleSave() {
@@ -92,7 +98,10 @@ class PlayerViewModel
                 spotify
                     .setSaved(track, target)
                     .logFailure(log) { "Set saved=$target on ${track.value} failed" }
-                    .onSuccess { _isSaved.value = target }
+                    .onSuccess {
+                        _isSaved.value = target
+                        remember(track, target)
+                    }
             }
         }
 
@@ -267,8 +276,31 @@ class PlayerViewModel
         private fun Track.toSleeve() =
             Sleeve(id, album?.images?.firstOrNull()?.url, name, artistNames, album?.name.orEmpty())
 
+        /** Demande l'état « liké » des titres à suivre encore inconnus, quelques-uns à la fois. */
+        private fun trackUpcomingSaved() {
+            viewModelScope.launch {
+                _upcoming.collectLatest { tracks ->
+                    tracks
+                        .map { it.id }
+                        .distinct()
+                        .filterNot { it in _savedById.value }
+                        .chunked(PARALLEL_SAVED_READS)
+                        .forEach { ids -> coroutineScope { ids.forEach { launch { readSaved(it) } } } }
+                }
+            }
+        }
+
         private suspend fun readSaved(track: TrackId): Boolean? =
-            spotify.isSaved(track).logFailure(log) { "Saved state of ${track.value} failed to load" }.getOrNull()
+            spotify
+                .isSaved(track)
+                .logFailure(log) { "Saved state of ${track.value} failed to load" }
+                .onSuccess { remember(track, it) }
+                .getOrNull()
+
+        private fun remember(
+            track: TrackId,
+            saved: Boolean,
+        ) = _savedById.update { it + (track to saved) }
 
         private fun logConnection() {
             viewModelScope.launch {
@@ -291,6 +323,7 @@ class PlayerViewModel
 
         private companion object {
             const val RESTART_THRESHOLD_MS = 3_000L
+            const val PARALLEL_SAVED_READS = 4
             const val QUEUE_ATTEMPTS = 4
             const val QUEUE_RETRY_STEP_MS = 1_000L
             const val JUMP_TIMEOUT_MS = 4_000L

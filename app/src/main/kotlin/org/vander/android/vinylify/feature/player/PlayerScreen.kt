@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.player
 
 import androidx.compose.foundation.background
 import org.vander.spotify.model.Track
+import org.vander.spotify.model.TrackId
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.role
@@ -150,6 +151,7 @@ fun NavGraphBuilder.playerNavGraph(
         val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+        val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
         PlayerScreen(
             // Pendant un saut dans la file, l'écran reste sur le titre de départ.
@@ -160,6 +162,7 @@ fun NavGraphBuilder.playerNavGraph(
             neighbors = neighbors,
             lyricsState = lyricsState,
             upcoming = upcoming,
+            savedById = savedById,
             onOpenSleeve = viewModel::refreshUpcoming,
             onPlayUpcoming = viewModel::playUpcoming,
             onClose = onClose,
@@ -186,6 +189,7 @@ fun PlayerScreen(
     lyricsState: LyricsState,
     riffle: List<Sleeve>?,
     upcoming: List<Track>,
+    savedById: Map<TrackId, Boolean>,
     onOpenSleeve: () -> Unit,
     onPlayUpcoming: (Int) -> Unit,
     onClose: () -> Unit,
@@ -248,6 +252,7 @@ fun PlayerScreen(
         PlayerTurntable(
             riffle = riffle,
             upcoming = upcoming,
+            savedById = savedById,
             sleeveOpen = sleeveOpen,
             onSleeveChange = {
                 sleeveOpen = it
@@ -358,6 +363,7 @@ private class ScrubState {
 private fun PlayerTurntable(
     riffle: List<Sleeve>?,
     upcoming: List<Track>,
+    savedById: Map<TrackId, Boolean>,
     sleeveOpen: Boolean,
     onSleeveChange: (Boolean) -> Unit,
     onPlayUpcoming: (Int) -> Unit,
@@ -455,6 +461,7 @@ private fun PlayerTurntable(
         )
         InnerSleeve(
             tracks = upcoming,
+            savedById = savedById,
             progress = { sleeve.value },
             open = sleeveOut,
             onClose = { setSleeve(false) },

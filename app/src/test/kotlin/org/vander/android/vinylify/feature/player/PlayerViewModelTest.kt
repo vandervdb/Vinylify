@@ -3,6 +3,7 @@ package org.vander.android.vinylify.feature.player
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -53,6 +54,20 @@ class PlayerViewModelTest {
     )
 
     private fun viewModel() = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
+
+    @Test
+    fun `les titres a suivre likes sont reconnus`() {
+        val client = FakeSpotifyClient(savedTracks = setOf(TrackId("t3")))
+        client.emitQueue(Queue(Track(TrackId("t1"), "t1"), listOf("t2", "t3").map { Track(TrackId(it), it) }))
+        val subject = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
+        client.emitSession(SessionState.Authorized)
+        runBlocking { player.connect() }
+
+        player.emitNowPlaying(nowPlaying())
+
+        assertEquals(false, subject.savedById.value[TrackId("t2")])
+        assertEquals(true, subject.savedById.value[TrackId("t3")])
+    }
 
     @Test
     fun `la liaison App Remote s'ouvre quand la session est autorisee, pas avant`() {
