@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
@@ -43,6 +44,7 @@ class PlayerViewModel
     constructor(
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
+        private val link: PlayerLink,
     ) : ViewModel() {
         val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
         val connection: StateFlow<PlayerConnection> = player.connection
@@ -66,6 +68,7 @@ class PlayerViewModel
         val queueJump: StateFlow<QueueJump?> = _queueJump.asStateFlow()
 
         init {
+            link.retain()
             connectWhenSignedIn()
             trackSavedState()
             trackNeighbors()
@@ -254,8 +257,9 @@ class PlayerViewModel
             }
         }
 
+        // La liaison ne se ferme que si le widget ne s'en sert pas non plus.
         override fun onCleared() {
-            player.disconnect()
+            link.release()
         }
     
 

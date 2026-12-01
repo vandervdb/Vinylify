@@ -1,0 +1,90 @@
+package org.vander.android.vinylify.feature.widget
+
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.spotify.android.NowPlaying
+import org.vander.spotify.android.SpotifyPlayer
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class WidgetAction { Refresh, TogglePlayPause, Next, Previous }
+
+/** Ce que le widget montre. */
+sealed interface WidgetState {
+    data class Playing(
+        val nowPlaying: NowPlaying,
+    ) : WidgetState
+
+    /** Spotify est relié mais n'annonce aucun titre. */
+    data object Idle : WidgetState
+
+    /** Spotify ne répond pas. */
+    data object Disconnected : WidgetState
+}
+
+/**
+ * Un appui sur le widget, application ouverte ou non : ouvrir la liaison, agir, relire l'état,
+ * puis rendre la liaison. Tout tient sous [TOTAL_TIMEOUT_MS], Android ne laissant qu'une dizaine
+ * de secondes à un récepteur.
+ */
+@Singleton
+class WidgetController
+    @Inject
+    constructor(
+        private val player: SpotifyPlayer,
+        private val link: PlayerLink,
+    ) {
+        /** Deux appuis rapprochés se suivent au lieu de se croiser. */
+        private val mutex = Mutex()
+
+        suspend fun run(action: WidgetAction): WidgetState =
+            mutex.withLock {
+                link.retain()
+                try {
+                    withTimeoutOrNull(TOTAL_TIMEOUT_MS) { perform(action) } ?: WidgetState.Disconnected
+                } finally {
+                    link.release()
+                }
+            }
+
+        private suspend fun perform(action: WidgetAction): WidgetState {
+            if (player.connect().isFailure) return WidgetState.Disconnected
+            // Le premier état arrive juste après la connexion, par l'abonnement.
+            val before =
+                withTimeoutOrNull(STATE_TIMEOUT_MS) { player.nowPlaying.filterNotNull().first() }
+                    ?: return WidgetState.Idle
+            val result =
+                when (action) {
+                    WidgetAction.Refresh -> return WidgetState.Playing(before)
+                    WidgetAction.TogglePlayPause -> if (before.isPaused) player.resume() else player.pause()
+                    WidgetAction.Next -> player.skipNext()
+                    WidgetAction.Previous -> player.skipPrevious()
+                }
+            if (result.isFailure) return WidgetState.Playing(before)
+            val after =
+                withTimeoutOrNull(STATE_TIMEOUT_MS) {
+                    player.nowPlaying.filterNotNull().first { it.answers(action, before) }
+                }
+            return WidgetState.Playing(after ?: player.nowPlaying.value ?: before)
+        }
+
+        /** Cet état montre-t-il l'effet de [action] ? « Précédent » peut seulement redémarrer le titre. */
+        private fun NowPlaying.answers(
+            action: WidgetAction,
+            before: NowPlaying,
+        ): Boolean =
+            when (action) {
+                WidgetAction.Refresh -> true
+                WidgetAction.TogglePlayPause -> isPaused != before.isPaused
+                WidgetAction.Next -> track != before.track
+                WidgetAction.Previous -> track != before.track || positionMs < before.positionMs
+            }
+
+        private companion object {
+            const val TOTAL_TIMEOUT_MS = 8_000L
+            const val STATE_TIMEOUT_MS = 2_000L
+        }
+    }
