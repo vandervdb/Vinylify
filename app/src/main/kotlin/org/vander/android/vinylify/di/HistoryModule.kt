@@ -8,6 +8,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import org.vander.android.vinylify.data.history.HISTORY_MIGRATION_1_2
 import org.vander.android.vinylify.data.history.HistoryDatabase
 import org.vander.android.vinylify.data.history.PlayHistoryDao
 import org.vander.android.vinylify.data.history.PlayHistoryStore
@@ -25,7 +26,10 @@ abstract class HistoryModule {
         @Singleton
         fun provideHistoryDatabase(
             @ApplicationContext context: Context,
-        ): HistoryDatabase = Room.databaseBuilder(context, HistoryDatabase::class.java, "history.db").build()
+        ): HistoryDatabase = Room
+                .databaseBuilder(context, HistoryDatabase::class.java, "history.db")
+                .addMigrations(HISTORY_MIGRATION_1_2)
+                .build()
 
         @Provides
         fun providePlayHistoryDao(database: HistoryDatabase): PlayHistoryDao = database.playHistory()

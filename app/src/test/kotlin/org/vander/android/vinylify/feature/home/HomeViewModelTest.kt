@@ -14,7 +14,10 @@ import org.junit.Rule
 import org.junit.Test
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import org.vander.android.vinylify.data.history.LastPlay
 import org.vander.android.vinylify.data.history.PlayHistoryStore
+import org.vander.android.vinylify.data.history.lastPlays
 import org.vander.android.vinylify.testing.MainDispatcherRule
 import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
@@ -65,6 +68,7 @@ class HomeViewModelTest {
     private class InMemoryPlayHistoryStore : PlayHistoryStore {
         private val plays = MutableStateFlow<List<PlayHistory>>(emptyList())
         override val history: Flow<List<PlayHistory>> = plays
+        override val lastPlays: Flow<List<LastPlay>> = plays.map { lastPlays(it) }
 
         override suspend fun merge(
             plays: List<PlayHistory>,

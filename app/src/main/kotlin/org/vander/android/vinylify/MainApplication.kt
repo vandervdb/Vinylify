@@ -7,6 +7,7 @@ import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.vander.android.vinylify.data.history.scheduleHistorySync
 import org.vander.android.vinylify.feature.widget.WidgetUpdates
 import javax.inject.Inject
 import org.vander.android.vinylify.util.coverImageLoader
@@ -21,6 +22,7 @@ class MainApplication :
     override fun onCreate() {
         super.onCreate()
         widgetUpdates.start(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        scheduleHistorySync(this)
     }
 
     override fun newImageLoader(): ImageLoader = coverImageLoader(this)

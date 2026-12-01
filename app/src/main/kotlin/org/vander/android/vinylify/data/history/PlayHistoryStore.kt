@@ -21,7 +21,13 @@ import javax.inject.Inject
 interface PlayHistoryStore {
     val history: Flow<List<PlayHistory>>
 
-    /** Ajoute les écoutes inconnues et oublie celles antérieures à [keepAfterMs]. */
+    /** Dernière écoute de chaque titre, album et playlist, y compris au-delà du détail conservé. */
+    val lastPlays: Flow<List<LastPlay>>
+
+    /**
+     * Ajoute les écoutes inconnues, retient la dernière de chaque titre, album et playlist, puis
+     * oublie le détail antérieur à [keepAfterMs].
+     */
     suspend fun merge(
         plays: List<PlayHistory>,
         keepAfterMs: Long,
@@ -35,14 +41,31 @@ class RoomPlayHistoryStore
     ) : PlayHistoryStore {
         override val history: Flow<List<PlayHistory>> = dao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
+        override val lastPlays: Flow<List<LastPlay>> = dao.observeLastPlays().map { rows -> rows.mapNotNull { it.toDomain() } }
+
         override suspend fun merge(
             plays: List<PlayHistory>,
             keepAfterMs: Long,
         ) {
-            dao.insertAll(plays.filter { it.playedAtMs >= keepAfterMs }.map { it.toEntity() })
+            dao.insertAll(plays.map { it.toEntity() })
+            // Tout le détail présent, purge comprise : rien n'est effacé avant d'avoir été retenu.
+            val marks = lastPlays(dao.all().map { it.toDomain() }).map { it.toEntity() }
+            dao.insertLastPlays(marks)
+            marks.forEach { dao.advanceLastPlay(it.kind, it.id, it.lastPlayedAtMs, it.title, it.subtitle, it.coverUrl) }
             dao.deleteOlderThan(keepAfterMs)
         }
     }
+
+/** Durée pendant laquelle le détail des écoutes est gardé ; les dernières écoutes, elles, restent. */
+const val HISTORY_RETENTION_MS = 90L * 24 * 60 * 60 * 1_000
+
+private fun LastPlay.toEntity() = LastPlayEntity(kind.name, id, lastPlayedAtMs, title, subtitle, coverUrl)
+
+/** `null` pour un genre inconnu, écrit par une version plus récente. */
+private fun LastPlayEntity.toDomain(): LastPlay? =
+    PlayKind.entries
+        .firstOrNull { it.name == kind }
+        ?.let { LastPlay(it, id, lastPlayedAtMs, title, subtitle, coverUrl) }
 
 internal fun PlayHistory.toEntity() =
     PlayHistoryEntity(

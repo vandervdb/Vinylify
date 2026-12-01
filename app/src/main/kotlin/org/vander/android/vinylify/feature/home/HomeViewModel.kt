@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.vander.android.vinylify.data.history.HISTORY_RETENTION_MS
 import org.vander.android.vinylify.data.history.PlayHistoryStore
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
@@ -146,7 +147,7 @@ class HomeViewModel(
         if (spotify.playlists.value.items.isEmpty()) {
             spotify.refreshPlaylists().logFailure(log) { "Playlists refresh failed: history playlists stay unnamed" }
         }
-        store.merge(recent, keepAfterMs = nowMs() - RETENTION_MS)
+        store.merge(recent, keepAfterMs = nowMs() - HISTORY_RETENTION_MS)
         fetched.value = true
         loadFailed.value = false
         return true
@@ -190,6 +191,5 @@ class HomeViewModel(
         const val RETRY_DELAY_MS = 1_500L
         const val HISTORY_LIMIT = 50
         const val HISTORY_SETTLE_MS = 3_000L
-        const val RETENTION_MS = 90L * 24 * 60 * 60 * 1_000
     }
 }
