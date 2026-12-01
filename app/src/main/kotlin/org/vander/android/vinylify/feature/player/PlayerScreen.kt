@@ -155,7 +155,8 @@ fun NavGraphBuilder.playerNavGraph(
             // Pendant un saut dans la file, l'écran reste sur le titre de départ.
             nowPlaying = queueJump?.from ?: nowPlaying,
             riffle = queueJump?.covers,
-            isSaved = isSaved,
+            // `null` est un état à part entière (inconnu) : pas de repli par `?:` sur le titre traversé.
+            isSaved = queueJump.let { if (it != null) it.fromSaved else isSaved },
             neighbors = neighbors,
             lyricsState = lyricsState,
             upcoming = upcoming,
@@ -292,7 +293,8 @@ fun PlayerScreen(
             }
             // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
             val saved = isSaved == true
-            IconButton(onClick = onToggleSave) {
+            // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
+            IconButton(onClick = onToggleSave, enabled = riffle == null) {
                 Icon(
                     if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription =

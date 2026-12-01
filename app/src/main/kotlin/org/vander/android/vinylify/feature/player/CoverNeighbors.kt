@@ -30,11 +30,13 @@ private const val RIFFLE_MAX_COVERS = 5
 
 /**
  * Saut vers un titre plus loin dans la file. Tant qu'il dure, la platine reste sur [from] et fait
- * défiler [covers], dont la dernière est celle du titre choisi.
+ * défiler [covers], dont la dernière est celle du titre choisi. [fromSaved] garde le cœur de
+ * [from], l'état « liké » suivant entre-temps les titres traversés.
  */
 data class QueueJump(
     val from: NowPlaying,
     val covers: List<Sleeve>,
+    val fromSaved: Boolean?,
 )
 
 /** Au plus [RIFFLE_MAX_COVERS] pochettes réparties sur le trajet, la dernière toujours comprise. */
