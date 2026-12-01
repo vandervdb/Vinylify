@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -67,21 +66,11 @@ private val DotOff = Color(0xFF222833)
 private val PilotSocket = Color(0xFF171D27)
 private val PilotOff = Color(0xFF45505F)
 
-/** Vitesse angulaire à 33 tours ⅓, en radians par seconde. */
-private const val NOMINAL_SPEED = 3.49f
-
-/** Ouverture du reflet, en degrés, et son opacité. */
-private const val SHEEN_SWEEP = 30f
-private const val SHEEN_ALPHA = 0.11f
-
-/** Mouvement du plateau, lu au dessin par [Platter] et [PlatterSheen]. */
+/** Mouvement du plateau, lu au dessin par [Platter]. */
 @Stable
 class PlatterMotion {
     /** Décalage des repères stroboscopiques, en radians. */
     var drift by mutableFloatStateOf(0f)
-
-    /** Angle du reflet, en radians. */
-    var angle by mutableFloatStateOf(0f)
 }
 
 /**
@@ -110,7 +99,6 @@ fun rememberPlatterMotion(playing: Boolean): PlatterMotion {
             val wobble = (strobeWobble(elapsed[0]) - before) * speed[0].pow(4)
             val scroll = speed[0] * (1f - speed[0]) * if (playing) SPIN_UP_DRIFT else SPIN_DOWN_DRIFT
             motion.drift += scroll * seconds + wobble
-            motion.angle += speed[0] * NOMINAL_SPEED * seconds
         }
         speed[0] = 0f
     }
@@ -160,25 +148,3 @@ fun Platter(
 
 /** Éclairement d'un repère à l'angle [angle] : 1 face à la lampe, 0 hors de sa portée. */
 internal fun lampLight(angle: Float): Float = ((cos(angle - LAMP_ANGLE) - LAMP_REACH) / (1f - LAMP_REACH)).coerceIn(0f, 1f)
-
-/** Le reflet de la lampe sur le vinyle, qui tourne avec le plateau. */
-@Composable
-fun PlatterSheen(
-    motion: PlatterMotion,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier) {
-        val unit = size.width / Deck.WIDTH
-        val platter = Deck.DISC / 2f * unit
-        val center = Offset(Deck.DISC_RIGHT * unit - platter, Deck.DISC_BOTTOM * unit - platter)
-        val radius = (Deck.VINYL / 2f - 2f) * unit
-        drawArc(
-            color = Color.White.copy(alpha = SHEEN_ALPHA),
-            startAngle = motion.angle * 180f / PI.toFloat(),
-            sweepAngle = SHEEN_SWEEP,
-            useCenter = true,
-            topLeft = center - Offset(radius, radius),
-            size = Size(radius * 2f, radius * 2f),
-        )
-    }
-}
