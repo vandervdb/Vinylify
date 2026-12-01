@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -62,9 +65,6 @@ private val PaperRule = Color(0xFFA8987C)
 private val PaperShape = RoundedCornerShape(3.dp)
 private val THUMB_SIZE = 36.dp
 private val HEART_SIZE = 14.dp
-
-/** En sp : la colonne suit la taille de police. Assez large pour « 00:00 ». */
-private val DURATION_WIDTH = 32.sp
 
 /**
  * La sous-pochette imprimée : la feuille de papier glissée derrière la pochette, qui porte les
@@ -134,13 +134,21 @@ fun InnerSleeve(
                         modifier = Modifier.padding(top = VotDimens.space12),
                     )
                 } else {
+                    val measurer = rememberTextMeasurer()
+                    val style = durationStyle()
+                    val density = LocalDensity.current
+                    // La colonne des durées épouse la plus longue de la file : les cœurs la serrent de près.
+                    val durationWidth =
+                        remember(tracks, style, density) {
+                            with(density) { tracks.maxOf { measurer.measure(formatTime(it.durationMs), style).size.width }.toDp() }
+                        }
                     LazyColumn(
                         Modifier.fillMaxSize().padding(top = VotDimens.space4),
                         verticalArrangement = Arrangement.spacedBy(VotDimens.space2),
                     ) {
                         // Un même titre peut revenir plusieurs fois dans la file : la place fait l'identité.
                         itemsIndexed(tracks) { index, track ->
-                            SleeveRow(track, liked = savedById[track.id] == true, onClick = { onPlay(index) })
+                            SleeveRow(track, liked = savedById[track.id] == true, durationWidth, onClick = { onPlay(index) })
                         }
                     }
                 }
@@ -153,6 +161,7 @@ fun InnerSleeve(
 private fun SleeveRow(
     track: Track,
     liked: Boolean,
+    durationWidth: Dp,
     onClick: () -> Unit,
 ) {
     Row(
@@ -189,27 +198,32 @@ private fun SleeveRow(
                 track.album?.releaseYear?.let { Text(" · $it", style = detail, color = PaperInkSoft, maxLines = 1) }
             }
         }
-        // Place gardée même sans cœur, et durée de largeur fixe : les cœurs s'alignent en colonne.
-        Box(Modifier.size(HEART_SIZE)) {
-            if (liked) {
-                Icon(
-                    Icons.Filled.Favorite,
-                    contentDescription = stringResource(R.string.content_desc_liked),
-                    tint = VinylCopperDim,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VotDimens.space4)) {
+            // Place gardée même sans cœur, et durées de même largeur : les cœurs s'alignent en colonne.
+            Box(Modifier.size(HEART_SIZE)) {
+                if (liked) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = stringResource(R.string.content_desc_liked),
+                        tint = VinylCopperDim,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
+            Text(
+                formatTime(track.durationMs),
+                style = durationStyle(),
+                color = PaperInkSoft,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.width(durationWidth),
+            )
         }
-        Text(
-            formatTime(track.durationMs),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
-            color = PaperInkSoft,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(with(LocalDensity.current) { DURATION_WIDTH.toDp() }),
-        )
     }
 }
+
+@Composable
+private fun durationStyle() = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)
 
 /**
  * Toucher [region] (repère du nœud, en pixels) appelle [onTap]. Seul un appui sans déplacement
