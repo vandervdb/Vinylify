@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.data.crate.CrateCatalog
+import org.vander.android.vinylify.data.crate.CrateProgress
 import org.vander.android.vinylify.data.crate.CrateRecord
 import org.vander.android.vinylify.data.crate.CrateSource
 import org.vander.android.vinylify.data.crate.CrateStore
@@ -55,6 +56,7 @@ enum class CrateProblem {
  * @property riffle pochettes d'un tirage en cours, la dernière étant le disque tiré ; `null` au repos.
  *   Pendant un tirage, rien d'autre ne change le bac.
  * @property loading la sélection n'a jamais été chargée et le chargement est en cours.
+ * @property progress avancement de ce premier chargement, connu après la première page.
  */
 data class CrateUiState(
     val source: CrateSource = CrateSource.Playlists,
@@ -65,6 +67,7 @@ data class CrateUiState(
     val problem: CrateProblem? = null,
     val nowMs: Long = 0,
     val riffle: List<CrateRecord>? = null,
+    val progress: CrateProgress? = null,
 ) {
     val busy: Boolean get() = riffle != null
     val canDraw: Boolean get() = records.size > 1 && !busy
@@ -117,13 +120,14 @@ class CrateViewModel(
     private val choice = MutableStateFlow(Choice())
     private val trouble = MutableStateFlow(Trouble())
     private val refreshing = mutableSetOf<CrateSource>()
+    private val progress = MutableStateFlow<Map<CrateSource, CrateProgress>>(emptyMap())
 
     // Les trois sélections sont suivies ensemble : passer de l'une à l'autre est immédiat.
     private val shelves: Flow<Map<CrateSource, Shelf>> =
         combine(CrateSource.entries.map(::shelfOf)) { shelves -> shelves.associateBy { it.source } }
 
     val state: StateFlow<CrateUiState> =
-        combine(shelves, choice, trouble) { shelves, choice, trouble ->
+        combine(shelves, choice, trouble, progress) { shelves, choice, trouble, progress ->
             val shelf = shelves.getValue(choice.source)
             val records = shelf.records
             val current = records.onCrate(choice.key)
@@ -144,6 +148,7 @@ class CrateViewModel(
                     },
                 nowMs = nowMs(),
                 riffle = choice.riffle,
+                progress = progress[choice.source],
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CrateUiState())
 
@@ -243,12 +248,13 @@ class CrateViewModel(
         viewModelScope.launch {
             try {
                 spotify.session.first { it is SessionState.Authorized }
-                if (!catalog.refresh(source, force)) {
+                if (!catalog.refresh(source, force) { step -> progress.update { it + (source to step) } }) {
                     log.w { "Crate refresh failed: $source" }
                     trouble.update { it.copy(failed = it.failed + source) }
                 }
             } finally {
                 refreshing -= source
+                progress.update { it - source }
             }
         }
     }

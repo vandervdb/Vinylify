@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vander.android.vinylify.testing.InMemoryCrateStore
-import org.vander.spotify.SpotifyError
+import org.vander.android.vinylify.testing.OfflineSpotifyClient
 import org.vander.spotify.model.Playlist
 import org.vander.spotify.model.PlaylistId
 import org.vander.spotify.model.Track
@@ -17,9 +17,10 @@ import org.vander.spotify.testing.FakeSpotifyClient
 
 class CrateCatalogTest {
     private val client = FakeSpotifyClient()
+    private val network = OfflineSpotifyClient(client)
     private val store = InMemoryCrateStore()
     private var now = 1_000_000L
-    private val catalog = CrateCatalog(client, store) { now }
+    private val catalog = CrateCatalog(network, store) { now }
 
     @Test
     fun `toutes les pages de titres likes sont lues, dans l'ordre`() =
@@ -61,11 +62,35 @@ class CrateCatalogTest {
         }
 
     @Test
+    fun `une coupure passagere est rattrapee sans perdre les pages lues`() =
+        runTest {
+            client.likedTracks = (0 until 120).map { Track(TrackId("t$it"), "Titre $it") }
+            network.failures = 2
+
+            assertTrue(catalog.refresh(CrateSource.Liked))
+
+            assertEquals(120, store.records(CrateSource.Liked).first().size)
+        }
+
+    @Test
+    fun `l'avancement est annonce par groupes de pages, jusqu'au total`() =
+        runTest {
+            client.likedTracks = (0 until 320).map { Track(TrackId("t$it"), "Titre $it") }
+            val steps = mutableListOf<CrateProgress>()
+
+            catalog.refresh(CrateSource.Liked) { steps += it }
+
+            assertEquals(listOf(50, 250, 320), steps.map { it.loaded })
+            assertEquals(setOf(320), steps.map { it.total }.toSet())
+            assertEquals((0 until 320).map { "t$it" }, store.records(CrateSource.Liked).first().map { it.id })
+        }
+
+    @Test
     fun `un echec garde la copie precedente`() =
         runTest {
             client.userPlaylists = listOf(Playlist(PlaylistId("p1"), "Matin"))
             catalog.refresh(CrateSource.Playlists)
-            client.nextFailure = SpotifyError.Network(IllegalStateException("hors ligne"))
+            network.failures = Int.MAX_VALUE
 
             assertFalse(catalog.refresh(CrateSource.Playlists, force = true))
 
@@ -75,7 +100,7 @@ class CrateCatalogTest {
     @Test
     fun `un premier chargement en echec ne marque pas la collection comme lue`() =
         runTest {
-            client.nextFailure = SpotifyError.Network(IllegalStateException("hors ligne"))
+            network.failures = Int.MAX_VALUE
 
             catalog.refresh(CrateSource.Liked)
 

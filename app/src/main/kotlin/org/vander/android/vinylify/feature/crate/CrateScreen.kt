@@ -233,6 +233,8 @@ private fun Caption(state: CrateUiState) {
     val detail =
         if (state.busy) {
             ""
+        } else if (record == null && state.loading) {
+            state.progress?.let { stringResource(R.string.crate_loading_progress, it.loaded, it.total) }.orEmpty()
         } else if (record != null) {
             val about =
                 if (record.kind == RecordKind.Playlist) {
@@ -250,7 +252,8 @@ private fun Caption(state: CrateUiState) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = VotDimens.space20)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            // Pas d'annonce pendant le chargement : le compte changerait sans cesse.
+            .semantics(mergeDescendants = true) { if (!state.loading) liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
