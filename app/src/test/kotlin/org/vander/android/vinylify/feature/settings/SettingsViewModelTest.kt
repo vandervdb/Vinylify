@@ -5,7 +5,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.vander.android.vinylify.data.crate.CrateRecord
+import org.vander.android.vinylify.data.crate.CrateSource
+import org.vander.android.vinylify.data.crate.RecordKind
+import org.vander.android.vinylify.testing.InMemoryCrateStore
 import org.vander.android.vinylify.testing.MainDispatcherRule
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
@@ -23,10 +28,11 @@ class SettingsViewModelTest {
 
     private val client = FakeSpotifyClient().apply { user = User(UserId("u1"), displayName = "Théo") }
     private val player = FakeSpotifyPlayer()
+    private val crate = InMemoryCrateStore()
 
     @Test
     fun `le nom n'est charge qu'une fois la session autorisee`() {
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
         assertNull(subject.state.value.userName)
 
         client.emitSession(SessionState.Authorized)
@@ -37,7 +43,7 @@ class SettingsViewModelTest {
     @Test
     fun `sans nom affiche, l'identifiant sert de repli`() {
         client.user = User(UserId("raoul"), displayName = null)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
 
         client.emitSession(SessionState.Authorized)
 
@@ -50,7 +56,7 @@ class SettingsViewModelTest {
         client.savedTracksCount = 1284
         client.emitSavedAlbums(AlbumCollection(total = 243))
         client.emitFollowedArtists(ArtistCollection(total = 61))
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
         assertTrue(client.calls.isEmpty())
 
         client.emitSession(SessionState.Authorized)
@@ -66,7 +72,7 @@ class SettingsViewModelTest {
     @Test
     fun `signOut deconnecte le client`() {
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
 
         subject.signOut()
 
@@ -75,10 +81,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `signOut oublie les collections du compte`() =
+        runBlocking {
+            crate.replace(CrateSource.Playlists, listOf(CrateRecord(RecordKind.Playlist, "p1", "Matin")), atMs = 1)
+            client.emitSession(SessionState.Authorized)
+            val subject = SettingsViewModel(client, player, crate)
+
+            subject.signOut()
+
+            assertNull(crate.loadedAt(CrateSource.Playlists).first())
+        }
+
+    @Test
     fun `signOut met la lecture en pause`() {
         runBlocking { player.connect() }
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
 
         subject.signOut()
 
@@ -90,7 +108,7 @@ class SettingsViewModelTest {
     fun `signOut deconnecte meme quand la liaison est fermee`() {
         // Sans liaison, la pause échoue : elle ne doit pas empêcher la déconnexion.
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, crate)
 
         subject.signOut()
 

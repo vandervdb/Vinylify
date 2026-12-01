@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.android.vinylify.data.crate.CrateStore
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
@@ -33,7 +34,7 @@ data class SettingsUiState(
 )
 
 /**
- * Réglages, avec le profil en tête. La déconnexion met d'abord la lecture en pause, puis efface le jeton et ramène la session à `SignedOut` ; c'est `AppRoot`,
+ * Réglages, avec le profil en tête. La déconnexion met d'abord la lecture en pause, puis efface le jeton et les collections gardées, et ramène la session à `SignedOut` ; c'est `AppRoot`,
  * qui observe la session, qui renvoie ensuite vers l'écran de connexion — ce ViewModel ne navigue pas.
  */
 @HiltViewModel
@@ -42,6 +43,7 @@ class SettingsViewModel
     constructor(
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
+        private val crate: CrateStore,
     ) : ViewModel() {
         private val user = MutableStateFlow<User?>(null)
         private val likedCount = MutableStateFlow<Int?>(null)
@@ -76,6 +78,8 @@ class SettingsViewModel
                 // échoue sans conséquence, et le délai évite qu'elle retarde la déconnexion.
                 withTimeoutOrNull(PAUSE_TIMEOUT_MS) { player.pause() }
                 spotify.signOut()
+                // Les collections gardées sont celles de ce compte : le suivant ne doit pas les voir.
+                crate.clear()
             }
         }
 
