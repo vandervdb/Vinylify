@@ -21,8 +21,8 @@ import org.vander.android.vinylify.data.history.PlayKind
 import org.vander.android.vinylify.testing.InMemoryCrateStore
 import org.vander.android.vinylify.testing.InMemoryPlayHistoryStore
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.OfflineSpotifyClient
 import org.vander.android.vinylify.testing.testLogger
-import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
@@ -44,6 +44,7 @@ class CrateViewModelTest {
             userPlaylists = (1..3).map { Playlist(PlaylistId("p$it"), "Liste $it", trackCount = 10) }
             likedTracks = (1..3).map { Track(TrackId("t$it"), "Titre $it") }
         }
+    private val network = OfflineSpotifyClient(client)
     private val player = FakeSpotifyPlayer()
     private val store = InMemoryCrateStore()
     private val history = InMemoryPlayHistoryStore()
@@ -57,7 +58,7 @@ class CrateViewModelTest {
         return CrateViewModel(
             client,
             player,
-            CrateCatalog(client, store) { NOW },
+            CrateCatalog(network, store) { NOW },
             store,
             history,
             HistorySync(client, history) { NOW },
@@ -197,11 +198,13 @@ class CrateViewModelTest {
     fun `un premier chargement en echec le dit, et reessayer remplit le bac`() {
         val subject = viewModel(authorized = false)
         client.emitSession(SessionState.Authorized)
-        client.nextFailure = SpotifyError.Network(IllegalStateException("hors ligne"))
+        network.failures = Int.MAX_VALUE
         subject.select(CrateSource.Liked)
+        main.advanceUntilIdle()
 
         assertEquals(CrateProblem.Refresh, subject.state.value.problem)
 
+        network.failures = 0
         subject.retry()
 
         assertNull(subject.state.value.problem)

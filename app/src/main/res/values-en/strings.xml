@@ -166,4 +166,5 @@
     <string name="content_desc_crate_sleeve">Sleeve: %1$s</string>
     <string name="content_desc_crate_next">Next record</string>
     <string name="content_desc_crate_previous">Previous record</string>
+    <string name="crate_loading_progress">%1$d / %2$d</string>
 </resources>
