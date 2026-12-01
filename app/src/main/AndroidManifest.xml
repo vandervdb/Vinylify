@@ -6,6 +6,9 @@
     <!-- Exigée pour planifier une tâche qui attend le réseau (widget). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Relevé périodique de l'historique, reconduit après un redémarrage. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- VU-mètres du Lecteur : niveau du mixage de sortie, demandé seulement au toucher des cadrans. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -69,6 +72,10 @@
         <!-- Pochette et cœur du widget : le réseau manque à une application en arrière-plan. -->
         <service
             android:name=".feature.widget.WidgetJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".data.history.HistorySyncJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
