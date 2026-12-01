@@ -21,6 +21,7 @@ import org.vander.android.vinylify.data.history.PlayKind
 import org.vander.android.vinylify.testing.InMemoryCrateStore
 import org.vander.android.vinylify.testing.InMemoryPlayHistoryStore
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
@@ -60,6 +61,7 @@ class CrateViewModelTest {
             store,
             history,
             HistorySync(client, history) { NOW },
+            testLogger(),
             Random(1),
         ) { NOW }.also { it.state.launchIn(collector) }
     }
