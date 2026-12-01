@@ -1,13 +1,18 @@
 package org.vander.android.vinylify.feature.search
 
+import co.touchlab.kermit.ExperimentalKermitApi
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.TestLogWriter
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
@@ -18,13 +23,15 @@ import org.vander.spotify.model.TrackId
 import org.vander.spotify.testing.FakeSpotifyClient
 import org.vander.spotify.testing.SpotifyCall
 
+@OptIn(ExperimentalKermitApi::class)
 class SearchViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
     private val client = FakeSpotifyClient()
     private val player = FakeSpotifyPlayer()
-    private val subject = SearchViewModel(client, player)
+    private val logs = TestLogWriter(loggable = Severity.Verbose)
+    private val subject = SearchViewModel(client, player, testLogger(logs))
 
     private val nuits = Album(id = "a1", name = "Nuits blanches")
 
@@ -105,6 +112,20 @@ class SearchViewModelTest {
             subject.onQueryChange("elia ")
             advanceUntilIdle()
             assertEquals(SearchStatus.Done, subject.state.value.status)
+        }
+
+    @Test
+    fun `une recherche echouee ne journalise pas ce que l'utilisateur a tape`() =
+        runTest {
+            client.nextFailure = SpotifyError.Network(RuntimeException("hors ligne"))
+
+            subject.onQueryChange("mon secret")
+            advanceUntilIdle()
+
+            // Le Warn prouve que le chemin d'échec a bien été parcouru.
+            assertEquals(listOf(Severity.Warn), logs.logs.map { it.severity })
+            val written = logs.logs.joinToString { "${it.message} ${it.throwable}" }
+            assertFalse("la saisie ne doit pas apparaitre dans le journal", "mon secret" in written)
         }
 
     @Test

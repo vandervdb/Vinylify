@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.lyrics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.LyricsRepository
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.SpotifyPlayer
@@ -35,7 +37,10 @@ class LyricsViewModel
     constructor(
         player: SpotifyPlayer,
         private val repository: LyricsRepository,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("LyricsViewModel")
+
         val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
 
         @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,6 +58,7 @@ class LyricsViewModel
                         emit(
                             repository
                                 .lyrics(query.title, query.artist, query.album.ifBlank { null }, query.durationMs)
+                                .logFailure(log) { "Lyrics lookup failed" }
                                 .fold(onSuccess = { it.toState() }, onFailure = { LyricsState.Failed }),
                         )
                     }

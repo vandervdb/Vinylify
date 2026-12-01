@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.artist
 
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.testing.SpotifyCall
 import org.vander.spotify.SpotifyError
 import androidx.lifecycle.SavedStateHandle
@@ -25,7 +26,7 @@ class ArtistViewModelTest {
     private val player = FakeSpotifyPlayer()
     private val cleo = Artist(id = "r1", name = "Cléo Wend")
 
-    private fun viewModel() = ArtistViewModel(SavedStateHandle(mapOf(ArtistRoute.ARG_ID to "r1")), client, player)
+    private fun viewModel() = ArtistViewModel(SavedStateHandle(mapOf(ArtistRoute.ARG_ID to "r1")), client, player, testLogger())
 
     @Test
     fun `l'artiste de la route est charge au demarrage`() {

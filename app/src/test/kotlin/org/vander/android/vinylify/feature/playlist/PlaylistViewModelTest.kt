@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.feature.DetailState
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.model.Playlist
@@ -27,7 +28,7 @@ class PlaylistViewModelTest {
     private val braise = Track(TrackId("t1"), "Braise")
 
     private fun viewModel(id: String = "p1") =
-        PlaylistViewModel(SavedStateHandle(mapOf(PlaylistRoute.ARG_ID to id)), client, player)
+        PlaylistViewModel(SavedStateHandle(mapOf(PlaylistRoute.ARG_ID to id)), client, player, testLogger())
 
     @Test
     fun `la playlist de la route est chargee au demarrage`() {

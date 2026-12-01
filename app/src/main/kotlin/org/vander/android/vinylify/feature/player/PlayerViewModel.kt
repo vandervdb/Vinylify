@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.feature.widget.PlayerLink
+import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.NowPlaying
@@ -44,8 +46,11 @@ class PlayerViewModel
     constructor(
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
-        private val link: PlayerLink,
+        logger: Logger,
+        private val link: PlayerLink
     ) : ViewModel() {
+        private val log = logger.withTag("PlayerViewModel")
+
         val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
         val connection: StateFlow<PlayerConnection> = player.connection
 
@@ -68,6 +73,7 @@ class PlayerViewModel
         val queueJump: StateFlow<QueueJump?> = _queueJump.asStateFlow()
 
         init {
+            logConnection()
             link.retain()
             connectWhenSignedIn()
             trackSavedState()
@@ -79,23 +85,31 @@ class PlayerViewModel
             // État inconnu (lecture échouée ou pas encore revenue) : un tap relit au lieu de deviner.
             val target =
                 _isSaved.value?.not() ?: run {
-                    viewModelScope.launch { _isSaved.value = spotify.isSaved(track).getOrNull() }
+                    viewModelScope.launch { _isSaved.value = readSaved(track) }
                     return
                 }
-            viewModelScope.launch { spotify.setSaved(track, target).onSuccess { _isSaved.value = target } }
+            viewModelScope.launch {
+                spotify
+                    .setSaved(track, target)
+                    .logFailure(log) { "Set saved=$target on ${track.value} failed" }
+                    .onSuccess { _isSaved.value = target }
+            }
         }
 
         fun togglePlayPause() {
             val playing = nowPlaying.value ?: return
-            viewModelScope.launch { if (playing.isPaused) player.resume() else player.pause() }
+            viewModelScope.launch {
+                val result = if (playing.isPaused) player.resume() else player.pause()
+                result.logFailure(log) { if (playing.isPaused) "Resume failed" else "Pause failed" }
+            }
         }
 
         fun skipNext() {
-            viewModelScope.launch { player.skipNext() }
+            viewModelScope.launch { player.skipNext().logFailure(log) { "Skip next failed" } }
         }
 
         fun skipPrevious() {
-            viewModelScope.launch { player.skipPrevious() }
+            viewModelScope.launch { player.skipPrevious().logFailure(log) { "Skip previous failed" } }
         }
 
         /**
@@ -107,17 +121,17 @@ class PlayerViewModel
             val playing = nowPlaying.value ?: return
             viewModelScope.launch {
                 if (interpolatePosition(playing) > RESTART_THRESHOLD_MS) player.skipPrevious()
-                player.skipPrevious()
+                player.skipPrevious().logFailure(log) { "Previous track failed" }
             }
         }
 
         fun seekTo(positionMs: Long) {
-            viewModelScope.launch { player.seekTo(positionMs) }
+            viewModelScope.launch { player.seekTo(positionMs).logFailure(log) { "Seek to $positionMs ms failed" } }
         }
 
         fun toggleShuffle() {
             val playing = nowPlaying.value ?: return
-            viewModelScope.launch { player.setShuffle(!playing.shuffle) }
+            viewModelScope.launch { player.setShuffle(!playing.shuffle).logFailure(log) { "Set shuffle failed" } }
         }
 
         fun cycleRepeat() {
@@ -128,7 +142,7 @@ class PlayerViewModel
                     RepeatMode.Context -> RepeatMode.Track
                     RepeatMode.Track -> RepeatMode.Off
                 }
-            viewModelScope.launch { player.setRepeat(next) }
+            viewModelScope.launch { player.setRepeat(next).logFailure(log) { "Set repeat $next failed" } }
         }
 
         /**
@@ -151,13 +165,13 @@ class PlayerViewModel
                 viewModelScope.launch {
                     try {
                         if (index == 0) {
-                            player.skipNext()
+                            player.skipNext().logFailure(log) { "Skip to next queued track failed" }
                             return@launch
                         }
                         // Le défilement se joue en entier même quand les sauts sont immédiats.
                         val riffle = launch { delay((RIFFLE_DELAY_MS + RIFFLE_MS + RIFFLE_SETTLE_MS).toLong()) }
                         repeat(index + 1) {
-                            if (player.skipNext().isFailure) {
+                            if (player.skipNext().logFailure(log) { "Queue jump to #$index failed" }.isFailure) {
                                 riffle.cancel()
                                 return@launch
                             }
@@ -188,11 +202,13 @@ class PlayerViewModel
                 if (queue?.currentlyPlaying?.id == track) return queue
                 delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
             }
+            // Les essais ratés sont attendus (la Web API met un instant à suivre) : seul l'abandon est noté.
+            log.d { "Queue still not on ${track.value} after $QUEUE_ATTEMPTS attempts" }
             return null
         }
 
         fun retryConnect() {
-            viewModelScope.launch { player.connect() }
+            viewModelScope.launch { player.connect().logFailure(log) { "App Remote connection failed" } }
         }
 
         /**
@@ -204,6 +220,7 @@ class PlayerViewModel
          */
         suspend fun reconnectWhenLost() {
             connection.first { it is PlayerConnection.Failed }
+            log.i { "App Remote link lost, reconnecting once" }
             retryConnect()
         }
 
@@ -215,7 +232,7 @@ class PlayerViewModel
                     .distinctUntilChanged()
                     .collectLatest { track ->
                         _isSaved.value = null
-                        if (track != null) _isSaved.value = spotify.isSaved(track).getOrNull()
+                        if (track != null) _isSaved.value = readSaved(track)
                     }
             }
         }
@@ -250,10 +267,19 @@ class PlayerViewModel
         private fun Track.toSleeve() =
             Sleeve(id, album?.images?.firstOrNull()?.url, name, artistNames, album?.name.orEmpty())
 
+        private suspend fun readSaved(track: TrackId): Boolean? =
+            spotify.isSaved(track).logFailure(log) { "Saved state of ${track.value} failed to load" }.getOrNull()
+
+        private fun logConnection() {
+            viewModelScope.launch {
+                connection.collect { log.i { "App Remote: ${it::class.simpleName}" } }
+            }
+        }
+
         private fun connectWhenSignedIn() {
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
-                player.connect()
+                player.connect().logFailure(log) { "App Remote connection failed" }
             }
         }
 
@@ -261,7 +287,7 @@ class PlayerViewModel
         override fun onCleared() {
             link.release()
         }
-    
+
 
         private companion object {
             const val RESTART_THRESHOLD_MS = 3_000L

@@ -3,12 +3,14 @@ package org.vander.android.vinylify.feature.artist
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.feature.DetailState
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.model.ArtistDetail
@@ -23,7 +25,10 @@ class ArtistViewModel
         savedStateHandle: SavedStateHandle,
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("ArtistViewModel")
+
         private val artistId: String = checkNotNull(savedStateHandle[ArtistRoute.ARG_ID])
 
         private val _state = MutableStateFlow<DetailState<ArtistDetail>>(DetailState.Loading)
@@ -39,14 +44,17 @@ class ArtistViewModel
 
         init {
             load()
-            viewModelScope.launch { _isFollowing.value = spotify.isFollowingArtist(artistId).getOrNull() }
+            viewModelScope.launch {
+                _isFollowing.value =
+                    spotify.isFollowingArtist(artistId).logFailure(log) { "Follow state of $artistId failed to load" }.getOrNull()
+            }
         }
 
         fun toggleFollow() {
             val target = _isFollowing.value?.not() ?: return
             viewModelScope.launch {
                 _followFailed.value = false
-                spotify.setFollowingArtist(artistId, target).fold(
+                spotify.setFollowingArtist(artistId, target).logFailure(log) { "Set following=$target on $artistId failed" }.fold(
                     onSuccess = {
                         _isFollowing.value = target
                         // Accueil, Bibliothèque et Réglages lisent `followedArtists` : on les met à jour.
@@ -61,7 +69,7 @@ class ArtistViewModel
             _state.value = DetailState.Loading
             viewModelScope.launch {
                 _state.value =
-                    spotify.artist(artistId).fold(
+                    spotify.artist(artistId).logFailure(log) { "Artist $artistId failed to load" }.fold(
                         onSuccess = { DetailState.Loaded(it) },
                         onFailure = { DetailState.Failed },
                     )
@@ -70,10 +78,10 @@ class ArtistViewModel
 
         fun playArtist() {
             val detail = (state.value as? DetailState.Loaded)?.value ?: return
-            viewModelScope.launch { player.playArtist(detail.artist) }
+            viewModelScope.launch { player.playArtist(detail.artist).logFailure(log) { "Play artist $artistId failed" } }
         }
 
         fun playTrack(track: Track) {
-            viewModelScope.launch { player.play(track.id) }
+            viewModelScope.launch { player.play(track.id).logFailure(log) { "Play track ${track.id.value} failed" } }
         }
     }
