@@ -76,7 +76,7 @@ fun AppRoot(session: SessionViewModel) {
     val startDestination =
         remember { if (session.session.value is SessionState.Authorized) MainGraph::class else ConnectionRoute::class }
 
-    // Déconnexion depuis le Profil : la session repasse à SignedOut alors qu'on est dans MainGraph.
+    // Déconnexion depuis les Réglages : la session repasse à SignedOut alors qu'on est dans MainGraph.
     // Hors de MainGraph (démarrage sur la connexion) ce n'est pas une déconnexion, donc rien à faire.
     LaunchedEffect(sessionState) {
         val inMainGraph = backEntry?.destination?.hierarchy?.any { it.hasRoute(MainGraph::class) } == true

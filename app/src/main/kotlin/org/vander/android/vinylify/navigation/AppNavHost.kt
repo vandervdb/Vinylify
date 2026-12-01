@@ -33,7 +33,6 @@ import org.vander.android.vinylify.feature.liked.LikedRoute
 import org.vander.android.vinylify.feature.liked.likedNavGraph
 import org.vander.android.vinylify.feature.player.PlayerRoute
 import org.vander.android.vinylify.feature.player.playerNavGraph
-import org.vander.android.vinylify.feature.profile.profileNavGraph
 import kotlin.reflect.KClass
 
 /**
@@ -90,7 +89,6 @@ fun AppNavHost(
             )
             searchNavGraph(onOpen = open)
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
-            profileNavGraph(onOpenSettings = openSettings)
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
