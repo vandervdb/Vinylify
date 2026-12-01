@@ -18,6 +18,10 @@ class PlayerWidget : PlayerWidgetReceiver()
 @AndroidEntryPoint
 class PlayerWidgetLarge : PlayerWidgetReceiver()
 
+/** Format 2 × 2 : le disque, le titre et la seule touche de lecture. */
+@AndroidEntryPoint
+class PlayerWidgetSmall : PlayerWidgetReceiver()
+
 /** Ce que font les récepteurs, un par format proposé dans la liste des widgets. */
 abstract class PlayerWidgetReceiver : AppWidgetProvider() {
     @Inject

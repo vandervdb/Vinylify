@@ -47,17 +47,20 @@ class WidgetRenderer
             fun placed(provider: Class<*>) = manager.getAppWidgetIds(ComponentName(context, provider))
             val medium = placed(PlayerWidget::class.java)
             val large = placed(PlayerWidgetLarge::class.java)
-            if (medium.isEmpty() && large.isEmpty()) return true
+            val small = placed(PlayerWidgetSmall::class.java)
+            if (medium.isEmpty() && large.isEmpty() && small.isEmpty()) return true
             val playing = (state as? WidgetState.Playing)?.nowPlaying
             val url = playing?.let { spotifyImageUrl(it.coverImageUri) }
             val cover = loadCover(url)
             var complete = url == null || cover != null
 
-            if (medium.isNotEmpty()) {
-                val views = views(R.layout.widget_medium, state, live)
+            // Les deux petits formats montrent la même image, avec des commandes différentes.
+            for ((ids, layout) in listOf(medium to R.layout.widget_medium, small to R.layout.widget_small)) {
+                if (ids.isEmpty()) continue
+                val views = views(layout, state, live)
                 val sounding = playing != null && !playing.isPaused
                 views.setImageViewBitmap(R.id.widget_art, widgetArtwork(cover, sounding, context.resources.displayMetrics.density))
-                manager.updateAppWidget(medium, views)
+                manager.updateAppWidget(ids, views)
             }
             if (large.isNotEmpty()) {
                 val views = views(R.layout.widget_large, state, live)
@@ -82,7 +85,7 @@ class WidgetRenderer
             return complete
         }
 
-        /** Ce que les deux formats ont en commun : textes, compteur et touches. */
+        /** Ce que les formats ont en commun : textes, compteur et touches. Un format sans l'une de ces vues l'ignore. */
         private fun views(
             layout: Int,
             state: WidgetState,
