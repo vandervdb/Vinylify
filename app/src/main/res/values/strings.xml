@@ -218,4 +218,7 @@
     <string name="widget_idle_hint">Toucher pour choisir un disque</string>
     <string name="widget_disconnected">Spotify n\'est pas relié</string>
     <string name="widget_disconnected_hint">Toucher pour ouvrir Vinylify</string>
+    <string name="widget_large_label">Grande platine Vinylify</string>
+    <string name="widget_large_description">La platine, son bras, les touches et le cœur</string>
+    <string name="widget_play_pause">Lecture ou pause</string>
 </resources>

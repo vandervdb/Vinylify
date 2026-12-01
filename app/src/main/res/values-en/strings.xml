@@ -95,4 +95,7 @@
     <string name="widget_idle_hint">Tap to pick a record</string>
     <string name="widget_disconnected">Spotify is not linked</string>
     <string name="widget_disconnected_hint">Tap to open Vinylify</string>
+    <string name="widget_large_label">Large Vinylify turntable</string>
+    <string name="widget_large_description">The turntable, its arm, the keys and the heart</string>
+    <string name="widget_play_pause">Play or pause</string>
 </resources>

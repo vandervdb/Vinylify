@@ -3,6 +3,8 @@ package org.vander.android.vinylify.feature.widget
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,6 +18,7 @@ import org.vander.spotify.android.RepeatMode
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.model.TrackId
+import org.vander.spotify.testing.FakeSpotifyClient
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetControllerTest {
@@ -23,7 +26,8 @@ class WidgetControllerTest {
         NowPlaying(TrackId("t1"), "Sous la neige", "Elia Faure", "Nuits blanches", null, 268_000, 10_000, false, false, RepeatMode.Off, 0)
     private val player = FakeSpotifyPlayer()
     private val link = PlayerLink(player)
-    private val subject = WidgetController(player, link)
+    private val spotify = FakeSpotifyClient()
+    private val subject = WidgetController(player, link, spotify)
 
     @Test
     fun `un appui agit, rend le nouvel etat puis ferme la liaison`() =
@@ -82,6 +86,66 @@ class WidgetControllerTest {
             assertEquals(WidgetState.Idle, subject.run(WidgetAction.Next))
             assertTrue(player.commands.isEmpty())
         }
+
+    @Test
+    fun `le coeur bascule l'etat like du titre joue`() =
+        runTest {
+            player.emitNowPlaying(playing)
+
+            subject.run(WidgetAction.ToggleSave)
+
+            assertEquals(true, spotify.isSaved(TrackId("t1")).getOrThrow())
+            assertTrue(player.commands.isEmpty())
+        }
+
+    @Test
+    fun `un etat like illisible n'ecrit rien`() =
+        runTest {
+            player.emitNowPlaying(playing)
+            spotify.nextFailure = SpotifyError.Network(IllegalStateException("hors ligne"))
+
+            subject.run(WidgetAction.ToggleSave)
+
+            assertEquals(false, spotify.isSaved(TrackId("t1")).getOrThrow())
+        }
+
+    @Test
+    fun `le widget n'est suivi que si l'application tient la liaison`() =
+        runTest {
+            player.emitNowPlaying(playing)
+            subject.run(WidgetAction.Refresh)
+            assertFalse(subject.followed)
+
+            link.retain()
+            player.emitNowPlaying(playing)
+            subject.run(WidgetAction.Refresh)
+
+            assertTrue(subject.followed)
+        }
+
+    @Test
+    fun `une liaison perdue garde le titre, marque comme non suivi`() =
+        runTest {
+            val seen = mutableListOf<WidgetSnapshot>()
+            val watching = launch(UnconfinedTestDispatcher(testScheduler)) { widgetSnapshots(player).collect { seen += it } }
+            player.connect()
+            player.emitNowPlaying(playing)
+
+            player.disconnect()
+
+            assertEquals(WidgetSnapshot(playing, live = false), seen.last())
+            assertTrue(WidgetSnapshot(playing, live = true) in seen)
+            watching.cancel()
+        }
+
+    @Test
+    fun `le complement d'image n'est demande qu'une fois par titre`() {
+        val gate = OncePerTrack()
+
+        assertTrue(gate.first(TrackId("t1")))
+        assertFalse(gate.first(TrackId("t1")))
+        assertTrue(gate.first(TrackId("t2")))
+    }
 
     @Test
     fun `le temps qui passe ne redessine pas le widget, un saut dans le titre si`() {
