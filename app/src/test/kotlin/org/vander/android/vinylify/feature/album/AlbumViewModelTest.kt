@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.feature.DetailState
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.model.Album
@@ -25,7 +26,7 @@ class AlbumViewModelTest {
     private val album = Album(id = "a1", name = "Marée haute")
     private val estran = Track(TrackId("t1"), "Estran", album = album, trackNumber = 1)
 
-    private fun viewModel(id: String = "a1") = AlbumViewModel(SavedStateHandle(mapOf(AlbumRoute.ARG_ID to id)), client, player)
+    private fun viewModel(id: String = "a1") = AlbumViewModel(SavedStateHandle(mapOf(AlbumRoute.ARG_ID to id)), client, player, testLogger())
 
     @Test
     fun `l'album de la route est charge au demarrage`() {

@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.auth.SessionState
@@ -35,7 +37,10 @@ class ProfileViewModel
     @Inject
     constructor(
         private val spotify: SpotifyClient,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("ProfileViewModel")
+
         private val user = MutableStateFlow<User?>(null)
         private val likedCount = MutableStateFlow<Int?>(null)
 
@@ -54,8 +59,8 @@ class ProfileViewModel
         init {
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
-                user.value = spotify.currentUser().getOrNull()
-                likedCount.value = spotify.savedTracksTotal().getOrNull()
+                user.value = spotify.currentUser().logFailure(log) { "Current user failed to load" }.getOrNull()
+                likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
             }
         }
 

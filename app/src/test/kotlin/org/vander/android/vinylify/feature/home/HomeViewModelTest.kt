@@ -2,9 +2,7 @@ package org.vander.android.vinylify.feature.home
 
 import app.cash.turbine.test
 import co.touchlab.kermit.ExperimentalKermitApi
-import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
-import co.touchlab.kermit.TestConfig
 import co.touchlab.kermit.TestLogWriter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -18,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.vander.android.vinylify.data.history.PlayHistoryStore
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.RepeatMode
@@ -59,9 +58,8 @@ class HomeViewModelTest {
     private val store = InMemoryPlayHistoryStore()
 
     private val logs = TestLogWriter(loggable = Severity.Verbose)
-    private val logger = Logger(TestConfig(minSeverity = Severity.Verbose, logWriterList = listOf(logs)))
 
-    private fun viewModel() = HomeViewModel(client, player, store, logger) { now }
+    private fun viewModel() = HomeViewModel(client, player, store, testLogger(logs)) { now }
 
     /** Même contrat que la table Room : clé (instant, titre), tri décroissant, purge par date. */
     private class InMemoryPlayHistoryStore : PlayHistoryStore {

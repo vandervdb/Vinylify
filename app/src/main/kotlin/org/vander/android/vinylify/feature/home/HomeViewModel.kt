@@ -22,6 +22,7 @@ import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.auth.SessionState
 import org.vander.android.vinylify.feature.ContentKind
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.model.Album
 import org.vander.spotify.model.Artist
 import org.vander.spotify.model.PlayHistory
@@ -77,17 +78,19 @@ class HomeViewModel(
         val latest = state.value.sections.firstOrNull()?.entries?.firstOrNull() ?: return
         viewModelScope.launch {
             // Les `play*` ne lisent que l'URI : un nom vide suffit.
-            when (latest.kind) {
-                ContentKind.Album -> player.playAlbum(Album(id = latest.targetId, name = ""))
-                ContentKind.Playlist -> player.playPlaylist(Playlist(id = PlaylistId(latest.targetId), name = ""))
-                ContentKind.Artist -> player.playArtist(Artist(id = latest.targetId, name = ""))
-            }
+            val result =
+                when (latest.kind) {
+                    ContentKind.Album -> player.playAlbum(Album(id = latest.targetId, name = ""))
+                    ContentKind.Playlist -> player.playPlaylist(Playlist(id = PlaylistId(latest.targetId), name = ""))
+                    ContentKind.Artist -> player.playArtist(Artist(id = latest.targetId, name = ""))
+                }
+            result.logFailure(log) { "Resume ${latest.kind} ${latest.targetId} failed" }
         }
     }
 
     /** Joue le titre seul : le SDK ne sait pas encore lancer un contexte à partir d'un titre donné. */
     fun onTrackClick(trackId: String) {
-        viewModelScope.launch { player.play(TrackId(trackId)) }
+        viewModelScope.launch { player.play(TrackId(trackId)).logFailure(log) { "Play track $trackId failed" } }
     }
 
     /**
@@ -134,12 +137,15 @@ class HomeViewModel(
 
     /** Vrai si l'historique est chargé. Les playlists ne servent qu'à nommer : leur échec est toléré. */
     private suspend fun loadRecent(): Boolean {
-        val recent = spotify.recentlyPlayed(HISTORY_LIMIT).getOrElse {
-            // Warn : un échec isolé est attendu juste après la connexion et sera retenté.
-            log.w(it) { "Recently played failed" }
-            return false
+        // Warn : un échec isolé est attendu juste après la connexion et sera retenté.
+        val recent =
+            spotify
+                .recentlyPlayed(HISTORY_LIMIT)
+                .logFailure(log) { "Recently played failed" }
+                .getOrElse { return false }
+        if (spotify.playlists.value.items.isEmpty()) {
+            spotify.refreshPlaylists().logFailure(log) { "Playlists refresh failed: history playlists stay unnamed" }
         }
-        if (spotify.playlists.value.items.isEmpty()) spotify.refreshPlaylists()
         store.merge(recent, keepAfterMs = nowMs() - RETENTION_MS)
         fetched.value = true
         loadFailed.value = false

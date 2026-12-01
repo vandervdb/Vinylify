@@ -3,6 +3,9 @@ package org.vander.android.vinylify.security
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import co.touchlab.kermit.ExperimentalKermitApi
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.TestLogWriter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -12,9 +15,11 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.auth.StoredToken
 import java.io.File
 import java.security.GeneralSecurityException
+import java.util.Base64
 
 class EncryptedTokenStoreTest {
     @get:Rule
@@ -41,7 +46,7 @@ class EncryptedTokenStoreTest {
     private fun file() = File(tmp.root, "token.preferences_pb")
 
     private fun TestScope.store(cipher: TokenCipher = FakeCipher()) =
-        EncryptedTokenStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { file() }, cipher)
+        EncryptedTokenStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { file() }, cipher, testLogger())
 
     @Test
     fun `un jeton sauvegarde se relit a l'identique`() =
@@ -95,9 +100,9 @@ class EncryptedTokenStoreTest {
     fun `un jeton chiffre avec une autre cle est un jeton absent et il est efface`() =
         runTest {
             val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file() }
-            EncryptedTokenStore(dataStore, FakeCipher(key = 0x11)).save(token)
+            EncryptedTokenStore(dataStore, FakeCipher(key = 0x11), testLogger()).save(token)
             // Autre appareil, clé du Keystore invalidée : le chiffré ne se déchiffre plus.
-            val subject = EncryptedTokenStore(dataStore, AlwaysFailing)
+            val subject = EncryptedTokenStore(dataStore, AlwaysFailing, testLogger())
 
             assertNull(subject.load())
             assertNull("le contenu illisible est effacé", dataStore.data.first()[stringPreferencesKey("token")])
@@ -109,7 +114,24 @@ class EncryptedTokenStoreTest {
             val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file() }
             dataStore.edit { it[stringPreferencesKey("token")] = "%%%pas-du-base64%%%" }
 
-            assertNull(EncryptedTokenStore(dataStore, FakeCipher()).load())
+            assertNull(EncryptedTokenStore(dataStore, FakeCipher(), testLogger()).load())
+        }
+
+    @Test
+    @OptIn(ExperimentalKermitApi::class)
+    fun `un jeton illisible est signale sans que le journal ne cite son contenu`() =
+        runTest {
+            val logs = TestLogWriter(loggable = Severity.Verbose)
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file() }
+            // Déchiffrable mais pas du JSON : le message de la SerializationException citerait ce texte.
+            val sealed = FakeCipher().encrypt("{\"accessToken\":\"ACCESS-secret-123\"".encodeToByteArray())
+            dataStore.edit { it[stringPreferencesKey("token")] = Base64.getEncoder().encodeToString(sealed) }
+
+            assertNull(EncryptedTokenStore(dataStore, FakeCipher(), testLogger(logs)).load())
+
+            assertEquals(listOf(Severity.Warn), logs.logs.map { it.severity })
+            val written = logs.logs.joinToString { "${it.message} ${it.throwable}" }
+            assertFalse("le jeton ne doit pas apparaitre dans le journal", "ACCESS-secret-123" in written)
         }
 
     private object AlwaysFailing : TokenCipher {

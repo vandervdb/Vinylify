@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.feature.home.HomeFilter
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
@@ -34,7 +35,7 @@ class LibraryViewModelTest {
         client.emitSavedAlbums(AlbumCollection(listOf(nuits)))
         client.emitPlaylists(PlaylistCollection(listOf(soir)))
         client.emitFollowedArtists(ArtistCollection(listOf(cleo)))
-        return LibraryViewModel(client)
+        return LibraryViewModel(client, testLogger())
     }
 
     @Test

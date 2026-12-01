@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import kotlinx.coroutines.runBlocking
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
@@ -24,7 +25,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `le nom n'est charge qu'une fois la session autorisee`() {
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, testLogger())
         assertNull(subject.state.value.userName)
 
         client.emitSession(SessionState.Authorized)
@@ -35,7 +36,7 @@ class SettingsViewModelTest {
     @Test
     fun `sans nom affiche, l'identifiant sert de repli`() {
         client.user = User(UserId("raoul"), displayName = null)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, testLogger())
 
         client.emitSession(SessionState.Authorized)
 
@@ -45,7 +46,7 @@ class SettingsViewModelTest {
     @Test
     fun `signOut deconnecte le client`() {
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, testLogger())
 
         subject.signOut()
 
@@ -57,7 +58,7 @@ class SettingsViewModelTest {
     fun `signOut met la lecture en pause`() {
         runBlocking { player.connect() }
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, testLogger())
 
         subject.signOut()
 
@@ -69,7 +70,7 @@ class SettingsViewModelTest {
     fun `signOut deconnecte meme quand la liaison est fermee`() {
         // Sans liaison, la pause échoue : elle ne doit pas empêcher la déconnexion.
         client.emitSession(SessionState.Authorized)
-        val subject = SettingsViewModel(client, player)
+        val subject = SettingsViewModel(client, player, testLogger())
 
         subject.signOut()
 

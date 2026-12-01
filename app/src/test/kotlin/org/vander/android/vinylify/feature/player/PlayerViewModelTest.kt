@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.PlayerConnection
@@ -50,7 +51,7 @@ class PlayerViewModelTest {
         emittedAtElapsedMs = 0,
     )
 
-    private fun viewModel() = PlayerViewModel(client, player)
+    private fun viewModel() = PlayerViewModel(client, player, testLogger())
 
     @Test
     fun `la liaison App Remote s'ouvre quand la session est autorisee, pas avant`() {

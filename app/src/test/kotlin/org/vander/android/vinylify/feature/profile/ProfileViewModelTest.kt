@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.testing.MainDispatcherRule
+import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.auth.SessionState
 import org.vander.spotify.model.AlbumCollection
 import org.vander.spotify.model.ArtistCollection
@@ -28,7 +29,7 @@ class ProfileViewModelTest {
         runTest {
             client.emitSavedAlbums(AlbumCollection(total = 243))
             client.emitFollowedArtists(ArtistCollection(total = 61))
-            val subject = ProfileViewModel(client)
+            val subject = ProfileViewModel(client, testLogger())
 
             subject.state.test {
                 assertEquals(null, expectMostRecentItem().name)
