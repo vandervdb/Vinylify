@@ -196,23 +196,30 @@ class PlayerViewModel
 
         /** Relit la file : elle a pu changer depuis le dernier titre, par exemple depuis Spotify. */
         fun refreshUpcoming() {
-            val track = nowPlaying.value?.track ?: return
-            viewModelScope.launch { queueFor(track)?.let { _upcoming.value = it.upcoming } }
+            val playing = nowPlaying.value ?: return
+            viewModelScope.launch { queueFor(playing)?.let { _upcoming.value = it.upcoming } }
         }
 
         /**
-         * La file quand elle annonce bien [track] en cours : la Web API met un instant à suivre,
-         * d'où quelques essais. `null` si elle ne suit pas ou si un autre titre a pris la place.
+         * La file quand elle annonce bien le titre de [playing] : la Web API met un instant à
+         * suivre, d'où quelques essais. Le nom suffit à défaut de l'identifiant : Spotify peut jouer
+         * un titre sous un autre identifiant que celui de la file. `null` si elle ne suit pas ou si
+         * un autre titre a pris la place.
          */
-        private suspend fun queueFor(track: TrackId): Queue? {
+        private suspend fun queueFor(playing: NowPlaying): Queue? {
+            val track = playing.track ?: return null
+            var announced: Track? = null
             repeat(QUEUE_ATTEMPTS) { attempt ->
                 if (nowPlaying.value?.track != track) return null
-                val queue = spotify.refreshQueue().getOrNull()
-                if (queue?.currentlyPlaying?.id == track) return queue
+                val queue = spotify.refreshQueue().logFailure(log) { "Queue failed to load" }.getOrNull()
+                announced = queue?.currentlyPlaying
+                if (announced?.id == track || announced?.name == playing.title) return queue
                 delay(QUEUE_RETRY_STEP_MS * (attempt + 1))
             }
-            // Les essais ratés sont attendus (la Web API met un instant à suivre) : seul l'abandon est noté.
-            log.d { "Queue still not on ${track.value} after $QUEUE_ATTEMPTS attempts" }
+            log.w {
+                "Queue gave up: playing ${track.value} \"${playing.title}\", " +
+                    "queue announces ${announced?.id?.value} \"${announced?.name}\""
+            }
             return null
         }
 
@@ -260,12 +267,13 @@ class PlayerViewModel
                         val track = playing.track ?: return@collectLatest
                         val sleeve =
                             Sleeve(track, spotifyImageUrl(playing.coverImageUri), playing.title, playing.artist, playing.album)
-                        // La dernière file connue annonce déjà ce qui suit le nouveau titre.
+                        // La dernière file connue annonce déjà ce qui suit le nouveau titre. S'il n'y figure
+                        // pas, la lecture a changé : mieux vaut aucune suite qu'une suite périmée.
                         val position = _upcoming.value.indexOfFirst { it.id == track }
-                        if (position >= 0) _upcoming.value = _upcoming.value.drop(position + 1)
-                        val known = if (position >= 0) _upcoming.value.firstOrNull()?.toSleeve() else null
+                        _upcoming.value = if (position >= 0) _upcoming.value.drop(position + 1) else emptyList()
+                        val known = _upcoming.value.firstOrNull()?.toSleeve()
                         _neighbors.value = CoverNeighbors(previous = history.onTrack(sleeve), next = known)
-                        queueFor(track)?.let { queue ->
+                        queueFor(playing)?.let { queue ->
                             _upcoming.value = queue.upcoming
                             _neighbors.update { it.copy(next = queue.upcoming.firstOrNull()?.toSleeve()) }
                         }
@@ -324,7 +332,7 @@ class PlayerViewModel
         private companion object {
             const val RESTART_THRESHOLD_MS = 3_000L
             const val PARALLEL_SAVED_READS = 4
-            const val QUEUE_ATTEMPTS = 4
+            const val QUEUE_ATTEMPTS = 6
             const val QUEUE_RETRY_STEP_MS = 1_000L
             const val JUMP_TIMEOUT_MS = 4_000L
         }

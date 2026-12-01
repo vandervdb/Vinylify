@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.feature.widget.PlayerLink
@@ -54,6 +55,39 @@ class PlayerViewModelTest {
     )
 
     private fun viewModel() = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
+
+    private fun queued(
+        current: Track,
+        vararg upcoming: String,
+    ) = Queue(current, upcoming.map { Track(TrackId(it), it) })
+
+    private fun playingViewModel(): PlayerViewModel {
+        val subject = viewModel()
+        client.emitSession(SessionState.Authorized)
+        return subject
+    }
+
+    @Test
+    fun `une lecture partie ailleurs efface la suite perimee`() {
+        client.emitQueue(queued(Track(TrackId("t1"), "t1"), "t2", "t3"))
+        val subject = playingViewModel()
+        player.emitNowPlaying(nowPlaying())
+
+        // La file de Spotify n'a pas encore suivi : elle annonce toujours l'ancien titre.
+        player.emitNowPlaying(nowPlaying().copy(track = TrackId("ailleurs"), title = "Ailleurs"))
+
+        assertTrue(subject.upcoming.value.isEmpty())
+    }
+
+    @Test
+    fun `la file est acceptee quand Spotify joue le titre sous un autre identifiant`() {
+        client.emitQueue(queued(Track(TrackId("original"), "Sous la neige"), "t2"))
+        val subject = playingViewModel()
+
+        player.emitNowPlaying(nowPlaying())
+
+        assertEquals(listOf(TrackId("t2")), subject.upcoming.value.map { it.id })
+    }
 
     @Test
     fun `les titres a suivre likes sont reconnus`() {
