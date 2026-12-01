@@ -64,4 +64,28 @@
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
     </plurals>
+
+    <!-- Screen 06 "Player" (turntable, tape counter, keys, VU meters, inner sleeve) -->
+    <string name="content_desc_playback_position">Playback position</string>
+    <string name="deck_state_playing">PLAYING</string>
+    <string name="deck_state_paused">PAUSED</string>
+    <string name="deck_elapsed">Elapsed time: %1$s</string>
+    <string name="deck_key_shuffle">SHUF.</string>
+    <string name="deck_key_previous">PREV.</string>
+    <string name="deck_key_play">PLAY</string>
+    <string name="deck_key_pause">PAUSE</string>
+    <string name="deck_key_next">NEXT</string>
+    <string name="deck_key_repeat">REPEAT</string>
+    <string name="vu_left">VU · L</string>
+    <string name="vu_right">VU · R</string>
+    <string name="vu_enable">Let the VU meters follow the music</string>
+    <string name="vu_permission_title">VU meters on the music</string>
+    <string name="vu_permission_text">To follow the sound, Android asks for permission to record audio. Vinylify only reads the output level: nothing is recorded or kept.</string>
+    <string name="vu_permission_confirm">Continue</string>
+    <string name="vu_permission_dismiss">Not now</string>
+    <string name="sleeve_up_next">UP NEXT</string>
+    <string name="sleeve_empty">Nothing up next</string>
+    <string name="sleeve_open">Show up next</string>
+    <string name="sleeve_close">Put the inner sleeve away</string>
+    <string name="playback_position_state">%1$s of %2$s</string>
 </resources>
