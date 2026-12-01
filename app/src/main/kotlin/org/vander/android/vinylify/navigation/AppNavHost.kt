@@ -29,9 +29,10 @@ import org.vander.android.vinylify.feature.library.libraryNavGraph
 import org.vander.android.vinylify.feature.lyrics.LyricsRoute
 import org.vander.android.vinylify.feature.lyrics.LyricsViewModel
 import org.vander.android.vinylify.feature.lyrics.lyricsNavGraph
+import org.vander.android.vinylify.feature.liked.LikedRoute
+import org.vander.android.vinylify.feature.liked.likedNavGraph
 import org.vander.android.vinylify.feature.player.PlayerRoute
 import org.vander.android.vinylify.feature.player.playerNavGraph
-import org.vander.android.vinylify.feature.profile.profileNavGraph
 import kotlin.reflect.KClass
 
 /**
@@ -87,13 +88,13 @@ fun AppNavHost(
                 onOpenSearch = { navController.navigateToTab(NavItem.Search) },
             )
             searchNavGraph(onOpen = open)
-            libraryNavGraph(onOpen = open)
-            profileNavGraph(onOpenSettings = openSettings)
+            libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
             artistNavGraph(onBack = { navController.popBackStack() }, onOpenAlbum = { id -> open(ContentKind.Album, id) })
             playlistNavGraph(onBack = { navController.popBackStack() })
+            likedNavGraph(onBack = { navController.popBackStack() })
         }
 
         // Lié à l'entrée de MainGraph, comme PlayerViewModel : le Lecteur (texte gravé sur le disque) et

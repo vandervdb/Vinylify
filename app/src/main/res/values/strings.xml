@@ -26,7 +26,6 @@
     <string name="nav_label_home">Accueil</string>
     <string name="nav_label_search">Chercher</string>
     <string name="nav_label_library">Bibliothèque</string>
-    <string name="nav_label_profile">Profil</string>
 
     <!-- Snackbar haute (VinylSnackbarHost) -->
     <string name="snack_auth_failed_title">Connexion Spotify échouée</string>
@@ -147,7 +146,6 @@
     <string name="profile_stat_albums">Albums</string>
     <string name="profile_stat_liked">Likés</string>
     <string name="profile_stat_following">Suivis</string>
-    <string name="profile_settings">Réglages</string>
     <string name="profile_account">Compte Spotify</string>
     <string name="profile_account_manage">Gérer ›</string>
     <string name="profile_sign_out">Se déconnecter</string>
@@ -211,4 +209,16 @@
     <string name="settings_sign_out_title">Se déconnecter ?</string>
     <string name="settings_sign_out_message">Tu devras te reconnecter à Spotify pour retrouver ta bibliothèque.</string>
     <string name="settings_cancel">Annuler</string>
+
+    <!-- Widget -->
+    <string name="widget_medium_label">Platine Vinylify</string>
+    <string name="widget_medium_description">La lecture en cours et ses touches</string>
+    <string name="widget_idle_hint">Toucher pour choisir un disque</string>
+    <string name="widget_disconnected">Spotify n\'est pas relié</string>
+    <string name="widget_disconnected_hint">Toucher pour ouvrir Vinylify</string>
+    <string name="widget_large_label">Grande platine Vinylify</string>
+    <string name="widget_large_description">La platine, son bras, les touches et le cœur</string>
+    <string name="widget_play_pause">Lecture ou pause</string>
+    <string name="widget_small_label">Petite platine Vinylify</string>
+    <string name="widget_small_description">Le disque et la touche de lecture</string>
 </resources>

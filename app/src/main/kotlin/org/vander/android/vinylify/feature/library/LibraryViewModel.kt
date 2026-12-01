@@ -46,8 +46,8 @@ data class LibraryUiState(
 /**
  * Bibliothèque (maquette écran 04) : les mêmes données que l'Accueil, en liste.
  *
- * Les `StateFlow` de la lib sont déjà chargés par l'Accueil, onglet de départ : ce ViewModel ne
- * recharge que ce qu'il est seul à demander, le total des titres likés.
+ * Il demande lui-même tout ce qu'il liste : l'Accueil, onglet de départ, ne charge au mieux que
+ * les playlists. Les `StateFlow` de la lib remplissent la liste à mesure des réponses.
  */
 @HiltViewModel
 class LibraryViewModel
@@ -95,6 +95,9 @@ class LibraryViewModel
         init {
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
+                launch { spotify.refreshSavedAlbums() }
+                launch { spotify.refreshPlaylists() }
+                launch { spotify.refreshFollowedArtists() }
                 likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
             }
         }

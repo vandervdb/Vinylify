@@ -58,13 +58,17 @@ import org.vander.android.vinylify.feature.home.HomeFilter
 @Serializable
 object LibraryRoute
 
-fun NavGraphBuilder.libraryNavGraph(onOpen: (ContentKind, String) -> Unit) {
-    composable<LibraryRoute> { LibraryScreen(onOpen = onOpen) }
+fun NavGraphBuilder.libraryNavGraph(
+    onOpen: (ContentKind, String) -> Unit,
+    onOpenLiked: () -> Unit,
+) {
+    composable<LibraryRoute> { LibraryScreen(onOpen = onOpen, onOpenLiked = onOpenLiked) }
 }
 
 @Composable
 fun LibraryScreen(
     onOpen: (ContentKind, String) -> Unit,
+    onOpenLiked: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,6 +76,7 @@ fun LibraryScreen(
         state = state,
         onFilterSelect = viewModel::onFilterSelect,
         onRowClick = { row -> onOpen(row.kind, row.id) },
+        onLikedClick = onOpenLiked,
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -82,6 +87,7 @@ fun LibraryContent(
     state: LibraryUiState,
     onFilterSelect: (HomeFilter) -> Unit,
     onRowClick: (LibraryRow) -> Unit,
+    onLikedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.statusBarsPadding()) {
@@ -111,12 +117,11 @@ fun LibraryContent(
             contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space14),
             verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
         ) {
-            // Les titres likés ne sont pas une playlist dans l'API : ligne épinglée, sans lecture
-            // (l'App Remote n'a pas d'URI documentée pour la collection).
+            // Les titres likés ne sont pas une playlist dans l'API : ligne épinglée, avec sa propre page.
             val showLiked = state.selectedFilter == HomeFilter.All || state.selectedFilter == HomeFilter.Playlists
             val liked = state.likedCount
             if (showLiked && liked != null) {
-                item(key = "liked") { LikedRow(liked) }
+                item(key = "liked") { LikedRow(liked, onLikedClick) }
             }
             items(state.rows, key = { "${it.kind}:${it.id}" }) { row ->
                 Row(
@@ -151,8 +156,15 @@ private fun subtitleOf(row: LibraryRow): String =
     }
 
 @Composable
-private fun LikedRow(count: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
+private fun LikedRow(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
+    ) {
         Box(
             Modifier
                 .size(COVER_SIZE)
@@ -198,6 +210,7 @@ private fun LibraryContentPreview() {
                 ),
             onFilterSelect = {},
             onRowClick = {},
+            onLikedClick = {},
         )
     }
 }

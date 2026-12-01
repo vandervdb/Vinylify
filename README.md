@@ -52,7 +52,7 @@ Organisation du code (`app/src/main/kotlin/org/vander/android/vinylify`) :
 data/           historique d'écoute conservé sur l'appareil (Room)
 designsystem/   thème, couleurs, typographie, composants (platine, disque, loader, dock…)
 feature/        un dossier par écran : connection, home, library, search, album, artist,
-                playlist, player, lyrics, queue, profile, settings
+                playlist, liked, player, lyrics, widget, settings
 navigation/     graphe de navigation, dock, transitions
 security/       chiffrement du jeton
 di/             modules Hilt

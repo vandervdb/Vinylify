@@ -11,9 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VotDimens.Deck
@@ -67,21 +67,11 @@ private val DotOff = Color(0xFF222833)
 private val PilotSocket = Color(0xFF171D27)
 private val PilotOff = Color(0xFF45505F)
 
-/** Vitesse angulaire à 33 tours ⅓, en radians par seconde. */
-private const val NOMINAL_SPEED = 3.49f
-
-/** Ouverture du reflet, en degrés, et son opacité. */
-private const val SHEEN_SWEEP = 30f
-private const val SHEEN_ALPHA = 0.11f
-
-/** Mouvement du plateau, lu au dessin par [Platter] et [PlatterSheen]. */
+/** Mouvement du plateau, lu au dessin par [Platter]. */
 @Stable
 class PlatterMotion {
     /** Décalage des repères stroboscopiques, en radians. */
     var drift by mutableFloatStateOf(0f)
-
-    /** Angle du reflet, en radians. */
-    var angle by mutableFloatStateOf(0f)
 }
 
 /**
@@ -110,7 +100,6 @@ fun rememberPlatterMotion(playing: Boolean): PlatterMotion {
             val wobble = (strobeWobble(elapsed[0]) - before) * speed[0].pow(4)
             val scroll = speed[0] * (1f - speed[0]) * if (playing) SPIN_UP_DRIFT else SPIN_DOWN_DRIFT
             motion.drift += scroll * seconds + wobble
-            motion.angle += speed[0] * NOMINAL_SPEED * seconds
         }
         speed[0] = 0f
     }
@@ -128,57 +117,41 @@ fun Platter(
     playing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier) {
-        val unit = size.width / Deck.WIDTH
-        val radius = Deck.DISC / 2f * unit
-        val center = Offset(Deck.DISC_RIGHT * unit - radius, Deck.DISC_BOTTOM * unit - radius)
-        drawCircle(VinylArmMetalDim, radius, center)
-        val ring = radius - Deck.PLATTER_RIM / 2f * unit
-        fun glow(
-            at: Offset,
-            reach: Float,
-            alpha: Float,
-        ) = drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = alpha), Color.Transparent), at, reach), reach, at)
-        for (dot in 0 until STROBE_DOTS) {
-            val angle = dot * 2f * PI.toFloat() / STROBE_DOTS + motion.drift
-            val at = center + Offset(cos(angle), sin(angle)) * ring
-            val light = if (playing) lampLight(angle) else 0f
-            if (light > 0f) {
-                glow(at, DOT_HALO_RADIUS * unit, 0.75f * light)
-                val core = DOT_RADIUS + (LIT_DOT_RADIUS - DOT_RADIUS) * light
-                drawCircle(lerp(Amber, Color.White, 0.55f * light), core * unit, at)
-            } else {
-                drawCircle(DotOff, DOT_RADIUS * unit, at)
-            }
+    Canvas(modifier) { drawPlatter(motion.drift, playing) }
+}
+
+/** Dessine le plateau, repères décalés de [drift]. Sert aussi à l'image du widget. */
+internal fun DrawScope.drawPlatter(
+    drift: Float,
+    playing: Boolean,
+) {
+    val unit = size.width / Deck.WIDTH
+    val radius = Deck.DISC / 2f * unit
+    val center = Offset(Deck.DISC_RIGHT * unit - radius, Deck.DISC_BOTTOM * unit - radius)
+    drawCircle(VinylArmMetalDim, radius, center)
+    val ring = radius - Deck.PLATTER_RIM / 2f * unit
+    fun glow(
+        at: Offset,
+        reach: Float,
+        alpha: Float,
+    ) = drawCircle(Brush.radialGradient(listOf(Amber.copy(alpha = alpha), Color.Transparent), at, reach), reach, at)
+    for (dot in 0 until STROBE_DOTS) {
+        val angle = dot * 2f * PI.toFloat() / STROBE_DOTS + drift
+        val at = center + Offset(cos(angle), sin(angle)) * ring
+        val light = if (playing) lampLight(angle) else 0f
+        if (light > 0f) {
+            glow(at, DOT_HALO_RADIUS * unit, 0.75f * light)
+            val core = DOT_RADIUS + (LIT_DOT_RADIUS - DOT_RADIUS) * light
+            drawCircle(lerp(Amber, Color.White, 0.55f * light), core * unit, at)
+        } else {
+            drawCircle(DotOff, DOT_RADIUS * unit, at)
         }
-        val pilot = Offset(center.x + radius - 18f * unit, 262f * unit)
-        drawCircle(PilotSocket, 7f * unit, pilot)
-        if (playing) glow(pilot, PILOT_HALO_RADIUS * unit, 0.7f)
-        drawCircle(if (playing) Amber else PilotOff, 3f * unit, pilot)
     }
+    val pilot = Offset(center.x + radius - 18f * unit, 262f * unit)
+    drawCircle(PilotSocket, 7f * unit, pilot)
+    if (playing) glow(pilot, PILOT_HALO_RADIUS * unit, 0.7f)
+    drawCircle(if (playing) Amber else PilotOff, 3f * unit, pilot)
 }
 
 /** Éclairement d'un repère à l'angle [angle] : 1 face à la lampe, 0 hors de sa portée. */
 internal fun lampLight(angle: Float): Float = ((cos(angle - LAMP_ANGLE) - LAMP_REACH) / (1f - LAMP_REACH)).coerceIn(0f, 1f)
-
-/** Le reflet de la lampe sur le vinyle, qui tourne avec le plateau. */
-@Composable
-fun PlatterSheen(
-    motion: PlatterMotion,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier) {
-        val unit = size.width / Deck.WIDTH
-        val platter = Deck.DISC / 2f * unit
-        val center = Offset(Deck.DISC_RIGHT * unit - platter, Deck.DISC_BOTTOM * unit - platter)
-        val radius = (Deck.VINYL / 2f - 2f) * unit
-        drawArc(
-            color = Color.White.copy(alpha = SHEEN_ALPHA),
-            startAngle = motion.angle * 180f / PI.toFloat(),
-            sweepAngle = SHEEN_SWEEP,
-            useCenter = true,
-            topLeft = center - Offset(radius, radius),
-            size = Size(radius * 2f, radius * 2f),
-        )
-    }
-}

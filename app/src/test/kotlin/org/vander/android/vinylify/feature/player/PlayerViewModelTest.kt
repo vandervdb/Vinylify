@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.testing.MainDispatcherRule
 import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.SpotifyError
@@ -51,7 +52,7 @@ class PlayerViewModelTest {
         emittedAtElapsedMs = 0,
     )
 
-    private fun viewModel() = PlayerViewModel(client, player, testLogger())
+    private fun viewModel() = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
 
     @Test
     fun `la liaison App Remote s'ouvre quand la session est autorisee, pas avant`() {

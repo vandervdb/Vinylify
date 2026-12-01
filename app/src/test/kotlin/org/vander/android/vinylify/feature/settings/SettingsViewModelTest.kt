@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.settings
 
+import co.touchlab.kermit.ExperimentalKermitApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,6 +12,8 @@ import org.vander.android.vinylify.testing.testLogger
 import org.vander.spotify.android.testing.FakeSpotifyPlayer
 import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
+import org.vander.spotify.model.AlbumCollection
+import org.vander.spotify.model.ArtistCollection
 import org.vander.spotify.model.User
 import org.vander.spotify.model.UserId
 import org.vander.spotify.testing.FakeSpotifyClient
@@ -41,6 +44,26 @@ class SettingsViewModelTest {
         client.emitSession(SessionState.Authorized)
 
         assertEquals("raoul", subject.state.value.userName)
+    }
+
+    @OptIn(ExperimentalKermitApi::class)
+    @Test
+    fun `le profil et ses compteurs se remplissent une fois la session autorisee`() {
+        client.user = User(UserId("u1"), displayName = "Théo", product = "premium")
+        client.savedTracksCount = 1284
+        client.emitSavedAlbums(AlbumCollection(total = 243))
+        client.emitFollowedArtists(ArtistCollection(total = 61))
+        val subject = SettingsViewModel(client, player, testLogger())
+        assertTrue(client.calls.isEmpty())
+
+        client.emitSession(SessionState.Authorized)
+
+        val state = subject.state.value
+        assertEquals(true, state.isPremium)
+        assertEquals(243, state.albumCount)
+        assertEquals(1284, state.likedCount)
+        assertEquals(61, state.followingCount)
+        assertTrue(client.calls.containsAll(listOf(SpotifyCall.RefreshSavedAlbums, SpotifyCall.RefreshFollowedArtists)))
     }
 
     @Test

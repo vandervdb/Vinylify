@@ -2,8 +2,10 @@ package org.vander.android.vinylify.feature.library
 
 import org.vander.android.vinylify.feature.ContentKind
 import app.cash.turbine.test
+import co.touchlab.kermit.ExperimentalKermitApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.vander.android.vinylify.feature.home.HomeFilter
@@ -20,6 +22,7 @@ import org.vander.spotify.model.Playlist
 import org.vander.spotify.model.PlaylistCollection
 import org.vander.spotify.model.PlaylistId
 import org.vander.spotify.testing.FakeSpotifyClient
+import org.vander.spotify.testing.SpotifyCall
 
 class LibraryViewModelTest {
     @get:Rule
@@ -62,6 +65,21 @@ class LibraryViewModelTest {
                 }
             }
         }
+
+    @OptIn(ExperimentalKermitApi::class)
+    @Test
+    fun `la bibliotheque demande elle-meme ses albums, playlists et artistes une fois autorisee`() {
+        LibraryViewModel(client, testLogger())
+        assertEquals(emptyList<SpotifyCall>(), client.calls)
+
+        client.emitSession(SessionState.Authorized)
+
+        assertTrue(
+            client.calls.containsAll(
+                listOf(SpotifyCall.RefreshSavedAlbums, SpotifyCall.RefreshPlaylists, SpotifyCall.RefreshFollowedArtists),
+            ),
+        )
+    }
 
     @Test
     fun `le total de titres likes n'est lu qu'une fois la session autorisee`() =

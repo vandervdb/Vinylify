@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compteur à rouleaux : les tambours en image, le temps écrit en direct par-dessus. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_counter_box"
+    android:layout_width="92dp"
+    android:layout_height="22dp"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/widget_counter_drums"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <!-- Corps en dp : avec la taille de police du système, les chiffres quitteraient leur rouleau. -->
+    <Chronometer
+        android:id="@+id/widget_counter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:fontFamily="monospace"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.858"
+        android:singleLine="true"
+        android:textColor="@color/widget_counter_digit"
+        android:textSize="12dp" />
+</FrameLayout>

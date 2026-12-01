@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
@@ -46,6 +47,7 @@ class PlayerViewModel
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
         logger: Logger,
+        private val link: PlayerLink
     ) : ViewModel() {
         private val log = logger.withTag("PlayerViewModel")
 
@@ -72,6 +74,7 @@ class PlayerViewModel
 
         init {
             logConnection()
+            link.retain()
             connectWhenSignedIn()
             trackSavedState()
             trackNeighbors()
@@ -280,10 +283,11 @@ class PlayerViewModel
             }
         }
 
+        // La liaison ne se ferme que si le widget ne s'en sert pas non plus.
         override fun onCleared() {
-            player.disconnect()
+            link.release()
         }
-    
+
 
         private companion object {
             const val RESTART_THRESHOLD_MS = 3_000L
