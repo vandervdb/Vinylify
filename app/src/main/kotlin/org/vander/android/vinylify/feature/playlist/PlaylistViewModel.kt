@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.feature.DetailState
+import org.vander.android.vinylify.feature.startIndex
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.model.PlaylistDetail
@@ -47,7 +48,8 @@ class PlaylistViewModel
 
         fun playPlaylist() {
             val detail = (state.value as? DetailState.Loaded)?.value ?: return
-            viewModelScope.launch { player.playPlaylist(detail.playlist) }
+            val index = startIndex(detail.tracks, player.nowPlaying.value)
+            viewModelScope.launch { player.playPlaylist(detail.playlist, index) }
         }
 
         fun playTrack(track: Track) {
