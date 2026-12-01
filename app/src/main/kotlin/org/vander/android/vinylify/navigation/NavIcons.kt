@@ -1,7 +1,5 @@
 package org.vander.android.vinylify.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -48,9 +46,6 @@ internal object NavIcons {
             close()
             circle(12f, 16f, 3.2f)
         }
-
-    /** Casque : on garde celui de Material, déjà au trait. */
-    val Headphones: ImageVector = Icons.Outlined.Headphones
 }
 
 private fun strokeIcon(

@@ -49,7 +49,7 @@ class ArtistViewModel
                 spotify.setFollowingArtist(artistId, target).fold(
                     onSuccess = {
                         _isFollowing.value = target
-                        // Accueil, Bibliothèque et Profil lisent `followedArtists` : on les met à jour.
+                        // Accueil, Bibliothèque et Réglages lisent `followedArtists` : on les met à jour.
                         spotify.refreshFollowedArtists()
                     },
                     onFailure = { _followFailed.value = true },

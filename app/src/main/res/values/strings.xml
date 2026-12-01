@@ -26,7 +26,6 @@
     <string name="nav_label_home">Accueil</string>
     <string name="nav_label_search">Chercher</string>
     <string name="nav_label_library">Bibliothèque</string>
-    <string name="nav_label_profile">Profil</string>
 
     <!-- Snackbar haute (VinylSnackbarHost) -->
     <string name="snack_auth_failed_title">Connexion Spotify échouée</string>
@@ -147,7 +146,6 @@
     <string name="profile_stat_albums">Albums</string>
     <string name="profile_stat_liked">Likés</string>
     <string name="profile_stat_following">Suivis</string>
-    <string name="profile_settings">Réglages</string>
     <string name="profile_account">Compte Spotify</string>
     <string name="profile_account_manage">Gérer ›</string>
     <string name="profile_sign_out">Se déconnecter</string>

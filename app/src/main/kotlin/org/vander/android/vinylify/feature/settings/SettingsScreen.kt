@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -83,8 +85,12 @@ fun SettingsScreen(
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
         }
-        Column(Modifier.padding(horizontal = VotDimens.screenPadding)) {
+        // Défilable : le profil, les cartes et la déconnexion dépassent un petit écran.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = VotDimens.screenPadding)) {
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
+
+            Spacer(Modifier.height(VotDimens.space20))
+            ProfileHeader(state)
 
             Spacer(Modifier.height(VotDimens.space30))
             SectionLabel(stringResource(R.string.settings_section_account))
@@ -94,10 +100,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
-                        Text(stringResource(R.string.profile_account), color = VinylTextEmphasis)
-                        state.userName?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary) }
-                    }
+                    Text(stringResource(R.string.profile_account), color = VinylTextEmphasis)
                     Text(stringResource(R.string.profile_account_manage), color = VinylTextMuted)
                 }
             }
@@ -115,6 +118,7 @@ fun SettingsScreen(
             OutlinedButton(onClick = { confirmingSignOut = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.profile_sign_out), color = VinylFeedbackErrorText)
             }
+            Spacer(Modifier.height(VotDimens.space20))
         }
     }
 
@@ -152,6 +156,6 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun SettingsScreenPreview() {
     AndroidAppTheme {
-        SettingsScreen(SettingsUiState("Théo"), versionName = "0.1.0", onBack = {}, onManageAccount = {}, onSignOut = {})
+        SettingsScreen(SettingsUiState("Théo", null, true, 243, 1284, 61), versionName = "0.1.0", onBack = {}, onManageAccount = {}, onSignOut = {})
     }
 }
