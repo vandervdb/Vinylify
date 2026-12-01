@@ -61,4 +61,14 @@
     <color name="vot_feedback_success_text">#FF6FE7B2</color>
     <color name="vot_feedback_neutral_text">#FFDEE4EC</color>
     <color name="vot_snack_surface">#FF171E29</color>
+
+    <!-- Widgets (maquette) -->
+    <color name="widget_bg">#FF0A0D12</color>
+    <color name="widget_key_top">#FFCED5DF</color>
+    <color name="widget_key_bottom">#FF828B9C</color>
+    <color name="widget_panel_outline">#FF252D3A</color>
+    <color name="widget_lamp_lit">#FFF3BE96</color>
+    <color name="widget_lamp_rim">#FF7A4A2E</color>
+    <color name="widget_lamp_dark">#FF33404F</color>
+    <color name="widget_counter_digit">#FFF3EFE6</color>
 </resources>
