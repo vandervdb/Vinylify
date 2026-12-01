@@ -221,4 +221,66 @@
     <string name="widget_play_pause">Lecture ou pause</string>
     <string name="widget_small_label">Petite platine Vinylify</string>
     <string name="widget_small_description">Le disque et la touche de lecture</string>
+
+    <!-- Bac -->
+    <string name="nav_label_crate">Bac</string>
+    <string name="crate_sources">Disques à piocher</string>
+    <string name="crate_button_liked">Likés</string>
+    <string name="crate_button_playlists">Playlists</string>
+    <string name="crate_button_forgotten">Oubliés</string>
+    <string name="crate_list_open">Liste ouverte</string>
+    <string name="crate_list_closed">Liste fermée</string>
+    <plurals name="crate_count_liked">
+        <item quantity="one">%d liké</item>
+        <item quantity="other">%d likés</item>
+    </plurals>
+    <plurals name="crate_count_playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="crate_count_forgotten">
+        <item quantity="one">%d oublié</item>
+        <item quantity="other">%d oubliés</item>
+    </plurals>
+    <string name="crate_list_liked">Disques likés</string>
+    <string name="crate_list_playlists">Mes playlists</string>
+    <string name="crate_list_forgotten">Disques oubliés</string>
+    <string name="crate_list_order">De la plus ancienne écoute à la plus récente</string>
+    <string name="crate_draw">PIOCHER</string>
+    <string name="crate_loading">On range le bac…</string>
+    <string name="crate_failed">Bac indisponible</string>
+    <string name="crate_refresh_failed">Spotify ne répond pas. Vérifiez la connexion.</string>
+    <string name="crate_play_failed">Lecture impossible. Vérifiez que Spotify est ouvert et relié.</string>
+    <string name="crate_empty_liked">Aucun titre liké</string>
+    <string name="crate_empty_liked_hint">Likez un titre dans Spotify pour le trouver ici.</string>
+    <string name="crate_empty_playlists">Aucune playlist</string>
+    <string name="crate_empty_playlists_hint">Vos playlists Spotify apparaîtront ici.</string>
+    <string name="crate_empty_forgotten">Rien à retrouver</string>
+    <string name="crate_empty_forgotten_hint">Les disques apparaîtront après vos premières écoutes.</string>
+    <string name="crate_status_never">aucune écoute notée</string>
+    <string name="crate_status_today">écouté aujourd\'hui</string>
+    <plurals name="crate_status_days">
+        <item quantity="one">pas écouté depuis %d jour</item>
+        <item quantity="other">pas écouté depuis %d jours</item>
+    </plurals>
+    <string name="crate_status_since">pas écouté depuis %1$s</string>
+    <string name="crate_note_never">Aucune écoute notée</string>
+    <string name="crate_note_today">Aujourd\'hui</string>
+    <plurals name="crate_age_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="crate_age_weeks">
+        <item quantity="one">%d semaine</item>
+        <item quantity="other">%d semaines</item>
+    </plurals>
+    <plurals name="crate_age_months">
+        <item quantity="one">%d mois</item>
+        <item quantity="other">%d mois</item>
+    </plurals>
+    <plurals name="crate_age_years">
+        <item quantity="one">%d an</item>
+        <item quantity="other">%d ans</item>
+    </plurals>
+    <string name="content_desc_place_on_crate">Poser %1$s sur le bac, %2$s</string>
 </resources>

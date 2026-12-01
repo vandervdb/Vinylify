@@ -1,6 +1,7 @@
 package org.vander.android.vinylify.navigation
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -46,7 +47,38 @@ internal object NavIcons {
             close()
             circle(12f, 16f, 3.2f)
         }
+
+    /**
+     * Trois disques décalés : deux arcs de plus en plus nets, puis le disque de devant, son
+     * étiquette et son axe. L'arrière est estompé par l'opacité, que la teinte de `Icon` conserve.
+     */
+    val RecordCrate: ImageVector =
+        ImageVector
+            .Builder(name = "RecordCrate", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .arc(0.45f) {
+                moveTo(8.91f, 4.91f)
+                arcTo(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 19.09f, y1 = 15.09f)
+            }.arc(0.7f) {
+                moveTo(5.91f, 7.91f)
+                arcTo(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 16.09f, y1 = 18.09f)
+            }.arc(1f) { circle(9.5f, 14.5f, 7.5f) }
+            // Étiquette pleine, percée de l'axe.
+            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                circle(9.5f, 14.5f, 2.6f)
+                circle(9.5f, 14.5f, 0.8f)
+            }.build()
 }
+
+private fun ImageVector.Builder.arc(
+    alpha: Float,
+    block: PathBuilder.() -> Unit,
+) = path(
+    stroke = SolidColor(Color.Black),
+    strokeAlpha = alpha,
+    strokeLineWidth = 1.6f,
+    strokeLineCap = StrokeCap.Round,
+    pathBuilder = block,
+)
 
 private fun strokeIcon(
     name: String,

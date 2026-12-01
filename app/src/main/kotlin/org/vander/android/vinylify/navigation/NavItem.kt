@@ -9,13 +9,14 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph
 import org.vander.android.vinylify.R
+import org.vander.android.vinylify.feature.crate.CrateRoute
 import org.vander.android.vinylify.feature.home.HomeRoute
 import org.vander.android.vinylify.feature.library.LibraryRoute
 
 /**
  * Un onglet de la dock.
  *
- * Accueil, Recherche, Bibliothèque. Le profil se trouve dans les Réglages.
+ * Accueil, Recherche, Bibliothèque, Bac. Le profil se trouve dans les Réglages.
  *
  * @property route l'`object` `@Serializable` lui-même : `navigate` prend l'instance, `hasRoute`
  *   compare sa classe.
@@ -30,7 +31,7 @@ sealed class NavItem(
         destination?.hierarchy?.any { it.hasRoute(route::class) } == true
 
     companion object {
-        val all: List<NavItem> = listOf(Home, Search, Library)
+        val all: List<NavItem> = listOf(Home, Search, Library, Crate)
     }
 
     object Home : NavItem(HomeRoute, R.string.nav_label_home, NavIcons.Turntable)
@@ -39,6 +40,8 @@ sealed class NavItem(
 
     object Library :
         NavItem(LibraryRoute, R.string.nav_label_library, NavIcons.RecordSleeves)
+
+    object Crate : NavItem(CrateRoute, R.string.nav_label_crate, NavIcons.RecordCrate)
 }
 
 /**
