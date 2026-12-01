@@ -453,8 +453,6 @@ private fun PlayerTurntable(
                     y = unit * (Deck.DISC_BOTTOM - Deck.PLATTER_RIM - Deck.VINYL),
                 ),
         )
-        // Au-dessus du vinyle, sous la pochette : c'est lui qui montre que le disque tourne.
-        PlatterSheen(motion, Modifier.matchParentSize())
         InnerSleeve(
             tracks = upcoming,
             progress = { sleeve.value },
