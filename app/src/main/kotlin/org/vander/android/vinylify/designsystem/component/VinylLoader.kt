@@ -30,7 +30,7 @@ import org.vander.android.vinylify.designsystem.VinylArmMetal
 import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VinylArmShadow
 import org.vander.android.vinylify.designsystem.VinylDiscRim
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 
 /**
  * Durée d'un cycle complet, en ms. Publique parce qu'un appelant qui veut garantir
@@ -131,7 +131,7 @@ fun VinylLoader(
                     topLeft = Offset.Zero,
                     size = Size(h * 2.1f, h),
                 )
-                drawRect(VinylPurple, topLeft = Offset(h * 0.35f, h), size = Size(h * 0.21f, h * 0.57f))
+                drawRect(VinylCopper, topLeft = Offset(h * 0.35f, h), size = Size(h * 0.21f, h * 0.57f))
                 // contrepoids
                 drawRect(
                     Brush.linearGradient(listOf(VinylArmMetalDim, VinylArmShadow)),

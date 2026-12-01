@@ -20,7 +20,7 @@ val SpotifyGreen = Color(0xFF1ED760)
 // Compose palette and the XML theme cannot drift apart unnoticed
 // (`./gradlew checkColorPalette`).
 val VinylInk = Color(0xFF0B0D12) // vot_bg
-val VinylPurple = Color(0xFFD9783F) // vot_accent
+val VinylCopper = Color(0xFFD9783F) // vot_accent
 val VinylTextPrimary = Color(0xFFEEF1F6) // vot_text_primary
 val VinylTextSecondary = Color(0xFF92A0B2) // vot_text_secondary
 val VinylTextMuted = Color(0xFF9BA8BA) // vot_text_muted
@@ -29,9 +29,9 @@ val VinylTextTertiary = Color(0xFF637083) // vot_text_tertiary
 // Complément du kit d'implémentation (android-assets/compose/Color.kt). Les tokens
 // des sillons du disque (VinylDisc*) et du bras de platine (VinylArm*) ne sont pas
 // repris : leurs seuls consommateurs, VinylDisc/VinylLoader, arriveront avec l'écran 02.
-val VinylPurpleDim = Color(0xFF8C4F2E) // vot_accent_dim
-val VinylPurpleSoft = Color(0xFFF4BE95) // vot_accent_soft
-val VinylOnPurple = Color(0xFF0B0D12) // vot_on_accent
+val VinylCopperDim = Color(0xFF8C4F2E) // vot_accent_dim
+val VinylCopperSoft = Color(0xFFF4BE95) // vot_accent_soft
+val VinylOnCopper = Color(0xFF0B0D12) // vot_on_accent
 val VinylSurface = Color(0xFF0F131B) // vot_surface
 val VinylSurfaceHigh = Color(0xFF151B25) // vot_surface_high
 val VinylSurfaceCard = Color(0xFF1F2836) // vot_surface_card — carte du MiniPlayer
@@ -41,7 +41,7 @@ val VinylOutlineStrong = Color(0x29FFFFFF) // vot_outline_strong
 // Dock flottant (écrans 02 · 03 · 04 · 10). Relevés dans la maquette, où ils sont
 // systématiques : #6F7C90 apparaît 13 fois, #E89A66 10 fois. Ni l'un ni l'autre ne
 // se déduit de la palette existante — VinylTextTertiary (#637083) est trop sombre
-// pour une icône, VinylPurpleSoft (#F4BE95) trop clair.
+// pour une icône, VinylCopperSoft (#F4BE95) trop clair.
 val VinylNavIconInactive = Color(0xFF6F7C90)
 
 // Libellé des vignettes de collection (écran 02). Ni VinylTextPrimary (#EEF1F6, réservé

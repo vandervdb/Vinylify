@@ -17,7 +17,7 @@ import org.vander.android.vinylify.designsystem.VotDimens
 import org.vander.android.vinylify.designsystem.heroGradient
 
 /**
- * Le fond violet du haut de l'écran 02 : dégradé à 155° puis voile qui le fond vers le noir.
+ * Le fond cuivre du haut de l'écran 02 : dégradé à 155° puis voile qui le fond vers le noir.
  *
  * Il passe sous la barre d'état — l'app est en edge-to-edge — et c'est le contenu qu'il porte
  * qui s'en écarte : le fond mesure [height] plus la hauteur de la barre d'état, [content] garde

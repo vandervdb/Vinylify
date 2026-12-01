@@ -102,7 +102,7 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.util.largeCoverRequest
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -299,7 +299,7 @@ fun PlayerScreen(
                     if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription =
                         stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-                    tint = if (saved) VinylPurple else VinylTextSecondary,
+                    tint = if (saved) VinylCopper else VinylTextSecondary,
                 )
             }
         }

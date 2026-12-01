@@ -35,8 +35,8 @@ import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
 import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import org.vander.android.vinylify.designsystem.VinylOutlineStrong
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylSurfaceHigh
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VotDimens
@@ -119,8 +119,8 @@ private fun Lamp(lit: Boolean) {
     Box(
         Modifier
             .size(LAMP_SIZE)
-            .drawBehind { if (lit) drawCircle(VinylPurple.copy(alpha = 0.45f), radius = size.width) }
-            .background(if (lit) VinylPurpleSoft else LampOff, CircleShape),
+            .drawBehind { if (lit) drawCircle(VinylCopper.copy(alpha = 0.45f), radius = size.width) }
+            .background(if (lit) VinylCopperSoft else LampOff, CircleShape),
     )
 }
 

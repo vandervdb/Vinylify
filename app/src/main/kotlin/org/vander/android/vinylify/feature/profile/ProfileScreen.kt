@@ -34,8 +34,8 @@ import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylOutline
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleDim
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperDim
 import org.vander.android.vinylify.designsystem.VinylSurfaceCard
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
@@ -121,11 +121,11 @@ private fun Avatar(state: ProfileUiState) {
         return
     }
     // Sans photo : l'initiale, comme Spotify le fait.
-    Box(Modifier.size(size).background(VinylPurpleDim, CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).background(VinylCopperDim, CircleShape), contentAlignment = Alignment.Center) {
         Text(
             state.name?.firstOrNull()?.uppercase().orEmpty(),
             style = MaterialTheme.typography.headlineLarge,
-            color = VinylPurple,
+            color = VinylCopper,
             textAlign = TextAlign.Center,
         )
     }

@@ -21,7 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.spotify.android.NowPlaying
 
@@ -95,6 +95,6 @@ fun SeekBar(
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.fillMaxWidth().height(3.dp).background(VinylTextMuted.copy(alpha = 0.3f)))
-        Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(VinylPurple))
+        Box(Modifier.fillMaxWidth(fraction).height(3.dp).background(VinylCopper))
     }
 }

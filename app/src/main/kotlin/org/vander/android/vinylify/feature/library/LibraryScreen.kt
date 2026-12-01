@@ -46,8 +46,8 @@ import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleDim
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperDim
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VinylTextSecondary
@@ -156,10 +156,10 @@ private fun LikedRow(count: Int) {
         Box(
             Modifier
                 .size(COVER_SIZE)
-                .background(VinylPurpleDim, RoundedCornerShape(VotDimens.radiusSleeve)),
+                .background(VinylCopperDim, RoundedCornerShape(VotDimens.radiusSleeve)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Favorite, contentDescription = null, tint = VinylPurple)
+            Icon(Icons.Filled.Favorite, contentDescription = null, tint = VinylCopper)
         }
         RowTexts(
             stringResource(R.string.library_liked_title),

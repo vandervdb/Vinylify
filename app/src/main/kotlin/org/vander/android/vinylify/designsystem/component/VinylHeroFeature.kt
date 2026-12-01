@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.designsystem.withNumerals
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
-import org.vander.android.vinylify.designsystem.VinylOnPurple
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylOnCopper
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextOnGradient
 import org.vander.android.vinylify.designsystem.VinylTextPrimary
@@ -96,7 +96,7 @@ fun VinylHeroFeature(
         Text(
             text = kicker.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = VinylPurpleSoft,
+            color = VinylCopperSoft,
         )
         Text(
             text = title,
@@ -123,11 +123,11 @@ fun VinylHeroFeature(
                     Modifier.shadow(
                         elevation = LISTEN_ELEVATION,
                         shape = CircleShape,
-                        spotColor = VinylPurple.copy(alpha = LISTEN_SHADOW_ALPHA),
-                        ambientColor = VinylPurple.copy(alpha = LISTEN_SHADOW_ALPHA),
+                        spotColor = VinylCopper.copy(alpha = LISTEN_SHADOW_ALPHA),
+                        ambientColor = VinylCopper.copy(alpha = LISTEN_SHADOW_ALPHA),
                     ),
                 shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = VinylPurple, contentColor = VinylOnPurple),
+                colors = ButtonDefaults.buttonColors(containerColor = VinylCopper, contentColor = VinylOnCopper),
                 contentPadding = PaddingValues(horizontal = LISTEN_PADDING_H, vertical = LISTEN_PADDING_V),
             ) {
                 Icon(
@@ -158,7 +158,7 @@ fun VinylHeroFeature(
                                     R.string.content_desc_save_to_library
                                 },
                             ),
-                        tint = if (isSaved) VinylPurpleSoft else VinylTextPrimary,
+                        tint = if (isSaved) VinylCopperSoft else VinylTextPrimary,
                         modifier = Modifier.size(HEART_ICON),
                     )
                 }

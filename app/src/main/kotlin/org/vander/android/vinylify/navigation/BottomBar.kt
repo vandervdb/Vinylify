@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylNavIconInactive
 import org.vander.android.vinylify.designsystem.VinylOutline
-import org.vander.android.vinylify.designsystem.VinylPurple
-import org.vander.android.vinylify.designsystem.VinylPurpleSoft
+import org.vander.android.vinylify.designsystem.VinylCopper
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylSurfaceHigh
 import org.vander.android.vinylify.designsystem.VotDimens
 
@@ -94,7 +94,7 @@ private fun DockItem(
         modifier =
             Modifier
                 .clip(DockShape)
-                .background(if (selected) VinylPurple.copy(alpha = 0.18f) else Color.Transparent)
+                .background(if (selected) VinylCopper.copy(alpha = 0.18f) else Color.Transparent)
                 .clickable(onClick = onClick)
                 .padding(
                     horizontal = if (selected) VotDimens.space14 else VotDimens.space12,
@@ -111,7 +111,7 @@ private fun DockItem(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Normal,
                     ),
-                color = VinylPurpleSoft,
+                color = VinylCopperSoft,
             )
         } else {
             Icon(

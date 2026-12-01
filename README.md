@@ -25,7 +25,7 @@ La lecture passe par Spotify App Remote : l'application Spotify doit être insta
 
 ## Direction artistique
 
-Une ambiance de chaîne hi-fi des années 70-80, sombre, avec un accent violet et un grain discret.
+Une ambiance de chaîne hi-fi des années 70-80, sombre, avec un accent cuivre et un grain discret.
 
 | Rôle | Police |
 |---|---|

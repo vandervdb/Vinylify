@@ -14,7 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylInk
-import org.vander.android.vinylify.designsystem.VinylPurple
+import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VotDimens
 
 /**
@@ -23,7 +23,7 @@ import org.vander.android.vinylify.designsystem.VotDimens
  *
  * À préférer au vector ic_logo_mark.xml dans un arbre Compose — le paramètre est le
  * diamètre (pas de facteur magique) et le disque est rempli, ce dont l'écran 02 a
- * besoin quand la marque se pose sur le dégradé violet.
+ * besoin quand la marque se pose sur le dégradé cuivre.
  *
  * @param fill remplissage du disque ; Color.Transparent pour une marque évidée.
  */
@@ -31,7 +31,7 @@ import org.vander.android.vinylify.designsystem.VotDimens
 fun VinylLogoMark(
     modifier: Modifier = Modifier,
     size: Dp = VotDimens.markSize,
-    tint: Color = VinylPurple,
+    tint: Color = VinylCopper,
     fill: Color = VinylInk.copy(alpha = 0.55f),
 ) {
     Canvas(modifier.size(size * 1.18f)) {
