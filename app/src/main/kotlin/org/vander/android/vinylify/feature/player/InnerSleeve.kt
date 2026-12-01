@@ -13,14 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,15 +42,21 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
+import org.vander.android.vinylify.designsystem.VinylCopperDim
 import org.vander.android.vinylify.designsystem.VotDimens
 import org.vander.spotify.model.Track
+import org.vander.spotify.model.TrackId
 
 private val Paper = Color(0xFFEFE6D2)
 private val PaperInk = Color(0xFF2A2118)
@@ -53,6 +64,7 @@ private val PaperInkSoft = Color(0xFF6D5F4A)
 private val PaperRule = Color(0xFFA8987C)
 private val PaperShape = RoundedCornerShape(3.dp)
 private val THUMB_SIZE = 36.dp
+private val HEART_SIZE = 14.dp
 
 /**
  * La sous-pochette imprimée : la feuille de papier glissée derrière la pochette, qui porte les
@@ -63,6 +75,7 @@ private val THUMB_SIZE = 36.dp
 @Composable
 fun InnerSleeve(
     tracks: List<Track>,
+    savedById: Map<TrackId, Boolean>,
     progress: () -> Float,
     open: Boolean,
     onClose: () -> Unit,
@@ -121,12 +134,22 @@ fun InnerSleeve(
                         modifier = Modifier.padding(top = VotDimens.space12),
                     )
                 } else {
+                    val measurer = rememberTextMeasurer()
+                    val style = durationStyle()
+                    val density = LocalDensity.current
+                    // La colonne des durées épouse la plus longue de la file : les cœurs la serrent de près.
+                    val durationWidth =
+                        remember(tracks, style, density) {
+                            with(density) { tracks.maxOf { measurer.measure(formatTime(it.durationMs), style).size.width }.toDp() }
+                        }
                     LazyColumn(
                         Modifier.fillMaxSize().padding(top = VotDimens.space4),
                         verticalArrangement = Arrangement.spacedBy(VotDimens.space2),
                     ) {
                         // Un même titre peut revenir plusieurs fois dans la file : la place fait l'identité.
-                        itemsIndexed(tracks) { index, track -> SleeveRow(track, onClick = { onPlay(index) }) }
+                        itemsIndexed(tracks) { index, track ->
+                            SleeveRow(track, liked = savedById[track.id] == true, durationWidth, onClick = { onPlay(index) })
+                        }
                     }
                 }
             }
@@ -137,6 +160,8 @@ fun InnerSleeve(
 @Composable
 private fun SleeveRow(
     track: Track,
+    liked: Boolean,
+    durationWidth: Dp,
     onClick: () -> Unit,
 ) {
     Row(
@@ -159,21 +184,46 @@ private fun SleeveRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val detail = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp)
+            Row {
+                Text(
+                    track.artistNames,
+                    style = detail,
+                    color = PaperInkSoft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // À part : des artistes nombreux sont tronqués, pas l'année.
+                track.album?.releaseYear?.let { Text(" · $it", style = detail, color = PaperInkSoft, maxLines = 1) }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(VotDimens.space4)) {
+            // Place gardée même sans cœur, et durées de même largeur : les cœurs s'alignent en colonne.
+            Box(Modifier.size(HEART_SIZE)) {
+                if (liked) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = stringResource(R.string.content_desc_liked),
+                        tint = VinylCopperDim,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
             Text(
-                track.artistNames,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp),
+                formatTime(track.durationMs),
+                style = durationStyle(),
                 color = PaperInkSoft,
+                textAlign = TextAlign.End,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(durationWidth),
             )
         }
-        Text(
-            formatTime(track.durationMs),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp),
-            color = PaperInkSoft,
-        )
     }
 }
+
+@Composable
+private fun durationStyle() = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)
 
 /**
  * Toucher [region] (repère du nœud, en pixels) appelle [onTap]. Seul un appui sans déplacement
