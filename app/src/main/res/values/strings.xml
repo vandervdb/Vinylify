@@ -221,4 +221,6 @@
     <string name="widget_large_label">Grande platine Vinylify</string>
     <string name="widget_large_description">La platine, son bras, les touches et le cœur</string>
     <string name="widget_play_pause">Lecture ou pause</string>
+    <string name="widget_small_label">Petite platine Vinylify</string>
+    <string name="widget_small_description">Le disque et la touche de lecture</string>
 </resources>
