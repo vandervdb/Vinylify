@@ -2,11 +2,13 @@ package org.vander.android.vinylify.feature.connection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.vander.android.vinylify.util.logFailure
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.auth.SessionState
 import javax.inject.Inject
@@ -26,7 +28,10 @@ class SessionViewModel
     @Inject
     constructor(
         private val spotify: SpotifyClient,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("SessionViewModel")
+
         val session: StateFlow<SessionState> = spotify.session
 
         private val _restoring = MutableStateFlow(true)
@@ -36,12 +41,18 @@ class SessionViewModel
             viewModelScope.launch {
                 // L'échec (pas de jeton, refresh refusé) n'est pas une erreur à afficher : on
                 // retombe simplement sur l'écran de connexion.
-                spotify.restoreSession()
+                spotify
+                    .restoreSession()
+                    .onSuccess { log.i { "Session restored" } }
+                    .onFailure { log.i { "No session restored (${it::class.simpleName})" } }
                 _restoring.value = false
+            }
+            viewModelScope.launch {
+                spotify.session.collect { log.i { "Session: ${it::class.simpleName}" } }
             }
         }
 
         fun signIn() {
-            viewModelScope.launch { spotify.signIn() }
+            viewModelScope.launch { spotify.signIn().logFailure(log) { "Sign-in failed" } }
         }
     }

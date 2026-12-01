@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.library
 
+import co.touchlab.kermit.Logger
 import org.vander.android.vinylify.feature.ContentKind
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.feature.home.HomeFilter
+import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
 import org.vander.spotify.auth.SessionState
@@ -52,7 +54,10 @@ class LibraryViewModel
     @Inject
     constructor(
         private val spotify: SpotifyClient,
+        logger: Logger,
     ) : ViewModel() {
+        private val log = logger.withTag("LibraryViewModel")
+
         private val filter = MutableStateFlow(HomeFilter.All)
         private val likedCount = MutableStateFlow<Int?>(null)
 
@@ -93,7 +98,7 @@ class LibraryViewModel
                 launch { spotify.refreshSavedAlbums() }
                 launch { spotify.refreshPlaylists() }
                 launch { spotify.refreshFollowedArtists() }
-                likedCount.value = spotify.savedTracksTotal().getOrNull()
+                likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
             }
         }
 

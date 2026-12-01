@@ -21,6 +21,7 @@ serialization = "1.6.3"
 tink = "1.20.0"
 datastore = "1.1.1"
 room = "2.8.4"
+kermit = "2.2.0"
 
 # Même pin que vinyl-otech : Hilt 2.60+ exige AGP 9, et kapt n'existe plus avec le Kotlin intégré d'AGP 9.
 hilt = "2.58"
@@ -68,6 +69,9 @@ hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", ve
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+kermit-test = { module = "co.touchlab:kermit-test", version.ref = "kermit" }
+
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 
 junit4 = { module = "junit:junit", version.ref = "junit4" }
