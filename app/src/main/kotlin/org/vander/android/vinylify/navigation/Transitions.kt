@@ -24,6 +24,9 @@ internal const val ALBUM_COVER_MS = 380
 /** Ouvrir le Lecteur : la pochette du MiniPlayer grandit jusqu'à la platine. */
 internal const val PLAYER_COVER_MS = 450
 
+/** Écouter depuis le Bac : le disque rejoint la platine, le Bac descend et le Lecteur monte. */
+internal const val CRATE_TO_PLAYER_MS = 800
+
 /** Fermer le Lecteur : la page redescend vers le MiniPlayer, plus lentement que l'ouverture. */
 internal const val PLAYER_CLOSE_MS = 800
 

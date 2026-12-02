@@ -1,5 +1,15 @@
 package org.vander.android.vinylify.feature.player
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.animation.EnterExitState
+import org.vander.android.vinylify.navigation.PLAYER_DISC_KEY
+import org.vander.android.vinylify.navigation.LocalPlayerCoverKey
+import org.vander.android.vinylify.navigation.CRATE_TO_PLAYER_MS
+import org.vander.android.vinylify.navigation.CRATE_COVER_KEY
+import org.vander.android.vinylify.navigation.crateToPlayerEnter
+import org.vander.android.vinylify.feature.crate.CrateRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.compose.foundation.background
 import org.vander.spotify.model.Track
 import org.vander.spotify.model.TrackId
@@ -142,9 +152,10 @@ fun NavGraphBuilder.playerNavGraph(
     onOpenLyrics: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
+    openedFromCrate: @Composable (NavBackStackEntry) -> Boolean,
 ) {
     composable<PlayerRoute>(
-        enterTransition = { playerEnter() },
+        enterTransition = { if (initialState.destination.hasRoute(CrateRoute::class)) crateToPlayerEnter() else playerEnter() },
         popExitTransition = { playerExit() },
         // La page suivante se superpose au Lecteur : il reste en place dessous, sans fondu.
         exitTransition = { ExitTransition.None },
@@ -158,7 +169,17 @@ fun NavGraphBuilder.playerNavGraph(
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
         val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
-        CompositionLocalProvider(LocalDestinationScope provides this) {
+        val fromCrate = openedFromCrate(entry)
+        val coverKey = if (fromCrate) CRATE_COVER_KEY else PLAYER_COVER_KEY
+        // Venu du Bac par « Écouter » : le Lecteur se referme de lui-même, un instant après l'arrivée du disque.
+        val currentClose by rememberUpdatedState(onClose)
+        LaunchedEffect(entry) {
+            if (!fromCrate) return@LaunchedEffect
+            snapshotFlow { transition.currentState == EnterExitState.Visible }.first { it }
+            delay(CRATE_RETURN_DELAY_MS)
+            currentClose()
+        }
+        CompositionLocalProvider(LocalDestinationScope provides this, LocalPlayerCoverKey provides coverKey) {
         PlayerScreen(
             // Pendant un saut dans la file, l'écran reste sur le titre de départ.
             nowPlaying = queueJump?.from ?: nowPlaying,
@@ -348,6 +369,9 @@ fun PlayerScreen(
 /** Attente maximale du nouvel état après un `seekTo` parti du bras. */
 private const val SCRUB_HOLD_MS = 1_500L
 
+/** Attente, une fois le Lecteur arrivé depuis le Bac, avant qu'il ne redescende. */
+private const val CRATE_RETURN_DELAY_MS = 1_000L
+
 /** Déplacement du bras en cours, ou tout juste terminé. */
 @Stable
 private class ScrubState {
@@ -517,7 +541,7 @@ private fun PlayerTurntable(
                             (-Deck.COVER_ASIDE * sleeve.value * unitPx).roundToInt(),
                             ((Deck.COVER_BOTTOM - Deck.COVER) * unitPx).roundToInt(),
                         )
-                    }.sharedCover(PLAYER_COVER_KEY, PLAYER_COVER_MS, flyOnLeave = false)
+                    }.sharedCover(LocalPlayerCoverKey.current, playerFlightMs(), flyOnLeave = false)
                     .size(cover),
         ) { shown ->
             TurntableCover(cover = cover, coverUrl = shown.coverUrl)
@@ -655,7 +679,7 @@ private fun TurntableDisc(
         swappedGrooveText = currentLyric,
         // Nouveau titre : le nom de l'album revient tout de suite, tant que les paroles n'ont pas commencé.
         resetKey = track,
-        modifier = modifier.size(disc),
+        modifier = modifier.sharedCover(PLAYER_DISC_KEY, playerFlightMs(), flyOnLeave = false).size(disc),
     )
     // Ombre de la pochette sur le disque. À part, donc fixe : le disque tourne, pas l'ombre. Limitée
     // au disque, car au-delà de la pochette il n'y a rien sur quoi la porter. Lumière en haut à gauche.
@@ -675,6 +699,10 @@ private fun TurntableDisc(
 }
 
 /** La pochette, posée au-dessus du disque : ombre portée, puis arête éclairée par le haut à gauche. */
+/** Durée du vol de la pochette et du disque : celle du Bac quand on en vient, celle du MiniPlayer sinon. */
+@Composable
+private fun playerFlightMs(): Int = if (LocalPlayerCoverKey.current == CRATE_COVER_KEY) CRATE_TO_PLAYER_MS else PLAYER_COVER_MS
+
 @Composable
 private fun TurntableCover(
     cover: Dp,

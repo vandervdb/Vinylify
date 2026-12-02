@@ -28,6 +28,15 @@ val LocalDestinationScope = compositionLocalOf<AnimatedVisibilityScope?> { null 
 /** Clé de la pochette que partagent le MiniPlayer et le Lecteur. */
 const val PLAYER_COVER_KEY = "cover:player"
 
+/** Pochette de la première pochette du Bac : le Lecteur la prend pour clé quand on y arrive depuis le Bac. */
+const val CRATE_COVER_KEY = "cover:crate"
+
+/** Le disque que partagent le Bac et la platine du Lecteur. */
+const val PLAYER_DISC_KEY = "disc:player"
+
+/** Clé de la pochette du Lecteur : [PLAYER_COVER_KEY] depuis le MiniPlayer, [CRATE_COVER_KEY] depuis le Bac. */
+val LocalPlayerCoverKey = compositionLocalOf { PLAYER_COVER_KEY }
+
 /** Clé de la pochette que partagent une liste et la page de [kind] ([id]) : `cover:album:4aawyAB9vmqN3uQ7FjRGTy`. */
 fun sharedCoverKey(
     kind: String,

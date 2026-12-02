@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.crate
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -197,14 +200,32 @@ class CrateViewModel(
         refresh(choice.value.source, force = true)
     }
 
+    /** Le titre est lancé : le Lecteur peut s'ouvrir. */
+    private val openPlayerEvents = Channel<Unit>(Channel.CONFLATED)
+    val openPlayer: Flow<Unit> = openPlayerEvents.receiveAsFlow()
+
+    private var listening = false
+
     fun listen() {
-        if (busy) return
+        if (busy || listening) return
         val record = state.value.current ?: return
         clearPlaybackProblem()
+        listening = true
         viewModelScope.launch {
-            play(record)
-                .logFailure(log) { "Playback of ${record.key} failed" }
-                .onFailure { trouble.update { it.copy(playback = true) } }
+            try {
+                val before = player.nowPlaying.value?.track
+                play(record)
+                    .logFailure(log) { "Playback of ${record.key} failed" }
+                    .onFailure { trouble.update { it.copy(playback = true) } }
+                    .onSuccess {
+                        // Le Lecteur s'ouvre sur le nouveau titre : sans cette attente, la pochette qui vole vers la
+                        // platine serait celle du titre précédent, remplacée en route. Court délai si Spotify tarde.
+                        withTimeoutOrNull(OPEN_WAIT_MS) { player.nowPlaying.first { it?.track != before } }
+                        openPlayerEvents.send(Unit)
+                    }
+            } finally {
+                listening = false
+            }
         }
     }
 
@@ -260,5 +281,6 @@ class CrateViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val OPEN_WAIT_MS = 700L
     }
 }

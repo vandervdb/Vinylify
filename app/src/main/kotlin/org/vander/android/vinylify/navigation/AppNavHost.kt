@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.navigation
 
+import org.vander.android.vinylify.feature.crate.CrateRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
 import org.vander.android.vinylify.feature.crate.crateNavGraph
 import org.vander.android.vinylify.feature.settings.settingsNavGraph
 import org.vander.android.vinylify.feature.settings.SettingsRoute
@@ -95,7 +97,7 @@ fun AppNavHost(
                 onOpen = open,
             )
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
-            crateNavGraph()
+            crateNavGraph(onOpenPlayer = { navController.navigate(PlayerRoute) })
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
@@ -117,6 +119,10 @@ fun AppNavHost(
                 hiltViewModel(parent)
             },
             lyricsOwner = lyricsOwner,
+            // Fixé à l'ouverture : la page qui se referme garde la clé qu'elle avait.
+            openedFromCrate = { entry ->
+                remember(entry) { navController.previousBackStackEntry?.destination?.hasRoute(CrateRoute::class) == true }
+            },
             onClose = { navController.popBackStack() },
             onOpenLyrics = { navController.navigate(LyricsRoute) },
             // La modale se referme : la page s'empile sur l'onglet courant, avec dock et MiniPlayer,

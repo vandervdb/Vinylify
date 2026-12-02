@@ -1,5 +1,11 @@
 package org.vander.android.vinylify.feature.crate
 
+import org.vander.android.vinylify.navigation.crateToPlayerExit
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.feature.player.PlayerRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.EnterTransition
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,19 +16,27 @@ import kotlinx.serialization.Serializable
 @Serializable
 object CrateRoute
 
-fun NavGraphBuilder.crateNavGraph() {
-    composable<CrateRoute> {
+fun NavGraphBuilder.crateNavGraph(onOpenPlayer: () -> Unit) {
+    composable<CrateRoute>(
+        exitTransition = { if (targetState.destination.hasRoute(PlayerRoute::class)) crateToPlayerExit() else null },
+        // Le Lecteur redescend par-dessus : le Bac est déjà en place dessous.
+        popEnterTransition = { if (initialState.destination.hasRoute(PlayerRoute::class)) EnterTransition.None else null },
+    ) {
         val viewModel = hiltViewModel<CrateViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CrateScreen(
-            state = state,
-            onSelect = viewModel::select,
-            onPlace = viewModel::place,
-            onStep = viewModel::step,
-            onDraw = viewModel::draw,
-            onDrawn = viewModel::finishDraw,
-            onListen = viewModel::listen,
-            onRetry = viewModel::retry,
-        )
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            CrateScreen(
+                state = state,
+                onSelect = viewModel::select,
+                onPlace = viewModel::place,
+                onStep = viewModel::step,
+                onDraw = viewModel::draw,
+                onDrawn = viewModel::finishDraw,
+                onListen = viewModel::listen,
+                onRetry = viewModel::retry,
+                openPlayer = viewModel.openPlayer,
+                onOpenPlayer = onOpenPlayer,
+            )
+        }
     }
 }
