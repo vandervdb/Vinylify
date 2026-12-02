@@ -1,5 +1,11 @@
 package org.vander.android.vinylify
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,8 +52,12 @@ import org.vander.android.vinylify.feature.player.PlayerRoute
 import org.vander.android.vinylify.feature.player.PlayerViewModel
 import org.vander.android.vinylify.navigation.AppNavHost
 import org.vander.android.vinylify.navigation.BottomBar
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.navigation.LocalSharedTransitionScope
 import org.vander.android.vinylify.navigation.MainGraph
 import org.vander.android.vinylify.navigation.NavItem
+import org.vander.android.vinylify.navigation.PLAYER_CLOSE_MS
+import org.vander.android.vinylify.navigation.PLAYER_COVER_MS
 import org.vander.android.vinylify.navigation.ScreenChrome
 import org.vander.android.vinylify.navigation.navigateToTab
 import org.vander.android.vinylify.navigation.screenChrome
@@ -59,6 +70,7 @@ import org.vander.spotify.auth.SessionState
  * Appelée une fois la session restaurée (le splash tient jusque-là, voir `MainActivity`) : la
  * destination de départ dépend de sa réponse et ne doit pas changer ensuite.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppRoot(session: SessionViewModel) {
     val navController = rememberNavController()
@@ -70,7 +82,9 @@ fun AppRoot(session: SessionViewModel) {
     // d'un coup. On le retient jusqu'à ce que cet écran ait quitté la composition ; l'Accueil, ancré
     // en haut, ne bouge pas quand son viewport rétrécit ensuite.
     val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
-    val connectionStillVisible = visibleEntries.any { it.destination.hasRoute(ConnectionRoute::class) }
+    // Le Lecteur de même : à sa fermeture il finit de s'effacer sous la bande, qui ne doit pas le pousser vers le haut.
+    val connectionStillVisible =
+        visibleEntries.any { it.destination.hasRoute(ConnectionRoute::class) || it.destination.hasRoute(PlayerRoute::class) }
 
     val sessionState by session.session.collectAsStateWithLifecycle()
     val startDestination =
@@ -97,42 +111,47 @@ fun AppRoot(session: SessionViewModel) {
         ReconnectPlayerEffect(hiltViewModel<PlayerViewModel>(parent))
     }
 
-    MainShell(
-        chrome = chrome,
-        holdBottomPadding = connectionStillVisible,
-        snack = snack,
-        selectedTab = NavItem.all.firstOrNull { it.isSelectedIn(backEntry?.destination) },
-        onTabSelected = navController::navigateToTab,
-        // Un slot et non un ViewModel en paramètre : le corps ne s'exécute que lorsque le shell
-        // dessine le MiniPlayer, donc dans `MainGraph`. `getBackStackEntry` lève hors du graphe.
-        miniPlayer = {
-            val parent = remember(backEntry) { navController.getBackStackEntry<MainGraph>() }
-            // Lié à l'entrée du graphe, pas à la destination : sinon un changement d'onglet
-            // le viderait et rouvrirait la liaison App Remote.
-            val player = hiltViewModel<PlayerViewModel>(parent)
-            val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
-            val connection by player.connection.collectAsStateWithLifecycle()
-            val isSaved by player.isSaved.collectAsStateWithLifecycle()
-            MiniPlayer(
-                nowPlaying = nowPlaying,
-                connection = connection,
-                isSaved = isSaved,
-                onOpen = { navController.navigate(PlayerRoute) },
-                onTogglePlayPause = player::togglePlayPause,
-                onToggleSave = player::toggleSave,
-                onSeek = player::seekTo,
-                onSkipNext = player::skipNext,
-                onPreviousTrack = player::previousTrack,
-                onRetryConnect = player::retryConnect,
-            )
-        },
-    ) { padding ->
-        AppNavHost(
-            navController = navController,
-            session = session,
-            contentPadding = padding,
-            startDestination = startDestination,
-        )
+    // Le MiniPlayer et le NavHost sont frères : la portée partagée les couvre tous deux.
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            MainShell(
+                chrome = chrome,
+                holdBottomPadding = connectionStillVisible,
+                snack = snack,
+                selectedTab = NavItem.all.firstOrNull { it.isSelectedIn(backEntry?.destination) },
+                onTabSelected = navController::navigateToTab,
+                // Un slot et non un ViewModel en paramètre : le corps ne s'exécute que lorsque le shell
+                // dessine le MiniPlayer, donc dans `MainGraph`. `getBackStackEntry` lève hors du graphe.
+                miniPlayer = {
+                    val parent = remember(backEntry) { navController.getBackStackEntry<MainGraph>() }
+                    // Lié à l'entrée du graphe, pas à la destination : sinon un changement d'onglet
+                    // le viderait et rouvrirait la liaison App Remote.
+                    val player = hiltViewModel<PlayerViewModel>(parent)
+                    val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
+                    val connection by player.connection.collectAsStateWithLifecycle()
+                    val isSaved by player.isSaved.collectAsStateWithLifecycle()
+                    MiniPlayer(
+                        nowPlaying = nowPlaying,
+                        connection = connection,
+                        isSaved = isSaved,
+                        onOpen = { navController.navigate(PlayerRoute) },
+                        onTogglePlayPause = player::togglePlayPause,
+                        onToggleSave = player::toggleSave,
+                        onSeek = player::seekTo,
+                        onSkipNext = player::skipNext,
+                        onPreviousTrack = player::previousTrack,
+                        onRetryConnect = player::retryConnect,
+                    )
+                },
+            ) { padding ->
+                AppNavHost(
+                    navController = navController,
+                    session = session,
+                    contentPadding = padding,
+                    startDestination = startDestination,
+                )
+            }
+        }
     }
 }
 
@@ -163,6 +182,11 @@ private fun MainShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var bandHeight by remember { mutableStateOf(0.dp) }
+    // `chrome` décrit déjà la destination d'arrivée : à l'ouverture du Lecteur il n'a plus de MiniPlayer, alors
+    // que la bande finit de s'effacer. On garde la dernière valeur vue avec la bande, pour que la pochette
+    // partagée ait son point de départ pendant le vol.
+    var miniPlayerShown by remember { mutableStateOf(chrome.miniPlayer) }
+    if (chrome.bottomBar) miniPlayerShown = chrome.miniPlayer
     val density = LocalDensity.current
 
     Box(
@@ -177,24 +201,31 @@ private fun MainShell(
         ) {
             content(PaddingValues(bottom = if (chrome.bottomBar && !holdBottomPadding) bandHeight else 0.dp))
 
-            if (chrome.bottomBar) {
-                Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { bandHeight = with(density) { it.height.toDp() } }
-                        // Fond AVANT les insets : il doit couvrir la zone de navigation système.
-                        .background(VinylInk)
-                        .navigationBarsPadding()
-                        .padding(
-                            start = VotDimens.dockMargin,
-                            end = VotDimens.dockMargin,
-                            top = VotDimens.space10,
-                            bottom = VotDimens.dockMargin,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(VotDimens.space10),
-                ) {
-                    if (chrome.miniPlayer) miniPlayer()
-                    BottomBar(selected = selectedTab, onSelect = onTabSelected)
+            // Le fondu garde le MiniPlayer composé pendant le vol : sans lui, la pochette partagée n'aurait plus de point de départ.
+            AnimatedVisibility(
+                visible = chrome.bottomBar,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(PLAYER_CLOSE_MS)),
+                exit = fadeOut(tween(PLAYER_COVER_MS)),
+            ) {
+                CompositionLocalProvider(LocalDestinationScope provides this) {
+                    Column(
+                        Modifier
+                            .onSizeChanged { bandHeight = with(density) { it.height.toDp() } }
+                            // Fond AVANT les insets : il doit couvrir la zone de navigation système.
+                            .background(VinylInk)
+                            .navigationBarsPadding()
+                            .padding(
+                                start = VotDimens.dockMargin,
+                                end = VotDimens.dockMargin,
+                                top = VotDimens.space10,
+                                bottom = VotDimens.dockMargin,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(VotDimens.space10),
+                    ) {
+                        if (miniPlayerShown) miniPlayer()
+                        BottomBar(selected = selectedTab, onSelect = onTabSelected)
+                    }
                 }
             }
         }

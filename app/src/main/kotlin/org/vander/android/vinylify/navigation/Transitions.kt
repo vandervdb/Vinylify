@@ -13,12 +13,19 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import org.vander.android.vinylify.feature.album.AlbumRoute
+import org.vander.android.vinylify.feature.player.PlayerRoute
 
 /** Changer d'onglet : fondu croisé court, sans glissement, les onglets étant au même niveau. */
 internal const val TAB_FADE_MS = 220
 
 /** Ouvrir un album : la pochette grandit sur place, pendant que le reste s'estompe. */
 internal const val ALBUM_COVER_MS = 380
+
+/** Ouvrir le Lecteur : la pochette du MiniPlayer grandit jusqu'à la platine. */
+internal const val PLAYER_COVER_MS = 450
+
+/** Fermer le Lecteur : la page redescend vers le MiniPlayer, plus lentement que l'ouverture. */
+internal const val PLAYER_CLOSE_MS = 800
 
 /** Fondu par défaut de navigation-compose, conservé pour tout ce qui n'est pas un changement d'onglet. */
 private const val DEFAULT_FADE_MS = 700
@@ -37,9 +44,11 @@ internal fun transitionMs(
     from: NavItem?,
     to: NavItem?,
     albumInvolved: Boolean,
+    playerInvolved: Boolean = false,
 ): Int =
     when {
         albumInvolved -> ALBUM_COVER_MS
+        playerInvolved -> PLAYER_COVER_MS
         isTabSwitch(from, to) -> TAB_FADE_MS
         else -> DEFAULT_FADE_MS
     }
@@ -48,15 +57,18 @@ private fun NavDestination.tab(): NavItem? = NavItem.all.firstOrNull { hasRoute(
 
 private fun NavDestination.isAlbum(): Boolean = hasRoute(AlbumRoute::class)
 
+private fun NavDestination.isPlayer(): Boolean = hasRoute(PlayerRoute::class)
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.ms(): Int =
-    transitionMs(
+    if (initialState.destination.isPlayer()) PLAYER_CLOSE_MS else transitionMs(
         from = initialState.destination.tab(),
         to = targetState.destination.tab(),
         albumInvolved = initialState.destination.isAlbum() || targetState.destination.isAlbum(),
+        playerInvolved = initialState.destination.isPlayer() || targetState.destination.isPlayer(),
     )
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.easing() =
-    if (initialState.destination.isAlbum() || targetState.destination.isAlbum()) EaseOut else FastOutSlowInEasing
+    if (initialState.destination.run { isAlbum() || isPlayer() } || targetState.destination.run { isAlbum() || isPlayer() }) EaseOut else FastOutSlowInEasing
 
 /** Entrée par défaut du `NavHost` ; le Lecteur et les Paroles ont la leur (`ModalTransitions`). */
 fun AnimatedContentTransitionScope<NavBackStackEntry>.appEnter(): EnterTransition = fadeIn(tween(ms(), easing = easing()))

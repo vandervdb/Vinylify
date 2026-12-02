@@ -80,6 +80,7 @@ import coil.compose.AsyncImage
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
@@ -118,8 +119,12 @@ import org.vander.android.vinylify.designsystem.component.tonearmDrag
 import org.vander.android.vinylify.designsystem.modifier.drawGrainOverlay
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import org.vander.android.vinylify.navigation.modalEnter
-import org.vander.android.vinylify.navigation.modalExit
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.navigation.PLAYER_COVER_KEY
+import org.vander.android.vinylify.navigation.PLAYER_COVER_MS
+import org.vander.android.vinylify.navigation.playerEnter
+import org.vander.android.vinylify.navigation.playerExit
+import org.vander.android.vinylify.navigation.sharedCover
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.android.NowPlaying
 
@@ -139,8 +144,8 @@ fun NavGraphBuilder.playerNavGraph(
     onOpenAlbum: (String) -> Unit,
 ) {
     composable<PlayerRoute>(
-        enterTransition = { modalEnter() },
-        popExitTransition = { modalExit() },
+        enterTransition = { playerEnter() },
+        popExitTransition = { playerExit() },
         // La page suivante se superpose au Lecteur : il reste en place dessous, sans fondu.
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
@@ -153,6 +158,7 @@ fun NavGraphBuilder.playerNavGraph(
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
         val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
+        CompositionLocalProvider(LocalDestinationScope provides this) {
         PlayerScreen(
             // Pendant un saut dans la file, l'écran reste sur le titre de départ.
             nowPlaying = queueJump?.from ?: nowPlaying,
@@ -178,6 +184,7 @@ fun NavGraphBuilder.playerNavGraph(
             onOpenArtist = onOpenArtist,
             onOpenAlbum = onOpenAlbum,
         )
+        }
     }
 }
 
@@ -510,7 +517,8 @@ private fun PlayerTurntable(
                             (-Deck.COVER_ASIDE * sleeve.value * unitPx).roundToInt(),
                             ((Deck.COVER_BOTTOM - Deck.COVER) * unitPx).roundToInt(),
                         )
-                    }.size(cover),
+                    }.sharedCover(PLAYER_COVER_KEY, PLAYER_COVER_MS, flyOnLeave = false)
+                    .size(cover),
         ) { shown ->
             TurntableCover(cover = cover, coverUrl = shown.coverUrl)
         }
