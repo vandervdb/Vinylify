@@ -61,7 +61,7 @@ class WidgetUpdates
             scope.launch {
                 widgetSnapshots(player).collectLatest {
                     val state = WidgetState.Playing(it.nowPlaying)
-                    if (!renderer.render(state, live = it.live)) jobs.complete(state)
+                    if (!renderer.renderSafely(state, live = it.live)) jobs.complete(state)
                 }
             }
         }

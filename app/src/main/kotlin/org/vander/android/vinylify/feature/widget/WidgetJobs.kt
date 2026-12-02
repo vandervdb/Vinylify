@@ -9,6 +9,7 @@ import android.content.Context
 import android.os.Build
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -85,11 +86,17 @@ class WidgetJobService : JobService() {
         val action = WidgetAction.entries.firstOrNull { it.name == params.extras.getString(ACTION_KEY) } ?: return false
         running =
             CoroutineScope(Dispatchers.Main).launch {
-                val state = controller.run(action)
-                // Le réseau accordé à la tâche arrive avec un léger retard, et un échec de résolution
-                // reste en mémoire environ deux secondes : on réessaie avant d'abandonner.
-                var attempts = 1
-                while (!renderer.render(state, live = controller.followed) && attempts++ < ATTEMPTS) delay(RETRY_MS)
+                try {
+                    val state = controller.run(action)
+                    // Le réseau accordé à la tâche arrive avec un léger retard, et un échec de résolution
+                    // reste en mémoire environ deux secondes : on réessaie avant d'abandonner.
+                    var attempts = 1
+                    while (!renderer.renderSafely(state, live = controller.followed) && attempts++ < ATTEMPTS) delay(RETRY_MS)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Abandon : la tâche doit se terminer, sinon elle reste comptée comme en cours.
+                }
                 jobFinished(params, false)
             }
         return true
