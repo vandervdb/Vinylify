@@ -19,6 +19,7 @@ import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.formatDuration
 import org.vander.android.vinylify.feature.player.interpolatePosition
 import org.vander.android.vinylify.util.spotifyImageUrl
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.spotify.SpotifyClient
 import javax.inject.Inject
@@ -27,6 +28,9 @@ import javax.inject.Inject
 private const val COVER_PX = 400
 
 private const val SAVED_TIMEOUT_MS = 1_500L
+
+/** Attente maximale de la pochette : un récepteur dispose d'une dizaine de secondes en tout. */
+private const val COVER_TIMEOUT_MS = 2_000L
 
 /** Corps des libellés en image, en dp. */
 private const val PANEL_TEXT = 7f
@@ -115,6 +119,24 @@ class WidgetRenderer
             }
             return complete
         }
+
+        /**
+         * Comme [render], mais une défaillance du rendu (lanceur disparu, mémoire des images
+         * insuffisante) compte pour une image incomplète au lieu de faire tomber l'application.
+         */
+        suspend fun renderSafely(
+            state: WidgetState,
+            live: Boolean,
+        ): Boolean =
+            try {
+                render(state, live)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            } catch (e: OutOfMemoryError) {
+                false
+            }
 
         /** Ce que les formats ont en commun : textes, compteur et touches. Un format sans l'une de ces vues l'ignore. */
         private fun views(
@@ -206,7 +228,7 @@ class WidgetRenderer
             if (url == null) return null
             // Dessinée sur un Canvas logiciel : une image matérielle ne pourrait pas l'être.
             val request = ImageRequest.Builder(context).data(url).size(COVER_PX).allowHardware(false).build()
-            val result = context.imageLoader.execute(request)
-            return (result.drawable as? BitmapDrawable)?.bitmap
+            val result = withTimeoutOrNull(COVER_TIMEOUT_MS) { context.imageLoader.execute(request) }
+            return (result?.drawable as? BitmapDrawable)?.bitmap
         }
     }

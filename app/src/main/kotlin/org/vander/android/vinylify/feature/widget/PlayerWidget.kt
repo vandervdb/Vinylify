@@ -55,7 +55,7 @@ abstract class PlayerWidgetReceiver : AppWidgetProvider() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 val state = controller.run(action)
-                if (!renderer.render(state, live = controller.followed)) jobs.complete(state)
+                if (!renderer.renderSafely(state, live = controller.followed)) jobs.complete(state)
             } finally {
                 pending.finish()
             }
