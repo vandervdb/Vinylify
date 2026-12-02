@@ -18,3 +18,9 @@ bundle exec fastlane android distribute              # APK debug
 bundle exec fastlane android distribute release:true # APK release (nécessite KEYSTORE_FILE)
 ```
 Pour un autre chemin de clé : `GOOGLE_APPLICATION_CREDENTIALS=/chemin/cle.json`.
+
+## Distribution automatique (CI)
+`.github/workflows/distribute.yml` distribue à chaque tag `v*` ou en lancement manuel.
+Secrets GitHub à créer : `GOOGLE_SERVICES_JSON_BASE64` (`base64 -i app/google-services.json | pbcopy` sur macOS),
+`FIREBASE_SERVICE_ACCOUNT_JSON` (contenu de la clé), `SPOTIFY_CLIENT_ID`,
+et optionnellement `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` pour une release signée.
