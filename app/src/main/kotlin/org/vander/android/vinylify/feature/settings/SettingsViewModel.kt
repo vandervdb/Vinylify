@@ -10,9 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.data.crate.CrateStore
+import org.vander.android.vinylify.data.history.PlayHistoryStore
 import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
@@ -46,6 +49,7 @@ class SettingsViewModel
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
         private val crate: CrateStore,
+        private val history: PlayHistoryStore,
         logger: Logger,
     ) : ViewModel() {
         private val log = logger.withTag("SettingsViewModel")
@@ -86,8 +90,13 @@ class SettingsViewModel
                 // échoue sans conséquence, et le délai évite qu'elle retarde la déconnexion.
                 withTimeoutOrNull(PAUSE_TIMEOUT_MS) { player.pause() }
                 spotify.signOut()
-                // Les collections gardées sont celles de ce compte : le suivant ne doit pas les voir.
-                crate.clear()
+                // Les collections et l'historique gardés sont ceux de ce compte : le suivant ne doit pas
+                // les voir. Hors d'annulation : la déconnexion ramène à l'écran de connexion, ce qui détruit
+                // ce ViewModel, et l'effacement ne doit pas s'arrêter à mi-chemin.
+                withContext(NonCancellable) {
+                    crate.clear()
+                    history.clear()
+                }
             }
         }
 

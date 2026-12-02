@@ -15,4 +15,11 @@ class InMemoryPlayHistoryStore : PlayHistoryStore {
         plays: List<PlayHistory>,
         keepAfterMs: Long,
     ) = Unit
+
+    var cleared = false
+        private set
+
+    override suspend fun clear() {
+        cleared = true
+    }
 }

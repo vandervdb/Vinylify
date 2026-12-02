@@ -112,6 +112,14 @@ class LastPlayTest {
             plays.value = plays.value.filter { it.playedAtMs >= beforeMs }
         }
 
+        override suspend fun deleteAllPlays() {
+            plays.value = emptyList()
+        }
+
+        override suspend fun deleteAllLastPlays() {
+            marks.value = emptyList()
+        }
+
         override fun observeLastPlays(): Flow<List<LastPlayEntity>> = marks
 
         override suspend fun insertLastPlays(marks: List<LastPlayEntity>) {

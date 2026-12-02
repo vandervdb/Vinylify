@@ -80,6 +80,10 @@ class HomeViewModelTest {
                     .filter { it.playedAtMs >= keepAfterMs }
                     .sortedByDescending { it.playedAtMs }
         }
+
+        override suspend fun clear() {
+            plays.value = emptyList()
+        }
     }
 
     @Test
