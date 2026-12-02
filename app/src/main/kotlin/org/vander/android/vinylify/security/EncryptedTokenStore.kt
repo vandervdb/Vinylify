@@ -2,9 +2,11 @@ package org.vander.android.vinylify.security
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.first
@@ -101,7 +103,12 @@ class EncryptedTokenStore(
             val dir = File(context.applicationContext.filesDir, "datastore")
             File(dir, LEGACY_FILE_NAME).delete()
             return EncryptedTokenStore(
-                dataStore = PreferenceDataStoreFactory.create { File(dir, FILE_NAME) },
+                // Un fichier abîmé repart vide : jeton absent, donc reconnexion, plutôt qu'une exception
+                // que ni `load` ni `clear` ne sauraient réparer.
+                dataStore =
+                    PreferenceDataStoreFactory.create(
+                        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                    ) { File(dir, FILE_NAME) },
                 cipher = TinkTokenCipher(context.applicationContext),
                 logger = logger,
             )
