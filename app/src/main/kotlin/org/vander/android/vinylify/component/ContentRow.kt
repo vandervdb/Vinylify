@@ -35,6 +35,7 @@ fun ContentRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier,
+    coverCacheKey: String? = null,
 ) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -44,6 +45,7 @@ fun ContentRow(
         SpotifyTrackCover(
             modifier = coverModifier.size(56.dp).clip(if (round) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
             model = coverUrl,
+            memoryCacheKey = coverCacheKey,
         )
         Column(Modifier.weight(1f)) {
             MarqueeTextInfinite(text = title, textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)

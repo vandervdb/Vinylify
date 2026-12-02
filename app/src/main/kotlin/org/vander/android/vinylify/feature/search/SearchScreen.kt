@@ -152,6 +152,8 @@ private fun Results(
                 round = false,
                 onClick = { onAlbumClick(album) },
                 coverModifier = Modifier.sharedCover(sharedCoverKey("album", album.id)),
+                // L'Album s'en sert de placeholder : sa pochette pleine taille n'est pas encore en cache.
+                coverCacheKey = sharedCoverKey("album", album.id),
             )
         }
         section(R.string.search_section_artists, show = showHeaders && results.artists.isNotEmpty())

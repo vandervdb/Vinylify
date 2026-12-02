@@ -26,6 +26,10 @@ fun SpotifyTrackCover(
     imageUri: String? = null,
     painter: Painter? = null,
     model: Any? = null,
+    /** Clé sous laquelle Coil garde cette image, quelle que soit sa taille : un autre écran peut s'en servir de placeholder. */
+    memoryCacheKey: String? = null,
+    /** Clé d'une image déjà en cache (voir [memoryCacheKey]), affichée en attendant la bonne taille. */
+    placeholderMemoryCacheKey: String? = null,
 ) {
     val shape =
         RoundedCornerShape(
@@ -49,6 +53,8 @@ fun SpotifyTrackCover(
         ImageRequest
             .Builder(LocalContext.current)
             .data(model ?: imageUri)
+            .memoryCacheKey(memoryCacheKey)
+            .placeholderMemoryCacheKey(placeholderMemoryCacheKey)
             .crossfade(true)
             .build()
 

@@ -107,7 +107,11 @@ fun AlbumScreen(
                     // Même place que la première ligne de l'album chargé : la pochette ne bouge pas à l'arrivée du contenu.
                     if (coverUrl != null) {
                         Box(Modifier.padding(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12)) {
-                            SpotifyTrackCover(cover.fillMaxWidth().aspectRatio(1f), model = coverUrl)
+                            SpotifyTrackCover(
+                                cover.fillMaxWidth().aspectRatio(1f),
+                                model = coverUrl,
+                                placeholderMemoryCacheKey = coverKey,
+                            )
                         }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -115,7 +119,7 @@ fun AlbumScreen(
                     }
                 }
             DetailState.Failed -> FailedMessage(onRetry)
-            is DetailState.Loaded -> Loaded(state.value, onPlayAlbum, onTrackClick, cover)
+            is DetailState.Loaded -> Loaded(state.value, onPlayAlbum, onTrackClick, cover, coverKey)
         }
     }
 }
@@ -126,13 +130,18 @@ private fun Loaded(
     onPlayAlbum: () -> Unit,
     onTrackClick: (org.vander.spotify.model.Track) -> Unit,
     coverModifier: Modifier,
+    coverKey: String?,
 ) {
     MarqueeLazyColumn(
         contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12),
         verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         item(key = "cover") {
-            SpotifyTrackCover(coverModifier.fillMaxWidth().aspectRatio(1f), model = spotifyImageUrl(detail.album.cover?.url))
+            SpotifyTrackCover(
+                coverModifier.fillMaxWidth().aspectRatio(1f),
+                model = spotifyImageUrl(detail.album.cover?.url),
+                placeholderMemoryCacheKey = coverKey,
+            )
         }
         item(key = "title") {
             Column {
