@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,9 @@ import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.ContentRow
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.navigation.sharedCover
+import org.vander.android.vinylify.navigation.sharedCoverKey
 import org.vander.android.vinylify.component.TrackLine
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
@@ -50,20 +54,26 @@ import org.vander.spotify.model.SearchResults
 @Serializable
 object SearchRoute
 
-fun NavGraphBuilder.searchNavGraph(onOpen: (ContentKind, String) -> Unit) {
+fun NavGraphBuilder.searchNavGraph(
+    onOpen: (ContentKind, String) -> Unit,
+    onOpenAlbum: (id: String, cover: String?) -> Unit,
+) {
     composable<SearchRoute> {
         val viewModel: SearchViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        SearchContent(
-            state = state,
-            onQueryChange = viewModel::onQueryChange,
-            onFilterSelect = viewModel::onFilterSelect,
-            onAlbumClick = { onOpen(ContentKind.Album, it.id) },
-            onArtistClick = { onOpen(ContentKind.Artist, it.id) },
-            onPlaylistClick = { onOpen(ContentKind.Playlist, it.id.value) },
-            onTrackClick = viewModel::onTrackClick,
-            modifier = Modifier.fillMaxSize(),
-        )
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            SearchContent(
+                state = state,
+                onQueryChange = viewModel::onQueryChange,
+                onFilterSelect = viewModel::onFilterSelect,
+                // La pochette part avec l'identifiant : l'Album l'affiche avant d'avoir chargé, pour que la même grandisse.
+                onAlbumClick = { onOpenAlbum(it.id, spotifyImageUrl(it.cover?.url)) },
+                onArtistClick = { onOpen(ContentKind.Artist, it.id) },
+                onPlaylistClick = { onOpen(ContentKind.Playlist, it.id.value) },
+                onTrackClick = viewModel::onTrackClick,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
@@ -141,6 +151,7 @@ private fun Results(
                 coverUrl = spotifyImageUrl(album.cover?.url),
                 round = false,
                 onClick = { onAlbumClick(album) },
+                coverModifier = Modifier.sharedCover(sharedCoverKey("album", album.id)),
             )
         }
         section(R.string.search_section_artists, show = showHeaders && results.artists.isNotEmpty())

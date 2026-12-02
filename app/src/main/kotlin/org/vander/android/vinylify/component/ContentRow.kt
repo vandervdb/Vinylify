@@ -34,6 +34,7 @@ fun ContentRow(
     round: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -41,7 +42,7 @@ fun ContentRow(
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
     ) {
         SpotifyTrackCover(
-            modifier = Modifier.size(56.dp).clip(if (round) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
+            modifier = coverModifier.size(56.dp).clip(if (round) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
             model = coverUrl,
         )
         Column(Modifier.weight(1f)) {

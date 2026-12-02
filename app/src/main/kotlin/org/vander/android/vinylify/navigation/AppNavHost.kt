@@ -109,7 +109,10 @@ private fun AppNavGraph(
                 // La loupe de l'Accueil mène à l'onglet Recherche, comme un tap sur la dock.
                 onOpenSearch = { navController.navigateToTab(NavItem.Search) },
             )
-            searchNavGraph(onOpen = open)
+            searchNavGraph(
+                onOpen = open,
+                onOpenAlbum = { id, cover -> navController.navigate(AlbumRoute(id, cover)) },
+            )
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
             crateNavGraph()
             settingsNavGraph(onBack = { navController.popBackStack() })

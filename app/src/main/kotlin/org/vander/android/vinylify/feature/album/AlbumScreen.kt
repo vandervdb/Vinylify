@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,9 +35,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.navigation.sharedCover
+import org.vander.android.vinylify.navigation.sharedCoverKey
 import org.vander.android.vinylify.component.TrackLine
 import org.vander.android.vinylify.feature.DetailState
 import org.vander.android.vinylify.designsystem.VinylTextEmphasis
@@ -50,6 +55,8 @@ import org.vander.spotify.model.AlbumDetail
 @Serializable
 data class AlbumRoute(
     val id: String,
+    /** Pochette déjà affichée par l'écran d'où l'on vient : elle reste visible pendant le chargement. */
+    val cover: String? = null,
 ) {
     companion object {
         const val ARG_ID = "id"
@@ -57,17 +64,22 @@ data class AlbumRoute(
 }
 
 fun NavGraphBuilder.albumNavGraph(onBack: () -> Unit) {
-    composable<AlbumRoute> {
+    composable<AlbumRoute> { entry ->
         val viewModel: AlbumViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        AlbumScreen(
-            state = state,
-            onBack = onBack,
-            onRetry = viewModel::load,
-            onPlayAlbum = viewModel::playAlbum,
-            onTrackClick = viewModel::playTrack,
-            modifier = Modifier.fillMaxSize(),
-        )
+        val route = entry.toRoute<AlbumRoute>()
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            AlbumScreen(
+                state = state,
+                onBack = onBack,
+                onRetry = viewModel::load,
+                onPlayAlbum = viewModel::playAlbum,
+                onTrackClick = viewModel::playTrack,
+                modifier = Modifier.fillMaxSize(),
+                coverUrl = route.cover,
+                coverKey = sharedCoverKey("album", route.id),
+            )
+        }
     }
 }
 
@@ -79,16 +91,31 @@ fun AlbumScreen(
     onPlayAlbum: () -> Unit,
     onTrackClick: (org.vander.spotify.model.Track) -> Unit,
     modifier: Modifier = Modifier,
+    coverUrl: String? = null,
+    coverKey: String? = null,
 ) {
+    // Un seul modificateur, du chargement à l'album chargé : la pochette partagée ne change pas de clé en route.
+    val cover = if (coverKey != null) Modifier.sharedCover(coverKey) else Modifier
     Column(modifier.statusBarsPadding()) {
         // `‹` : registre push (on dépile), pas le `⌄` d'une modale.
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
         }
         when (state) {
-            DetailState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.detail_loading), color = VinylTextMuted) }
+            DetailState.Loading ->
+                Column(Modifier.fillMaxSize()) {
+                    // Même place que la première ligne de l'album chargé : la pochette ne bouge pas à l'arrivée du contenu.
+                    if (coverUrl != null) {
+                        Box(Modifier.padding(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12)) {
+                            SpotifyTrackCover(cover.fillMaxWidth().aspectRatio(1f), model = coverUrl)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.detail_loading), color = VinylTextMuted)
+                    }
+                }
             DetailState.Failed -> FailedMessage(onRetry)
-            is DetailState.Loaded -> Loaded(state.value, onPlayAlbum, onTrackClick)
+            is DetailState.Loaded -> Loaded(state.value, onPlayAlbum, onTrackClick, cover)
         }
     }
 }
@@ -98,13 +125,14 @@ private fun Loaded(
     detail: AlbumDetail,
     onPlayAlbum: () -> Unit,
     onTrackClick: (org.vander.spotify.model.Track) -> Unit,
+    coverModifier: Modifier,
 ) {
     MarqueeLazyColumn(
         contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12),
         verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         item(key = "cover") {
-            SpotifyTrackCover(Modifier.fillMaxWidth().aspectRatio(1f), model = spotifyImageUrl(detail.album.cover?.url))
+            SpotifyTrackCover(coverModifier.fillMaxWidth().aspectRatio(1f), model = spotifyImageUrl(detail.album.cover?.url))
         }
         item(key = "title") {
             Column {
