@@ -102,7 +102,7 @@ internal class ChannelJitter(
     }
 
     companion object {
-        const val AMPLITUDE = 0.18f
+        const val AMPLITUDE = 0.28f
         private const val MIN_STEPS = 4
         private const val MAX_STEPS = 12
     }
