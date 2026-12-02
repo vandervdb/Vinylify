@@ -10,10 +10,11 @@ Sans `google-services.json`, les plugins Firebase ne sont pas appliqués : le bu
 La collecte est désactivée en debug.
 
 ## Distribuer une build
+`FIREBASE_APP_ID` et les groupes de testeurs sont dans `fastlane/.env.default` (chargé automatiquement).
+Placer la clé du compte de service dans `fastlane/firebase-key.json`, puis :
 ```bash
 bundle install
-export FIREBASE_APP_ID="1:123456789:android:abc..."
-export GOOGLE_APPLICATION_CREDENTIALS="$PWD/fastlane/firebase-key.json"
-bundle exec fastlane android distribute            # APK debug
-bundle exec fastlane android distribute release:true  # APK release (nécessite KEYSTORE_FILE)
+bundle exec fastlane android distribute              # APK debug
+bundle exec fastlane android distribute release:true # APK release (nécessite KEYSTORE_FILE)
 ```
+Pour un autre chemin de clé : `GOOGLE_APPLICATION_CREDENTIALS=/chemin/cle.json`.

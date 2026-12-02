@@ -2,8 +2,9 @@ default_platform(:android)
 
 # Variables d'environnement :
 #   FIREBASE_APP_ID                  ID de l'app Android (1:123456789:android:abc...), console Firebase > Paramètres
-#   GOOGLE_APPLICATION_CREDENTIALS   chemin du JSON d'un compte de service (rôle « Firebase App Distribution Admin »)
+#   GOOGLE_APPLICATION_CREDENTIALS   chemin du JSON du compte de service (défaut : fastlane/firebase-key.json)
 #   FIREBASE_TESTER_GROUPS           groupes de testeurs, séparés par des virgules (défaut : testers)
+# FIREBASE_APP_ID et FIREBASE_TESTER_GROUPS sont déjà définis dans fastlane/.env.default.
 platform :android do
   desc "Construit l'APK et le distribue aux testeurs via Firebase App Distribution"
   lane :distribute do |options|
@@ -16,6 +17,7 @@ platform :android do
 
     firebase_app_distribution(
       app: ENV.fetch("FIREBASE_APP_ID"),
+      service_credentials_file: ENV["GOOGLE_APPLICATION_CREDENTIALS"] || File.expand_path("firebase-key.json", __dir__),
       android_artifact_type: "APK",
       android_artifact_path: apk,
       groups: ENV.fetch("FIREBASE_TESTER_GROUPS", "testers"),
