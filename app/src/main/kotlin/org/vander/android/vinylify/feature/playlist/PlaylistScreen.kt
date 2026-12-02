@@ -1,5 +1,12 @@
 package org.vander.android.vinylify.feature.playlist
 
+import androidx.compose.foundation.layout.padding
+import org.vander.android.vinylify.feature.ContentKind
+import org.vander.android.vinylify.navigation.sharedCoverKey
+import org.vander.android.vinylify.navigation.sharedCover
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.toRoute
 import org.vander.android.vinylify.designsystem.withNumerals
 import org.vander.android.vinylify.designsystem.component.MarqueeLazyColumn
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +56,8 @@ import org.vander.spotify.model.Track
 @Serializable
 data class PlaylistRoute(
     val id: String,
+    /** Pochette déjà affichée par l'écran d'où l'on vient : elle reste visible pendant le chargement. */
+    val cover: String? = null,
 ) {
     companion object {
         const val ARG_ID = "id"
@@ -56,17 +65,22 @@ data class PlaylistRoute(
 }
 
 fun NavGraphBuilder.playlistNavGraph(onBack: () -> Unit) {
-    composable<PlaylistRoute> {
+    composable<PlaylistRoute> { entry ->
         val viewModel: PlaylistViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        PlaylistScreen(
-            state = state,
-            onBack = onBack,
-            onRetry = viewModel::load,
-            onPlay = viewModel::playPlaylist,
-            onTrackClick = viewModel::playTrack,
-            modifier = Modifier.fillMaxSize(),
-        )
+        val route = entry.toRoute<PlaylistRoute>()
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            PlaylistScreen(
+                state = state,
+                onBack = onBack,
+                onRetry = viewModel::load,
+                onPlay = viewModel::playPlaylist,
+                onTrackClick = viewModel::playTrack,
+                modifier = Modifier.fillMaxSize(),
+                coverUrl = route.cover,
+                coverKey = sharedCoverKey(ContentKind.Playlist, route.id),
+            )
+        }
     }
 }
 
@@ -78,15 +92,30 @@ fun PlaylistScreen(
     onPlay: () -> Unit,
     onTrackClick: (Track) -> Unit,
     modifier: Modifier = Modifier,
+    coverUrl: String? = null,
+    coverKey: String? = null,
 ) {
+    // Un seul modificateur, du chargement à la page chargée : la pochette partagée ne change pas de clé en route.
+    val cover = if (coverKey != null) Modifier.sharedCover(coverKey) else Modifier
     Column(modifier.statusBarsPadding()) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
         }
         when (state) {
-            DetailState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.detail_loading), color = VinylTextMuted) }
+            DetailState.Loading ->
+                Column(Modifier.fillMaxSize()) {
+                    // Même place que la pochette de la page chargée : elle ne bouge pas à l'arrivée du contenu.
+                    if (coverUrl != null) {
+                        Box(Modifier.padding(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12)) {
+                            SpotifyTrackCover(cover.fillMaxWidth().aspectRatio(1f), model = coverUrl, placeholderMemoryCacheKey = coverKey)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.detail_loading), color = VinylTextMuted)
+                    }
+                }
             DetailState.Failed -> FailedMessage(onRetry)
-            is DetailState.Loaded -> Loaded(state.value, onPlay, onTrackClick)
+            is DetailState.Loaded -> Loaded(state.value, onPlay, onTrackClick, cover, coverKey)
         }
     }
 }
@@ -96,13 +125,19 @@ private fun Loaded(
     detail: PlaylistDetail,
     onPlay: () -> Unit,
     onTrackClick: (Track) -> Unit,
+    coverModifier: Modifier,
+    coverKey: String?,
 ) {
     MarqueeLazyColumn(
         contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12),
         verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         item(key = "cover") {
-            SpotifyTrackCover(Modifier.fillMaxWidth().aspectRatio(1f), model = spotifyImageUrl(detail.playlist.cover?.url))
+            SpotifyTrackCover(
+                coverModifier.fillMaxWidth().aspectRatio(1f),
+                model = spotifyImageUrl(detail.playlist.cover?.url),
+                placeholderMemoryCacheKey = coverKey,
+            )
         }
         item(key = "title") {
             Column {

@@ -50,6 +50,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.navigation.sharedCover
+import org.vander.android.vinylify.navigation.sharedCoverKey
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.VinylCopperSoft
@@ -158,11 +160,16 @@ fun HomeContent(
                         item(key = KEY_EMPTY, contentType = KEY_EMPTY) { EmptyHistory() }
                 }
 
+                // Une source écoutée plusieurs jours a plusieurs lignes : une clé partagée ne peut en désigner qu'une.
+                // Un artiste n'est pas listé avec sa photo (la ligne montre la pochette d'un album) : rien à partager.
+                val sharedCovers =
+                    state.sections.flatMap { it.entries }.filter { it.kind != ContentKind.Artist }.distinctBy { it.kind to it.targetId }.map { it.id }.toSet()
                 state.sections.forEach { section ->
                     item(key = "day:${section.day}", contentType = "day") { DayHeader(stringResource(section.day.labelRes)) }
                     items(section.entries, key = { it.id }, contentType = { "entry" }) { entry ->
                         RecentRow(
                             entry = entry,
+                            sharedCover = entry.id in sharedCovers,
                             day = section.day,
                             nowMs = nowMs,
                             isPlaying = entry.id == state.playingEntryId,
@@ -195,6 +202,7 @@ private fun DayHeader(label: String) {
 @Composable
 private fun RecentRow(
     entry: RecentEntry,
+    sharedCover: Boolean,
     day: RecentDay,
     nowMs: Long,
     isPlaying: Boolean,
@@ -235,10 +243,11 @@ private fun RecentRow(
             ) {
                 SpotifyTrackCover(
                     modifier =
-                        Modifier
+                        (if (sharedCover) Modifier.sharedCover(sharedCoverKey(entry.kind, entry.targetId)) else Modifier)
                             .size(COVER_SIZE)
                             .clip(if (entry.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
                     model = entry.coverUrl,
+                    memoryCacheKey = if (sharedCover) sharedCoverKey(entry.kind, entry.targetId) else null,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(

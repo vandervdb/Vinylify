@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,9 @@ import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.navigation.LocalDestinationScope
+import org.vander.android.vinylify.navigation.sharedCover
+import org.vander.android.vinylify.navigation.sharedCoverKey
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylCopper
 import org.vander.android.vinylify.designsystem.VinylCopperDim
@@ -59,15 +63,19 @@ import org.vander.android.vinylify.feature.home.HomeFilter
 object LibraryRoute
 
 fun NavGraphBuilder.libraryNavGraph(
-    onOpen: (ContentKind, String) -> Unit,
+    onOpen: (ContentKind, String, cover: String?) -> Unit,
     onOpenLiked: () -> Unit,
 ) {
-    composable<LibraryRoute> { LibraryScreen(onOpen = onOpen, onOpenLiked = onOpenLiked) }
+    composable<LibraryRoute> {
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            LibraryScreen(onOpen = onOpen, onOpenLiked = onOpenLiked)
+        }
+    }
 }
 
 @Composable
 fun LibraryScreen(
-    onOpen: (ContentKind, String) -> Unit,
+    onOpen: (ContentKind, String, cover: String?) -> Unit,
     onOpenLiked: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
@@ -75,7 +83,7 @@ fun LibraryScreen(
     LibraryContent(
         state = state,
         onFilterSelect = viewModel::onFilterSelect,
-        onRowClick = { row -> onOpen(row.kind, row.id) },
+        onRowClick = { row -> onOpen(row.kind, row.id, row.coverUrl) },
         onLikedClick = onOpenLiked,
         modifier = Modifier.fillMaxSize(),
     )
@@ -133,10 +141,11 @@ fun LibraryContent(
                 ) {
                     SpotifyTrackCover(
                         modifier =
-                            Modifier
+                            Modifier.sharedCover(sharedCoverKey(row.kind, row.id))
                                 .size(COVER_SIZE)
                                 .clip(if (row.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
                         model = row.coverUrl,
+                        memoryCacheKey = sharedCoverKey(row.kind, row.id),
                     )
                     RowTexts(row.title, subtitleOf(row))
                 }

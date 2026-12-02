@@ -32,9 +32,9 @@ class TabTransitionsTest {
     }
 
     @Test
-    fun `changer d'onglet dure 220 ms et le reste garde le fondu par defaut`() {
+    fun `changer d'onglet dure 220 ms et un ecran empile 250 ms`() {
         assertEquals(TAB_FADE_MS, transitionMs(NavItem.Home, NavItem.Crate, albumInvolved = false))
-        assertEquals(700, transitionMs(NavItem.Library, null, albumInvolved = false))
+        assertEquals(STACKED_FADE_MS, transitionMs(NavItem.Library, null, albumInvolved = false))
     }
 
     @Test

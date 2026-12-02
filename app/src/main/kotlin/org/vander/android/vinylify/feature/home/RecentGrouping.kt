@@ -5,6 +5,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import org.vander.android.vinylify.feature.ContentKind
 import org.vander.android.vinylify.util.spotifyImageUrl
+import org.vander.spotify.model.PlayContext
 import org.vander.spotify.model.PlayContextType
 import org.vander.spotify.model.PlayHistory
 import org.vander.spotify.model.Playlist
@@ -52,15 +53,22 @@ internal fun groupRecent(
         .map { (day, entries) -> RecentSection(day, entries) }
 }
 
+/**
+ * Le contexte enregistré par Spotify peut être périmé : un titre lancé seul garde parfois l'album écouté
+ * avant lui. Un contexte « Album » qui n'est pas l'album du titre est donc ignoré, comme s'il n'y en avait pas.
+ */
+private val PlayHistory.trustedContext: PlayContext?
+    get() = context?.takeUnless { it.type == PlayContextType.Album && track.album?.let { album -> album.id != it.id } == true }
+
 /** Sans contexte (titres likés, file d'attente…), on regroupe par album. */
 private val PlayHistory.sourceUri: String
-    get() = context?.uri ?: track.album?.uri ?: track.id.uri
+    get() = trustedContext?.uri ?: track.album?.uri ?: track.id.uri
 
 private fun List<PlayHistory>.toEntry(playlists: Map<String, Playlist>): RecentEntry? {
     val latest = first()
     val track = latest.track
     val album = track.album
-    val context = latest.context
+    val context = latest.trustedContext
     val playlist = context?.takeIf { it.type == PlayContextType.Playlist }?.let { playlists[it.id] }
     val artist = context?.takeIf { it.type == PlayContextType.Artist }?.let { c -> track.artists.firstOrNull { it.id == c.id } }
 

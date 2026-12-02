@@ -27,8 +27,8 @@ internal const val PLAYER_COVER_MS = 450
 /** Fermer le Lecteur : la page redescend vers le MiniPlayer, plus lentement que l'ouverture. */
 internal const val PLAYER_CLOSE_MS = 800
 
-/** Fondu par défaut de navigation-compose, conservé pour tout ce qui n'est pas un changement d'onglet. */
-private const val DEFAULT_FADE_MS = 700
+/** Fondu des écrans empilés (Réglages, Artiste, Playlist, Titres likés) : proche de celui des onglets. */
+internal const val STACKED_FADE_MS = 250
 
 /** Ce que la page quittée glisse vers le bas pendant que la pochette grandit, en fraction de sa hauteur. */
 private const val SETTLE_FRACTION = 16
@@ -50,7 +50,7 @@ internal fun transitionMs(
         albumInvolved -> ALBUM_COVER_MS
         playerInvolved -> PLAYER_COVER_MS
         isTabSwitch(from, to) -> TAB_FADE_MS
-        else -> DEFAULT_FADE_MS
+        else -> STACKED_FADE_MS
     }
 
 private fun NavDestination.tab(): NavItem? = NavItem.all.firstOrNull { hasRoute(it.route::class) }

@@ -72,12 +72,13 @@ fun AppNavHost(
 
         navigation<MainGraph>(startDestination = HomeRoute::class) {
             // Un tap sur n'importe quel contenu ouvre son détail : le genre décide de la destination.
-            val open = { kind: ContentKind, id: String ->
+            // La pochette part avec l'identifiant : la page l'affiche avant d'avoir chargé, pour que la même grandisse.
+            val open = { kind: ContentKind, id: String, cover: String? ->
                 navController.navigate(
                     when (kind) {
-                        ContentKind.Album -> AlbumRoute(id)
-                        ContentKind.Artist -> ArtistRoute(id)
-                        ContentKind.Playlist -> PlaylistRoute(id)
+                        ContentKind.Album -> AlbumRoute(id, cover)
+                        ContentKind.Artist -> ArtistRoute(id, cover)
+                        ContentKind.Playlist -> PlaylistRoute(id, cover)
                     },
                 )
             }
@@ -92,14 +93,13 @@ fun AppNavHost(
             )
             searchNavGraph(
                 onOpen = open,
-                onOpenAlbum = { id, cover -> navController.navigate(AlbumRoute(id, cover)) },
             )
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
             crateNavGraph()
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
-            artistNavGraph(onBack = { navController.popBackStack() }, onOpenAlbum = { id -> open(ContentKind.Album, id) })
+            artistNavGraph(onBack = { navController.popBackStack() }, onOpenAlbum = { id, cover -> open(ContentKind.Album, id, cover) })
             playlistNavGraph(onBack = { navController.popBackStack() })
             likedNavGraph(onBack = { navController.popBackStack() })
         }

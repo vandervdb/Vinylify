@@ -52,6 +52,17 @@ class RecentGroupingTest {
     }
 
     @Test
+    fun `un contexte d'album perime est ignore, la ligne ouvre l'album du titre`() {
+        val stale = PlayContext(PlayContextType.Album, "autre-album")
+
+        val entries = group(play("t1", 1, album = nuits, context = stale), play("t2", 1, album = maree, context = stale)).single().entries
+
+        assertEquals(listOf("Titre t1", "Titre t2"), entries.map { it.title })
+        assertEquals(listOf(ContentKind.Album, ContentKind.Album), entries.map { it.kind })
+        assertEquals(listOf("a1", "a2"), entries.map { it.targetId })
+    }
+
+    @Test
     fun `les sections suivent le jour civil`() {
         val sections = group(play("t1", 1), play("t2", 14, album = maree), play("t3", 60), play("t4", 24 * 9))
 

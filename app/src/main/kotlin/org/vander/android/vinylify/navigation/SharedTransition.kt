@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import org.vander.android.vinylify.feature.ContentKind
 
 /**
  * Portée des éléments partagés entre écrans, fournie par `AppNavHost`. `null` hors du `NavHost`
@@ -32,6 +33,11 @@ fun sharedCoverKey(
     kind: String,
     id: String,
 ): String = "cover:$kind:$id"
+
+fun sharedCoverKey(
+    kind: ContentKind,
+    id: String,
+): String = sharedCoverKey(kind.name.lowercase(), id)
 
 /**
  * Fait de cette pochette un élément partagé entre deux destinations : le même élément reste visible

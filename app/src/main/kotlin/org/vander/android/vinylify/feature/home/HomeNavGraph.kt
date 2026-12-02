@@ -8,23 +8,29 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.compose.composable
+import org.vander.android.vinylify.navigation.LocalDestinationScope
 import kotlinx.serialization.Serializable
 
 @Serializable
 object HomeRoute
 
 fun NavGraphBuilder.homeNavGraph(
-    onOpen: (ContentKind, String) -> Unit,
+    onOpen: (ContentKind, String, cover: String?) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
 ) {
-    composable<HomeRoute> { HomeScreen(onOpen = onOpen, onOpenSettings = onOpenSettings, onOpenSearch = onOpenSearch) }
+    composable<HomeRoute> {
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            HomeScreen(onOpen = onOpen, onOpenSettings = onOpenSettings, onOpenSearch = onOpenSearch)
+        }
+    }
 }
 
 @Composable
 fun HomeScreen(
-    onOpen: (ContentKind, String) -> Unit,
+    onOpen: (ContentKind, String, cover: String?) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -37,7 +43,7 @@ fun HomeScreen(
         onSearchClick = onOpenSearch,
         onResumeListen = viewModel::onResumeListen,
         onRetry = viewModel::onRetry,
-        onEntryClick = { entry -> onOpen(entry.kind, entry.targetId) },
+        onEntryClick = { entry -> onOpen(entry.kind, entry.targetId, entry.coverUrl) },
         onTrackClick = viewModel::onTrackClick,
     )
 }
