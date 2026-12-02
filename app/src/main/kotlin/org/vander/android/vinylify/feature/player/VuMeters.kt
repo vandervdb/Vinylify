@@ -90,14 +90,21 @@ private const val METER_SPAN = 0.88f
 /** Silence marqué entre deux titres : le temps que les aiguilles retombent à zéro. */
 private const val TRACK_GAP_MS = 900L
 
-/** Aiguille lourde : elle dépasse un peu sa cible avant de s'y poser. */
+/**
+ * Balistique d'un VU-mètre réel : l'aiguille atteint 99 % d'un échelon en 300 ms et le dépasse de
+ * 1,3 %. Coefficients calés par simulation, à 60 pas par seconde.
+ */
+private const val NEEDLE_PULL = 0.054f
+private const val NEEDLE_DAMPING = 0.708f
+
+/** Aiguille lourde : elle rejoint sa cible en 300 ms, presque sans la dépasser. */
 internal class VuNeedle {
     var value = 0f
         private set
     private var speed = 0f
 
     fun step(target: Float) {
-        speed = (speed + (target - value) * 0.09f) * 0.78f
+        speed = (speed + (target - value) * NEEDLE_PULL) * NEEDLE_DAMPING
         value += speed
     }
 
