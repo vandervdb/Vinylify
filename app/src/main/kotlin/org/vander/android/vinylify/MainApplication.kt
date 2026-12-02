@@ -3,6 +3,9 @@ package org.vander.android.vinylify
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.FirebaseAnalytics
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +24,18 @@ class MainApplication :
 
     override fun onCreate() {
         super.onCreate()
+        configureFirebase()
         widgetUpdates.start(CoroutineScope(SupervisorJob() + Dispatchers.Main))
         scheduleHistorySync(this)
+    }
+
+    // Sans google-services.json, Firebase n'est pas initialisé : on ne touche à rien.
+    // Collecte désactivée en debug pour ne pas polluer les statistiques.
+    private fun configureFirebase() {
+        if (FirebaseApp.getApps(this).isEmpty()) return
+        val enabled = !BuildConfig.DEBUG
+        FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enabled
+        FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(enabled)
     }
 
     override fun newImageLoader(): ImageLoader = coverImageLoader(this)

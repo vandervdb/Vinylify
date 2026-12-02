@@ -40,3 +40,10 @@ out-tsc/
 
 # Binaire Spotify App Remote : non redistribuable, à télécharger depuis le dépôt Spotify
 app/libs/*.aar
+
+# Firebase / fastlane : configuration et secrets locaux
+app/google-services.json
+fastlane/firebase-key.json
+fastlane/report.xml
+.bundle/
+vendor/bundle/

@@ -1,0 +1,25 @@
+default_platform(:android)
+
+# Variables d'environnement :
+#   FIREBASE_APP_ID                  ID de l'app Android (1:123456789:android:abc...), console Firebase > Paramètres
+#   GOOGLE_APPLICATION_CREDENTIALS   chemin du JSON d'un compte de service (rôle « Firebase App Distribution Admin »)
+#   FIREBASE_TESTER_GROUPS           groupes de testeurs, séparés par des virgules (défaut : testers)
+platform :android do
+  desc "Construit l'APK et le distribue aux testeurs via Firebase App Distribution"
+  lane :distribute do |options|
+    variant = options[:release] ? "Release" : "Debug"
+    gradle(task: "clean")
+    gradle(task: "assemble", build_type: variant)
+
+    apk = lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH]
+    UI.user_error!("APK introuvable : #{variant} non signé ? (voir KEYSTORE_FILE)") unless apk && File.exist?(apk)
+
+    firebase_app_distribution(
+      app: ENV.fetch("FIREBASE_APP_ID"),
+      android_artifact_type: "APK",
+      android_artifact_path: apk,
+      groups: ENV.fetch("FIREBASE_TESTER_GROUPS", "testers"),
+      release_notes: options[:notes] || changelog_from_git_commits(commits_count: 5, pretty: "- %s")
+    )
+  end
+end

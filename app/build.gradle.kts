@@ -9,6 +9,14 @@ plugins {
     id("kotlin-kapt")
 }
 
+// Firebase : google-services.json n'est pas commité (voir docs/firebase.md). Sans lui, les plugins
+// Firebase ne sont pas appliqués et le build reste possible (CI, forks, dev local).
+val hasFirebaseConfig = file("google-services.json").exists()
+if (hasFirebaseConfig) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 // CLIENT_ID : variable d'environnement d'abord, local.properties sinon. Jamais commité.
 // Il n'y a pas de CLIENT_SECRET : le SDK utilise PKCE.
 val spotifyClientId: String =
@@ -100,6 +108,10 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     implementation(libs.kermit)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
