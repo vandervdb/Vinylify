@@ -105,10 +105,15 @@ fun AppRoot(session: SessionViewModel) {
     val snack = rememberVinylSnackbarHostState()
     AuthFailureSnackbarEffect(sessionState, snack, onRetry = session::signIn)
 
-    // Hors du slot MiniPlayer : la reconnexion doit aussi jouer sur les écrans qui ne l'affichent pas.
-    if (backEntry?.destination?.hierarchy?.any { it.hasRoute(MainGraph::class) } == true) {
-        val parent = remember(backEntry) { navController.getBackStackEntry<MainGraph>() }
-        ReconnectPlayerEffect(hiltViewModel<PlayerViewModel>(parent))
+    // L'entrée de MainGraph tant qu'elle est dans la pile : le Lecteur et les Paroles, hors du graphe,
+    // l'ont encore sous eux. `null` hors connexion, et dès que la déconnexion l'a retirée de la pile : le
+    // MiniPlayer finit de s'effacer alors que `getBackStackEntry` lèverait.
+    val mainGraphEntry = remember(backEntry) { runCatching { navController.getBackStackEntry<MainGraph>() }.getOrNull() }
+
+    // Hors du slot MiniPlayer : la reconnexion doit aussi jouer sur les écrans qui ne l'affichent pas,
+    // Lecteur et Paroles compris, où une liaison coupée en arrière-plan laissait toutes les touches muettes.
+    if (mainGraphEntry != null) {
+        ReconnectPlayerEffect(hiltViewModel<PlayerViewModel>(mainGraphEntry))
     }
 
     // Le MiniPlayer et le NavHost sont frères : la portée partagée les couvre tous deux.
@@ -121,27 +126,28 @@ fun AppRoot(session: SessionViewModel) {
                 selectedTab = NavItem.all.firstOrNull { it.isSelectedIn(backEntry?.destination) },
                 onTabSelected = navController::navigateToTab,
                 // Un slot et non un ViewModel en paramètre : le corps ne s'exécute que lorsque le shell
-                // dessine le MiniPlayer, donc dans `MainGraph`. `getBackStackEntry` lève hors du graphe.
+                // dessine le MiniPlayer, donc dans `MainGraph`. Sans entrée du graphe, il n'y a rien à montrer.
                 miniPlayer = {
-                    val parent = remember(backEntry) { navController.getBackStackEntry<MainGraph>() }
-                    // Lié à l'entrée du graphe, pas à la destination : sinon un changement d'onglet
-                    // le viderait et rouvrirait la liaison App Remote.
-                    val player = hiltViewModel<PlayerViewModel>(parent)
-                    val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
-                    val connection by player.connection.collectAsStateWithLifecycle()
-                    val isSaved by player.isSaved.collectAsStateWithLifecycle()
-                    MiniPlayer(
-                        nowPlaying = nowPlaying,
-                        connection = connection,
-                        isSaved = isSaved,
-                        onOpen = { navController.navigate(PlayerRoute) },
-                        onTogglePlayPause = player::togglePlayPause,
-                        onToggleSave = player::toggleSave,
-                        onSeek = player::seekTo,
-                        onSkipNext = player::skipNext,
-                        onPreviousTrack = player::previousTrack,
-                        onRetryConnect = player::retryConnect,
-                    )
+                    mainGraphEntry?.let { parent ->
+                        // Lié à l'entrée du graphe, pas à la destination : sinon un changement d'onglet
+                        // le viderait et rouvrirait la liaison App Remote.
+                        val player = hiltViewModel<PlayerViewModel>(parent)
+                        val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
+                        val connection by player.connection.collectAsStateWithLifecycle()
+                        val isSaved by player.isSaved.collectAsStateWithLifecycle()
+                        MiniPlayer(
+                            nowPlaying = nowPlaying,
+                            connection = connection,
+                            isSaved = isSaved,
+                            onOpen = { navController.navigate(PlayerRoute) },
+                            onTogglePlayPause = player::togglePlayPause,
+                            onToggleSave = player::toggleSave,
+                            onSeek = player::seekTo,
+                            onSkipNext = player::skipNext,
+                            onPreviousTrack = player::previousTrack,
+                            onRetryConnect = player::retryConnect,
+                        )
+                    }
                 },
             ) { padding ->
                 AppNavHost(
