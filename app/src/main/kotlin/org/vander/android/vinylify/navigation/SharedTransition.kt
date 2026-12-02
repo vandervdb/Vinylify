@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import org.vander.android.vinylify.feature.ContentKind
 
 /**
  * Portée des éléments partagés entre écrans, fournie par `AppNavHost`. `null` hors du `NavHost`
@@ -27,11 +28,25 @@ val LocalDestinationScope = compositionLocalOf<AnimatedVisibilityScope?> { null 
 /** Clé de la pochette que partagent le MiniPlayer et le Lecteur. */
 const val PLAYER_COVER_KEY = "cover:player"
 
+/** Pochette de la première pochette du Bac : le Lecteur la prend pour clé quand on y arrive depuis le Bac. */
+const val CRATE_COVER_KEY = "cover:crate"
+
+/** Le disque que partagent le Bac et la platine du Lecteur. */
+const val PLAYER_DISC_KEY = "disc:player"
+
+/** Clé de la pochette du Lecteur : [PLAYER_COVER_KEY] depuis le MiniPlayer, [CRATE_COVER_KEY] depuis le Bac. */
+val LocalPlayerCoverKey = compositionLocalOf { PLAYER_COVER_KEY }
+
 /** Clé de la pochette que partagent une liste et la page de [kind] ([id]) : `cover:album:4aawyAB9vmqN3uQ7FjRGTy`. */
 fun sharedCoverKey(
     kind: String,
     id: String,
 ): String = "cover:$kind:$id"
+
+fun sharedCoverKey(
+    kind: ContentKind,
+    id: String,
+): String = sharedCoverKey(kind.name.lowercase(), id)
 
 /**
  * Fait de cette pochette un élément partagé entre deux destinations : le même élément reste visible

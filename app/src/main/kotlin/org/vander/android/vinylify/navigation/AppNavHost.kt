@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.navigation
 
+import org.vander.android.vinylify.feature.crate.CrateRoute
+import androidx.navigation.NavDestination.Companion.hasRoute
 import org.vander.android.vinylify.feature.crate.crateNavGraph
 import org.vander.android.vinylify.feature.settings.settingsNavGraph
 import org.vander.android.vinylify.feature.settings.SettingsRoute
@@ -72,12 +74,13 @@ fun AppNavHost(
 
         navigation<MainGraph>(startDestination = HomeRoute::class) {
             // Un tap sur n'importe quel contenu ouvre son détail : le genre décide de la destination.
-            val open = { kind: ContentKind, id: String ->
+            // La pochette part avec l'identifiant : la page l'affiche avant d'avoir chargé, pour que la même grandisse.
+            val open = { kind: ContentKind, id: String, cover: String? ->
                 navController.navigate(
                     when (kind) {
-                        ContentKind.Album -> AlbumRoute(id)
-                        ContentKind.Artist -> ArtistRoute(id)
-                        ContentKind.Playlist -> PlaylistRoute(id)
+                        ContentKind.Album -> AlbumRoute(id, cover)
+                        ContentKind.Artist -> ArtistRoute(id, cover)
+                        ContentKind.Playlist -> PlaylistRoute(id, cover)
                     },
                 )
             }
@@ -92,14 +95,13 @@ fun AppNavHost(
             )
             searchNavGraph(
                 onOpen = open,
-                onOpenAlbum = { id, cover -> navController.navigate(AlbumRoute(id, cover)) },
             )
             libraryNavGraph(onOpen = open, onOpenLiked = { navController.navigate(LikedRoute) })
-            crateNavGraph()
+            crateNavGraph(onOpenPlayer = { navController.navigate(PlayerRoute) })
             settingsNavGraph(onBack = { navController.popBackStack() })
             // Écrans empilés : dans MainGraph, donc avec dock et MiniPlayer (registre push).
             albumNavGraph(onBack = { navController.popBackStack() })
-            artistNavGraph(onBack = { navController.popBackStack() }, onOpenAlbum = { id -> open(ContentKind.Album, id) })
+            artistNavGraph(onBack = { navController.popBackStack() }, onOpenAlbum = { id, cover -> open(ContentKind.Album, id, cover) })
             playlistNavGraph(onBack = { navController.popBackStack() })
             likedNavGraph(onBack = { navController.popBackStack() })
         }
@@ -117,6 +119,10 @@ fun AppNavHost(
                 hiltViewModel(parent)
             },
             lyricsOwner = lyricsOwner,
+            // Fixé à l'ouverture : la page qui se referme garde la clé qu'elle avait.
+            openedFromCrate = { entry ->
+                remember(entry) { navController.previousBackStackEntry?.destination?.hasRoute(CrateRoute::class) == true }
+            },
             onClose = { navController.popBackStack() },
             onOpenLyrics = { navController.navigate(LyricsRoute) },
             // La modale se referme : la page s'empile sur l'onglet courant, avec dock et MiniPlayer,

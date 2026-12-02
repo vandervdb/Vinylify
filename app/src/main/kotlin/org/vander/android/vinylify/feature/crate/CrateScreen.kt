@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.crate
 
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,8 +112,18 @@ fun CrateScreen(
     onDrawn: () -> Unit,
     onListen: () -> Unit,
     onRetry: () -> Unit,
+    openPlayer: Flow<Unit>,
+    onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = rememberCrateMotion()
+    // Le titre est lancé : le disque sort d'abord de sa pochette, puis le Lecteur s'ouvre depuis là.
+    LaunchedEffect(openPlayer) {
+        openPlayer.collect {
+            motion.pullDisc()
+            onOpenPlayer()
+        }
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -136,6 +148,7 @@ fun CrateScreen(
             riffle = state.riffle,
             onDrawn = onDrawn,
             onStep = onStep,
+            motion = motion,
             modifier = Modifier.padding(horizontal = VotDimens.space20),
         )
         Caption(state)

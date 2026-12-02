@@ -55,8 +55,7 @@ import org.vander.spotify.model.SearchResults
 object SearchRoute
 
 fun NavGraphBuilder.searchNavGraph(
-    onOpen: (ContentKind, String) -> Unit,
-    onOpenAlbum: (id: String, cover: String?) -> Unit,
+    onOpen: (ContentKind, String, cover: String?) -> Unit,
 ) {
     composable<SearchRoute> {
         val viewModel: SearchViewModel = hiltViewModel()
@@ -67,9 +66,9 @@ fun NavGraphBuilder.searchNavGraph(
                 onQueryChange = viewModel::onQueryChange,
                 onFilterSelect = viewModel::onFilterSelect,
                 // La pochette part avec l'identifiant : l'Album l'affiche avant d'avoir chargé, pour que la même grandisse.
-                onAlbumClick = { onOpenAlbum(it.id, spotifyImageUrl(it.cover?.url)) },
-                onArtistClick = { onOpen(ContentKind.Artist, it.id) },
-                onPlaylistClick = { onOpen(ContentKind.Playlist, it.id.value) },
+                onAlbumClick = { onOpen(ContentKind.Album, it.id, spotifyImageUrl(it.cover?.url)) },
+                onArtistClick = { onOpen(ContentKind.Artist, it.id, spotifyImageUrl(it.cover?.url)) },
+                onPlaylistClick = { onOpen(ContentKind.Playlist, it.id.value, spotifyImageUrl(it.cover?.url)) },
                 onTrackClick = viewModel::onTrackClick,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -151,14 +150,22 @@ private fun Results(
                 coverUrl = spotifyImageUrl(album.cover?.url),
                 round = false,
                 onClick = { onAlbumClick(album) },
-                coverModifier = Modifier.sharedCover(sharedCoverKey("album", album.id)),
+                coverModifier = Modifier.sharedCover(sharedCoverKey(ContentKind.Album, album.id)),
                 // L'Album s'en sert de placeholder : sa pochette pleine taille n'est pas encore en cache.
                 coverCacheKey = sharedCoverKey("album", album.id),
             )
         }
         section(R.string.search_section_artists, show = showHeaders && results.artists.isNotEmpty())
         items(results.artists, key = { "artist:${it.id}" }) { artist ->
-            ContentRow(artist.name, stringResource(R.string.search_artist_sub), spotifyImageUrl(artist.cover?.url), true, { onArtistClick(artist) })
+            ContentRow(
+                artist.name,
+                stringResource(R.string.search_artist_sub),
+                spotifyImageUrl(artist.cover?.url),
+                true,
+                { onArtistClick(artist) },
+                coverModifier = Modifier.sharedCover(sharedCoverKey(ContentKind.Artist, artist.id)),
+                coverCacheKey = sharedCoverKey(ContentKind.Artist, artist.id),
+            )
         }
         section(R.string.search_section_playlists, show = showHeaders && results.playlists.isNotEmpty())
         items(results.playlists, key = { "playlist:${it.id.value}" }) { playlist ->
@@ -168,6 +175,8 @@ private fun Results(
                 spotifyImageUrl(playlist.cover?.url),
                 false,
                 { onPlaylistClick(playlist) },
+                coverModifier = Modifier.sharedCover(sharedCoverKey(ContentKind.Playlist, playlist.id.value)),
+                coverCacheKey = sharedCoverKey(ContentKind.Playlist, playlist.id.value),
             )
         }
         section(R.string.search_section_tracks, show = showHeaders && results.tracks.isNotEmpty())

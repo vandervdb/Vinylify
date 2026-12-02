@@ -56,6 +56,10 @@ private const val FLIP_MS = 420
 private const val FLIP_GAP_MS = 50L
 private const val SETTLE_MS = 250
 private const val DISC_TUCK_MS = 140
+private const val DISC_PULL_MS = 350
+
+/** Le disque sorti au repos (1) glisse encore d'autant avant que le Lecteur ne s'ouvre. */
+private const val DISC_PULLED = 1.6f
 
 /** Durée de chaque rabat du tirage, en part de [FLIP_MS] : vif au début, posé à la fin. */
 private val PACE = listOf(0.45f, 0.45f, 0.55f, 0.7f, 1f)
@@ -89,6 +93,11 @@ internal class CrateMotion {
 
 @Composable
 internal fun rememberCrateMotion(): CrateMotion = remember { CrateMotion() }
+
+/** Tire le disque hors de sa pochette : le Lecteur part de là, et le disque se pose de lui-même sur la platine. */
+internal suspend fun CrateMotion.pullDisc() {
+    discOut.animateTo(DISC_PULLED, tween(DISC_PULL_MS, easing = EaseInOut))
+}
 
 /** Vrai quand l'utilisateur a coupé les animations du système. */
 @Composable

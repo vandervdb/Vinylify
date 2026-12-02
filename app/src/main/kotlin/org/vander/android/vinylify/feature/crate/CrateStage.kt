@@ -1,5 +1,11 @@
 package org.vander.android.vinylify.feature.crate
 
+import org.vander.android.vinylify.navigation.CRATE_TO_PLAYER_MS
+import org.vander.android.vinylify.navigation.CRATE_COVER_KEY
+import org.vander.android.vinylify.navigation.PLAYER_DISC_KEY
+import org.vander.android.vinylify.navigation.sharedCover
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -74,6 +80,7 @@ private val BACK_SLEEVES =
  *
  * @param riffle pochettes du tirage en cours, voir [CrateUiState.riffle].
  * @param onDrawn appelé une fois la dernière pochette révélée et le disque ressorti.
+ * @param motion mouvements du bac, tenus par l'écran pour qu'il puisse tirer le disque avant d'ouvrir le Lecteur.
  * @param onStep le doigt a feuilleté d'un disque, en avant (1) ou en arrière (-1).
  */
 @Composable
@@ -83,9 +90,9 @@ internal fun CrateStage(
     riffle: List<CrateRecord>?,
     onDrawn: () -> Unit,
     onStep: (Int) -> Unit,
+    motion: CrateMotion,
     modifier: Modifier = Modifier,
 ) {
-    val motion = rememberCrateMotion()
     CrateMotionEffects(motion, records, current, riffle, onDrawn)
     CrateFrame(current, modifier, discOut = { motion.discOut.value }) { placed ->
         FlippingSleeve(motion, records, current, riffle != null, onStep, placed)
@@ -125,11 +132,14 @@ private fun CrateFrame(
                     Disc(
                         Modifier
                             .offset(SLEEVE_X + (SLEEVE - DISC) / 2, SLEEVE_Y + (SLEEVE - DISC) / 2)
-                            .size(DISC)
-                            .graphicsLayer { translationX = DISC_SLIDE.toPx() * discOut() },
+                            // En décalage de mise en page et non en `graphicsLayer` : la position partagée avec le Lecteur
+                            // est celle du disque sorti, pas celle du disque encore dans sa pochette.
+                            .offset { IntOffset((DISC_SLIDE.toPx() * discOut()).roundToInt(), 0) }
+                            .sharedCover(PLAYER_DISC_KEY, CRATE_TO_PLAYER_MS)
+                            .size(DISC),
                     )
                 }
-                sleeve(Modifier.offset(SLEEVE_X, SLEEVE_Y).size(SLEEVE))
+                sleeve(Modifier.offset(SLEEVE_X, SLEEVE_Y).sharedCover(CRATE_COVER_KEY, CRATE_TO_PLAYER_MS).size(SLEEVE))
                 Rim()
             }
         }
