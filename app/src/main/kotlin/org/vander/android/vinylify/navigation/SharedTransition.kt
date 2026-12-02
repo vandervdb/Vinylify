@@ -1,6 +1,7 @@
 package org.vander.android.vinylify.navigation
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.EaseOut
@@ -23,6 +24,9 @@ val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { nu
  */
 val LocalDestinationScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
+/** Clé de la pochette que partagent le MiniPlayer et le Lecteur. */
+const val PLAYER_COVER_KEY = "cover:player"
+
 /** Clé de la pochette que partagent une liste et la page de [kind] ([id]) : `cover:album:4aawyAB9vmqN3uQ7FjRGTy`. */
 fun sharedCoverKey(
     kind: String,
@@ -32,18 +36,24 @@ fun sharedCoverKey(
 /**
  * Fait de cette pochette un élément partagé entre deux destinations : le même élément reste visible
  * du début à la fin et passe de l'une à l'autre. À placer **avant** les modificateurs de taille.
+ * Avec `flyOnLeave = false`, la pochette ne vole plus quand sa destination se ferme : elle part avec la page.
  * Sans [LocalSharedTransitionScope] ni [LocalDestinationScope] (prévisualisation, test), ne change rien.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedCover(key: String): Modifier {
+fun Modifier.sharedCover(
+    key: String,
+    durationMs: Int = ALBUM_COVER_MS,
+    flyOnLeave: Boolean = true,
+): Modifier {
     val shared = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalDestinationScope.current ?: return this
+    if (!flyOnLeave && visibility.transition.targetState == EnterExitState.PostExit) return this
     return with(shared) {
         this@sharedCover.sharedElement(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = visibility,
-            boundsTransform = { _, _ -> tween(ALBUM_COVER_MS, easing = EaseOut) },
+            boundsTransform = { _, _ -> tween(durationMs, easing = EaseOut) },
         )
     }
 }

@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.component.SpotifyTrackCover
+import org.vander.android.vinylify.navigation.PLAYER_COVER_KEY
+import org.vander.android.vinylify.navigation.PLAYER_COVER_MS
+import org.vander.android.vinylify.navigation.sharedCover
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylOutline
 import org.vander.android.vinylify.designsystem.VinylCopper
@@ -104,7 +107,7 @@ fun MiniPlayer(
             ) {
                 VinylMiniTurntable(spinning = nowPlaying?.isPaused == false) {
                     SpotifyTrackCover(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.sharedCover(PLAYER_COVER_KEY, PLAYER_COVER_MS).fillMaxSize(),
                         model = spotifyImageUrl(nowPlaying?.coverImageUri),
                     )
                 }
@@ -229,3 +232,5 @@ private fun MiniPlayerIdlePreview() {
         }
     }
 }
+
+
