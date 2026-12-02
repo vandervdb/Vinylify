@@ -35,7 +35,9 @@ internal const val TICK_MS = 250L
 fun interpolatePosition(nowPlaying: NowPlaying): Long {
     if (nowPlaying.isPaused) return nowPlaying.positionMs
     val elapsed = SystemClock.elapsedRealtime() - nowPlaying.emittedAtElapsedMs
-    return (nowPlaying.positionMs + elapsed).coerceIn(0, nowPlaying.durationMs)
+    val position = nowPlaying.positionMs + elapsed
+    // Durée inconnue (0, ou négative d'un titre local) : la position avance quand même, sans plafond.
+    return if (nowPlaying.durationMs > 0) position.coerceIn(0, nowPlaying.durationMs) else position.coerceAtLeast(0)
 }
 
 /** Position qui avance toute seule à l'écran, relancée à chaque nouvel état poussé. */
