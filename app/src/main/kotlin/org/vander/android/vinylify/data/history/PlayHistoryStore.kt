@@ -32,6 +32,9 @@ interface PlayHistoryStore {
         plays: List<PlayHistory>,
         keepAfterMs: Long,
     )
+
+    /** Oublie tout : le détail des écoutes comme les dernières écoutes. Appelé à la déconnexion. */
+    suspend fun clear()
 }
 
 class RoomPlayHistoryStore
@@ -53,6 +56,11 @@ class RoomPlayHistoryStore
             dao.insertLastPlays(marks)
             marks.forEach { dao.advanceLastPlay(it.kind, it.id, it.lastPlayedAtMs, it.title, it.subtitle, it.coverUrl) }
             dao.deleteOlderThan(keepAfterMs)
+        }
+
+        override suspend fun clear() {
+            dao.deleteAllPlays()
+            dao.deleteAllLastPlays()
         }
     }
 

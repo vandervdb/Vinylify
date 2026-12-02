@@ -50,6 +50,12 @@ interface PlayHistoryDao {
     @Query("SELECT * FROM play_history")
     suspend fun all(): List<PlayHistoryEntity>
 
+    @Query("DELETE FROM play_history")
+    suspend fun deleteAllPlays()
+
+    @Query("DELETE FROM last_play")
+    suspend fun deleteAllLastPlays()
+
     @Query("SELECT * FROM last_play")
     fun observeLastPlays(): Flow<List<LastPlayEntity>>
 
