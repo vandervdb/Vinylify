@@ -1,0 +1,73 @@
+name: Distribution Firebase
+
+# Un tag « v* » (ou un lancement manuel) construit l'APK et l'envoie aux testeurs via
+# Firebase App Distribution. Secrets requis :
+#   GOOGLE_SERVICES_JSON_BASE64   contenu de app/google-services.json encodé en base64
+#   FIREBASE_SERVICE_ACCOUNT_JSON contenu de la clé JSON du compte de service
+#   SPOTIFY_CLIENT_ID             comme pour release.yml
+# Optionnels (APK de release signé, sinon APK debug) :
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Notes de version (défaut : 5 derniers commits)"
+        required: false
+
+concurrency:
+  group: distribute-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  distribute:
+    name: Distribuer via App Distribution
+    runs-on: ubuntu-latest
+    env:
+      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 20 # pour les notes de version générées depuis git
+
+      - uses: ./.github/actions/prepare
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Écrire la configuration et les clés Firebase
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$GOOGLE_SERVICES_JSON_BASE64" ] || { echo "::error::secret GOOGLE_SERVICES_JSON_BASE64 manquant"; exit 1; }
+          [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || { echo "::error::secret FIREBASE_SERVICE_ACCOUNT_JSON manquant"; exit 1; }
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
+
+      # Avec les secrets de signature : APK de release signé. Sans eux : APK debug.
+      - name: Construire et distribuer
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          args=()
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            args+=("release:true")
+          else
+            echo "::warning::secrets de signature absents — APK debug distribué"
+          fi
+          [ -n "$NOTES" ] && args+=("notes:$NOTES")
+          bundle exec fastlane android distribute "${args[@]}"
