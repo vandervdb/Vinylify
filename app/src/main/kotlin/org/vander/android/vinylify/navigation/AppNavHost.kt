@@ -11,9 +11,12 @@ import org.vander.android.vinylify.feature.artist.artistNavGraph
 import org.vander.android.vinylify.feature.artist.ArtistRoute
 import org.vander.android.vinylify.feature.album.albumNavGraph
 import org.vander.android.vinylify.feature.album.AlbumRoute
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,8 +47,24 @@ import kotlin.reflect.KClass
  * `PlayerViewModel` est lié à l'entrée de [MainGraph], qui survit aux changements d'onglet et
  * à l'ouverture de la modale : une instance par destination rouvrirait la liaison App Remote.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppNavHost(
+    navController: NavHostController,
+    session: SessionViewModel,
+    contentPadding: PaddingValues,
+    startDestination: KClass<*>,
+) {
+    // Les écrans s'y appuient pour partager un élément d'une destination à l'autre.
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            AppNavGraph(navController, session, contentPadding, startDestination)
+        }
+    }
+}
+
+@Composable
+private fun AppNavGraph(
     navController: NavHostController,
     session: SessionViewModel,
     contentPadding: PaddingValues,
@@ -55,6 +74,8 @@ fun AppNavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = Modifier.padding(contentPadding),
+        enterTransition = { appEnter() },
+        exitTransition = { appExit() },
     ) {
         connectionNavGraph(
             session = session,
