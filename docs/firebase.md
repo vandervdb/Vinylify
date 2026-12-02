@@ -3,7 +3,7 @@
 ## Une seule fois, dans la console Firebase
 1. Créer le projet, puis y ajouter l'app Android `org.vander.android.vinylify`.
 2. Télécharger `google-services.json` et le placer dans `app/` (ignoré par git).
-3. Activer Crashlytics et Analytics ; activer App Distribution et créer le groupe `testers`.
+3. Activer Crashlytics et Analytics ; activer App Distribution et créer le groupe `vinylify-tests` (son alias est ce que `FIREBASE_TESTER_GROUPS` attend).
 4. Créer un compte de service (rôle « Firebase App Distribution Admin ») et télécharger sa clé JSON.
 
 Sans `google-services.json`, les plugins Firebase ne sont pas appliqués : le build reste possible.
@@ -17,7 +17,8 @@ bundle install
 bundle exec fastlane android distribute              # APK debug
 bundle exec fastlane android distribute release:true # APK release (nécessite KEYSTORE_FILE)
 ```
-Pour un autre chemin de clé : `GOOGLE_APPLICATION_CREDENTIALS=/chemin/cle.json`.
+Sans `fastlane/firebase-key.json`, la lane lit `GOOGLE_APPLICATION_CREDENTIALS` (cas du CI). Si cette variable
+est déjà définie dans le shell pour un autre projet, la clé locale prime.
 
 ## Distribution automatique (CI)
 `.github/workflows/distribute.yml` distribue à chaque tag `v*` ou en lancement manuel.
