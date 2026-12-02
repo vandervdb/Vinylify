@@ -383,4 +383,18 @@ class PlayerViewModelTest {
 
         assertEquals(emptyList<PlayerCommand>(), player.commands)
     }
+
+    @Test
+    fun `interpolatePosition avance meme quand la duree est inconnue`() {
+        val unknownDuration = nowPlaying().copy(durationMs = 0, positionMs = 5_000)
+
+        assertEquals(5_000L, interpolatePosition(unknownDuration))
+    }
+
+    @Test
+    fun `interpolatePosition ne depasse pas la duree connue`() {
+        val past = nowPlaying().copy(durationMs = 1_000, positionMs = 5_000)
+
+        assertEquals(1_000L, interpolatePosition(past))
+    }
 }

@@ -73,6 +73,9 @@ class PlayerViewModel
 
         private var jump: Job? = null
 
+        /** Relecture de la file en cours : la précédente est abandonnée quand une nouvelle part. */
+        private var refresh: Job? = null
+
         /** Saut en cours vers un titre éloigné ; `null` le reste du temps. */
         private val _queueJump = MutableStateFlow<QueueJump?>(null)
         val queueJump: StateFlow<QueueJump?> = _queueJump.asStateFlow()
@@ -91,7 +94,11 @@ class PlayerViewModel
             // État inconnu (lecture échouée ou pas encore revenue) : un tap relit au lieu de deviner.
             val target =
                 _isSaved.value?.not() ?: run {
-                    viewModelScope.launch { _isSaved.value = readSaved(track) }
+                    viewModelScope.launch {
+                        val saved = readSaved(track)
+                        // Un autre titre a pu prendre la place pendant la lecture : son cœur n'est pas celui-ci.
+                        if (nowPlaying.value?.track == track) _isSaved.value = saved
+                    }
                     return
                 }
             viewModelScope.launch {
@@ -99,7 +106,9 @@ class PlayerViewModel
                     .setSaved(track, target)
                     .logFailure(log) { "Set saved=$target on ${track.value} failed" }
                     .onSuccess {
-                        _isSaved.value = target
+                        // L'état de ce titre est retenu quoi qu'il arrive ; le cœur affiché, lui, n'est
+                        // celui de ce titre que s'il est encore joué.
+                        if (nowPlaying.value?.track == track) _isSaved.value = target
                         remember(track, target)
                     }
             }
@@ -197,7 +206,15 @@ class PlayerViewModel
         /** Relit la file : elle a pu changer depuis le dernier titre, par exemple depuis Spotify. */
         fun refreshUpcoming() {
             val playing = nowPlaying.value ?: return
-            viewModelScope.launch { queueFor(playing)?.let { _upcoming.value = it.upcoming } }
+            refresh?.cancel()
+            refresh =
+                viewModelScope.launch {
+                    val queue = queueFor(playing) ?: return@launch
+                    // Le titre a pu changer pendant la requête : sa file serait celle de l'ancien, décalée d'un cran.
+                    if (nowPlaying.value?.track != playing.track) return@launch
+                    _upcoming.value = queue.upcoming
+                    _neighbors.update { it.copy(next = queue.upcoming.firstOrNull()?.toSleeve()) }
+                }
         }
 
         /**
