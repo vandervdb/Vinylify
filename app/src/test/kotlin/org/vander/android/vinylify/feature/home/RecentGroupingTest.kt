@@ -63,6 +63,22 @@ class RecentGroupingTest {
     }
 
     @Test
+    fun `un contexte d'artiste est ignore, les ecoutes se regroupent et s'ouvrent par album`() {
+        val fromArtist = PlayContext(PlayContextType.Artist, elia.id)
+
+        val entries =
+            group(
+                play("t1", 1, album = nuits, context = fromArtist),
+                play("t2", 1, album = nuits, context = fromArtist),
+                play("t3", 2, album = maree, context = fromArtist),
+            ).single().entries
+
+        assertEquals(listOf("Nuits blanches", "Titre t3"), entries.map { it.title })
+        assertEquals(listOf(ContentKind.Album, ContentKind.Album), entries.map { it.kind })
+        assertEquals(listOf("a1", "a2"), entries.map { it.targetId })
+    }
+
+    @Test
     fun `les sections suivent le jour civil`() {
         val sections = group(play("t1", 1), play("t2", 14, album = maree), play("t3", 60), play("t4", 24 * 9))
 

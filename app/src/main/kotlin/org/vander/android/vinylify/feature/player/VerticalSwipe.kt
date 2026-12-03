@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.player
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +43,30 @@ fun Modifier.verticalSwipe(
             },
             onDragEnd = {
                 if (total >= threshold) currentDown?.invoke() else if (total <= -threshold) currentUp?.invoke()
+            },
+        )
+    }
+}
+
+/** Pendant horizontal de [verticalSwipe] : [onSwipeLeft] ou [onSwipeRight] au relâchement. */
+@Composable
+fun Modifier.horizontalSwipe(
+    onSwipeLeft: () -> Unit,
+    onSwipeRight: () -> Unit,
+): Modifier {
+    val currentLeft by rememberUpdatedState(onSwipeLeft)
+    val currentRight by rememberUpdatedState(onSwipeRight)
+    return pointerInput(Unit) {
+        val threshold = COMMIT_DISTANCE.toPx()
+        var total = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onHorizontalDrag = { change, delta ->
+                change.consume()
+                total += delta
+            },
+            onDragEnd = {
+                if (total >= threshold) currentRight() else if (total <= -threshold) currentLeft()
             },
         )
     }

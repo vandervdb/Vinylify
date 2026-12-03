@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.vander.android.vinylify.R
@@ -144,15 +145,20 @@ private fun TapeCounter(positionMs: Long) {
     }
 }
 
-/** Un rouleau : les chiffres défilent verticalement jusqu'à [digit]. */
+/** Un rouleau : les chiffres défilent verticalement jusqu'à [digit]. Taille du compteur par défaut, plus grande pour l'horloge. */
 @Composable
-private fun Drum(digit: Int) {
+internal fun Drum(
+    digit: Int,
+    width: Dp = DRUM_WIDTH,
+    height: Dp = DRUM_HEIGHT,
+    digitSize: Dp = DRUM_DIGIT_SIZE,
+) {
     val turned by animateFloatAsState(digit.toFloat(), tween(DRUM_ROLL_MS, easing = DRUM_EASING), label = "drum")
     // Taille liée au rouleau et non à la police du système : un chiffre agrandi déborderait.
-    val fontSize = with(LocalDensity.current) { DRUM_DIGIT_SIZE.toSp() }
+    val fontSize = with(LocalDensity.current) { digitSize.toSp() }
     Box(
         Modifier
-            .size(DRUM_WIDTH, DRUM_HEIGHT)
+            .size(width, height)
             .clipToBounds()
             .background(DrumBackground)
             .drawWithContent {
@@ -169,7 +175,7 @@ private fun Drum(digit: Int) {
                     style = DeckLabelTextStyle.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
                     color = DrumDigit,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.graphicsLayer { translationY = (value - turned) * DRUM_HEIGHT.toPx() },
+                    modifier = Modifier.graphicsLayer { translationY = (value - turned) * height.toPx() },
                 )
             }
         }

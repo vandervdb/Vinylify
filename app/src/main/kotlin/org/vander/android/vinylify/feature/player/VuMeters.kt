@@ -23,6 +23,8 @@ import android.Manifest
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -36,6 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -47,7 +52,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.delay
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
-import org.vander.android.vinylify.designsystem.VinylArmMetalDim
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -56,7 +60,6 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 // Cotes en unités de la maquette : deux cadrans côte à côte dans un bloc 310 x 56.
-private const val METERS_WIDTH = 310f
 private const val METERS_HEIGHT = 56f
 private const val DIAL_WIDTH = 152f
 private const val DIAL_STEP = 158f
@@ -68,12 +71,28 @@ private const val SCALE_SWEEP = 1.46f
 private const val RED_START = -1.15f
 private const val SCALE_END = -0.84f
 
-private val Dial = Color(0xFFECEEF2)
 private val DialInk = Color(0xFF14202F)
 private val DialRed = Color(0xFFC0392B)
-private val LampVeil = Color(0xFF301C0C)
-private val LampColors =
-    arrayOf(0f to Color(0xFFFFF8DC), 0.4f to Color(0xFFFFDF8E), 0.75f to Color(0xFFEDAE4C), 1f to Color(0xFFA96A24))
+private val Frame = Color(0xFF474E59)
+private val Glow = Color(0x59D9783F)
+private const val GLOW = 9f
+
+/** Ombre portée par le cadre sur le cadran, surtout en haut : le cadran paraît enfoncé. */
+private fun DrawScope.drawInsetShadow(
+    topLeft: Offset,
+    size: Size,
+    unit: Float,
+) {
+    val top = 8f * unit
+    val side = 4f * unit
+    drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent), topLeft.y, topLeft.y + top), topLeft, Size(size.width, top))
+    drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent), topLeft.x, topLeft.x + side), topLeft, Size(side, size.height))
+    val right = topLeft.x + size.width
+    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)), right - side, right), Offset(right - side, topLeft.y), Size(side, size.height))
+}
+
+private val LampStops =
+    arrayOf(0f to Color(0xFFF2B865), 0.45f to Color(0xFFD08C40), 1f to Color(0xFF6B4A22))
 
 /** Pas de simulation : le mouvement est le même à 60 comme à 120 images par seconde. */
 private const val STEP_NANOS = 16_666_667L
@@ -154,9 +173,38 @@ fun VuMeters(
     track: Any?,
     modifier: Modifier = Modifier,
 ) {
+    VuDials(rememberVuMeterState(playing, sounding, track), BOTH_CHANNELS, modifier)
+}
+
+/** Les deux canaux, gauche puis droit. */
+val BOTH_CHANNELS = listOf(0, 1)
+
+/**
+ * Aiguilles, lampe et mesure du son, partagées par les cadrans qui les montrent : le Lecteur à
+ * trois colonnes pose un cadran de chaque côté de la platine, sans ouvrir deux mesures.
+ */
+@Stable
+class VuMeterState internal constructor(
+    internal val needles: List<VuNeedle>,
+    internal val lamp: FloatArray,
+    private val frameState: State<Long>,
+    private val allowedState: State<Boolean>,
+    internal val onEnable: () -> Unit,
+) {
+    internal val frame get() = frameState.value
+    internal val allowed get() = allowedState.value
+}
+
+/** Voir [VuMeters] pour [playing], [sounding] et [track]. Montre aussi la demande de permission. */
+@Composable
+fun rememberVuMeterState(
+    playing: Boolean,
+    sounding: Boolean,
+    track: Any?,
+): VuMeterState {
     val needles = remember { listOf(VuNeedle(), VuNeedle()) }
     val lamp = remember { floatArrayOf(if (playing) 1f else 0f) }
-    var frame by remember { mutableLongStateOf(0L) }
+    val frame = remember { mutableLongStateOf(0L) }
     val isPlaying by rememberUpdatedState(playing)
     // Titre dont le silence d'entrée est passé ; faux dès l'image où le titre change.
     var settled by remember { mutableStateOf(track) }
@@ -169,14 +217,14 @@ fun VuMeters(
     val isSounding by rememberUpdatedState(audible)
 
     val context = LocalContext.current
-    var allowed by remember {
+    val allowedState = remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var explaining by remember { mutableStateOf(false) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowedState.value = it }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     // La mesure n'est ouverte que pendant la lecture, écran au premier plan.
-    val listening = allowed && playing && lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val listening = allowedState.value && playing && lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     var meter by remember { mutableStateOf<AudioLevelMeter?>(null) }
     DisposableEffect(listening) {
         val audio = context.getSystemService(AudioManager::class.java)
@@ -221,13 +269,11 @@ fun VuMeters(
                 }
                 lamp[0] += (lampTarget - lamp[0]) * 0.05f
             }
-            frame = now
+            frame.longValue = now
             resting = !isSounding && needles.all { it.isAtRest(0f) } && abs(lampTarget - lamp[0]) < REST_EPSILON
         }
     }
 
-    val measurer = rememberTextMeasurer()
-    val labels = listOf(stringResource(R.string.vu_left), stringResource(R.string.vu_right))
     if (explaining) {
         AlertDialog(
             onDismissRequest = { explaining = false },
@@ -245,21 +291,44 @@ fun VuMeters(
         )
     }
 
+    return remember { VuMeterState(needles, lamp, frame, allowedState) { explaining = true } }
+}
+
+/** Largeur sur hauteur de [count] cadrans côte à côte. */
+internal fun vuDialsAspect(
+    count: Int,
+    faceHeight: Float = METERS_HEIGHT,
+): Float = (DIAL_WIDTH + (count - 1) * DIAL_STEP) / faceHeight
+
+/** Cadran plus haut, aux proportions de la maquette « Nuit 3 » : même échelle, plus de cadran autour. */
+internal const val VU_TALL_FACE = 84f
+
+/** Les cadrans des canaux [channels] de [state], côte à côte, hauts de [faceHeight] unités de maquette. */
+@Composable
+fun VuDials(
+    state: VuMeterState,
+    channels: List<Int>,
+    modifier: Modifier = Modifier,
+    faceHeight: Float = METERS_HEIGHT,
+) {
+    val measurer = rememberTextMeasurer()
+    val labels = listOf(stringResource(R.string.vu_left), stringResource(R.string.vu_right))
     val enable = stringResource(R.string.vu_enable)
     // Décor sans information : TalkBack ne l'annonce que tant qu'il y a quelque chose à activer.
     val access =
-        if (allowed) {
+        if (state.allowed) {
             Modifier.clearAndSetSemantics {}
         } else {
-            Modifier.clickable(onClickLabel = enable) { explaining = true }.semantics { contentDescription = enable }
+            Modifier.clickable(onClickLabel = enable, onClick = state.onEnable).semantics { contentDescription = enable }
         }
-    Canvas(modifier.fillMaxWidth().aspectRatio(METERS_WIDTH / METERS_HEIGHT).then(access)) {
+    val width = DIAL_WIDTH + (channels.size - 1) * DIAL_STEP
+    Canvas(modifier.fillMaxWidth().aspectRatio(vuDialsAspect(channels.size, faceHeight)).then(access)) {
         // Lu pour redessiner à chaque image de la simulation.
-        frame
-        val unit = size.width / METERS_WIDTH
-        needles.forEachIndexed { channel, needle ->
+        state.frame
+        val unit = size.width / width
+        channels.forEachIndexed { index, channel ->
             val style = DeckLabelTextStyle.copy(color = DialInk, fontSize = (8f * unit).toSp(), lineHeight = (10f * unit).toSp())
-            drawDial(unit, channel * DIAL_STEP * unit, needle.value, lamp[0], measurer.measure(labels[channel], style))
+            drawDial(unit, index * DIAL_STEP * unit, faceHeight, state.needles[channel].value, measurer.measure(labels[channel], style))
         }
     }
 }
@@ -267,25 +336,38 @@ fun VuMeters(
 private fun DrawScope.drawDial(
     unit: Float,
     left: Float,
+    height: Float,
     level: Float,
-    warmth: Float,
     label: TextLayoutResult,
 ) {
-    drawRect(VinylArmMetalDim, Offset(left, 0f), Size(DIAL_WIDTH * unit, METERS_HEIGHT * unit))
+    // Maquette « Nuit 3 » : cadre sombre et halo cuivré autour, comme une lampe qui déborde du boîtier.
+    drawIntoCanvas { canvas ->
+        val paint =
+            android.graphics.Paint().apply {
+                color = Frame.toArgb()
+                setShadowLayer(GLOW * unit, 0f, 0f, Glow.toArgb())
+            }
+        canvas.nativeCanvas.drawRect(left, 0f, left + DIAL_WIDTH * unit, height * unit, paint)
+    }
     val faceTopLeft = Offset(left + FRAME * unit, FRAME * unit)
-    val faceSize = Size((DIAL_WIDTH - 2 * FRAME) * unit, (METERS_HEIGHT - 2 * FRAME) * unit)
+    val faceSize = Size((DIAL_WIDTH - 2 * FRAME) * unit, (height - 2 * FRAME) * unit)
+    // Un cadran plus haut garde l'échelle au milieu : tout le dessin descend de la moitié du surplus.
+    val shift = (height - METERS_HEIGHT) / 2f
     val middle = left + DIAL_WIDTH / 2f * unit
     clipRect(faceTopLeft.x, faceTopLeft.y, faceTopLeft.x + faceSize.width, faceTopLeft.y + faceSize.height) {
-        drawRect(Dial, faceTopLeft, faceSize)
-        // L'ampoule est sous le cadran : les coins restent plus sombres.
+        // Un ambre chaud, éclairé par-dessous, qui s'éteint en brun vers les bords.
         drawRect(
-            Brush.radialGradient(colorStops = LampColors, center = Offset(middle, 60f * unit), radius = 96f * unit),
+            Brush.radialGradient(
+                colorStops = LampStops,
+                center = Offset(middle, faceTopLeft.y + faceSize.height * 0.7f),
+                radius = faceSize.width * 0.62f,
+            ),
             faceTopLeft,
             faceSize,
         )
-        drawRect(LampVeil.copy(alpha = 0.5f * (1f - warmth.coerceIn(0f, 1f))), faceTopLeft, faceSize)
+        drawInsetShadow(faceTopLeft, faceSize, unit)
 
-        val center = Offset(middle, ARC_CENTER_Y * unit)
+        val center = Offset(middle, (ARC_CENTER_Y + shift) * unit)
         fun at(
             angle: Float,
             radius: Float,
@@ -307,14 +389,14 @@ private fun DrawScope.drawDial(
                 style = Stroke(2.5f * unit),
             )
         }
-        arc(SCALE_START, RED_START, DialInk)
-        arc(RED_START, SCALE_END, DialRed)
+        // L'arc reste sombre d'un bout à l'autre ; ce sont les derniers repères qui rougissent.
+        arc(SCALE_START, SCALE_END, DialInk)
         for (tick in 0..8) {
             val angle = SCALE_START + tick * SCALE_SWEEP / 8f
-            drawLine(DialInk, at(angle, ARC_RADIUS), at(angle, ARC_RADIUS + 9f), strokeWidth = unit)
+            drawLine(if (angle >= RED_START) DialRed else DialInk, at(angle, ARC_RADIUS), at(angle, ARC_RADIUS + 9f), strokeWidth = 1.5f * unit)
         }
         val angle = SCALE_START + SCALE_SWEEP * level.coerceIn(0f, 1f)
         drawLine(DialInk, center, at(angle, 87f), strokeWidth = 1.5f * unit)
-        drawText(label, topLeft = Offset(middle - label.size.width / 2f, 38f * unit))
+        drawText(label, topLeft = Offset(middle - label.size.width / 2f, (38f + shift) * unit))
     }
 }

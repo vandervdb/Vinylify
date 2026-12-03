@@ -153,6 +153,16 @@
     <!-- Paroles (source : LRCLIB) -->
     <string name="lyrics_title">Paroles</string>
     <string name="player_open_lyrics">Paroles</string>
+    <string name="player_lyrics_back">Ranger les paroles</string>
+    <string name="night_light">Lumière</string>
+    <string name="night_clock">Il est %1$s</string>
+    <string name="night_duration">Durée</string>
+    <string name="night_minutes">%1$d min</string>
+    <string name="night_sleep_none">Arrêtée</string>
+    <string name="night_sleep_in">Arrêt dans</string>
+    <string name="night_sleep_off">Minuterie arrêtée</string>
+    <string name="night_sleep_remaining">Arrêt dans %1$d min %2$d s</string>
+    <string name="night_tuner_band">FM · Lecture</string>
     <string name="content_desc_close_lyrics">Fermer les paroles</string>
     <string name="lyrics_loading">Recherche des paroles…</string>
     <string name="lyrics_not_found">Pas de paroles pour ce titre</string>

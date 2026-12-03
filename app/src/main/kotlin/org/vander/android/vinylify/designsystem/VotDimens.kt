@@ -47,6 +47,9 @@ object VotDimens {
         const val COVER = 196f
         const val COVER_BOTTOM = 246f
 
+        /** Hauteur dont le contrepoids du bras dépasse au-dessus du bloc, au repos. */
+        const val ARM_OVERHANG = 34f
+
         /** Jante du plateau autour du vinyle ; [DISC] est le diamètre du plateau. */
         const val PLATTER_RIM = 9f
         const val VINYL = DISC - 2 * PLATTER_RIM
