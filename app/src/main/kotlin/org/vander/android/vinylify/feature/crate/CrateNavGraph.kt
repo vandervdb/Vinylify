@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.crate
 
+import androidx.navigation.toRoute
+import androidx.navigation.NavBackStackEntry
 import org.vander.android.vinylify.navigation.crateToPlayerExit
 import org.vander.android.vinylify.navigation.LocalDestinationScope
 import org.vander.android.vinylify.feature.player.PlayerRoute
@@ -18,9 +20,9 @@ object CrateRoute
 
 fun NavGraphBuilder.crateNavGraph(onOpenPlayer: () -> Unit) {
     composable<CrateRoute>(
-        exitTransition = { if (targetState.destination.hasRoute(PlayerRoute::class)) crateToPlayerExit() else null },
+        exitTransition = { if (targetState.opensPlayerFromCrate()) crateToPlayerExit() else null },
         // Le Lecteur redescend par-dessus : le Bac est déjà en place dessous.
-        popEnterTransition = { if (initialState.destination.hasRoute(PlayerRoute::class)) EnterTransition.None else null },
+        popEnterTransition = { if (initialState.opensPlayerFromCrate()) EnterTransition.None else null },
     ) {
         val viewModel = hiltViewModel<CrateViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -40,3 +42,5 @@ fun NavGraphBuilder.crateNavGraph(onOpenPlayer: () -> Unit) {
         }
     }
 }
+
+private fun NavBackStackEntry.opensPlayerFromCrate() = destination.hasRoute(PlayerRoute::class) && toRoute<PlayerRoute>().fromCrate

@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.player
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.MutableState
 import androidx.compose.foundation.Canvas
 import kotlin.random.Random
 import androidx.lifecycle.compose.currentStateAsState
@@ -202,6 +205,9 @@ class VuMeterState internal constructor(
     internal val allowed get() = allowedState.value
 }
 
+/** Reçoit vrai tant que la demande de permission micro attend une réponse : un écran qui se referme seul patiente. */
+val LocalVuPermissionPending = staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
 /** Voir [VuMeters] pour [playing], [sounding] et [track]. Montre aussi la demande de permission. */
 @Composable
 fun rememberVuMeterState(
@@ -228,7 +234,18 @@ fun rememberVuMeterState(
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var explaining by remember { mutableStateOf(false) }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowedState.value = it }
+    var requesting by rememberSaveable { mutableStateOf(false) }
+    val request =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            allowedState.value = it
+            requesting = false
+        }
+    val pending = LocalVuPermissionPending.current
+    val waiting = explaining || requesting
+    DisposableEffect(pending, waiting) {
+        pending?.value = waiting
+        onDispose { pending?.value = false }
+    }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val inFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val prefs = remember { context.getSharedPreferences(VU_PREFS, Context.MODE_PRIVATE) }
@@ -299,6 +316,7 @@ fun rememberVuMeterState(
             confirmButton = {
                 TextButton(onClick = {
                     answer()
+                    requesting = true
                     request.launch(Manifest.permission.RECORD_AUDIO)
                 }) { Text(stringResource(R.string.vu_permission_confirm)) }
             },
