@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -161,9 +160,7 @@ fun HomeContent(
                 }
 
                 // Une source écoutée plusieurs jours a plusieurs lignes : une clé partagée ne peut en désigner qu'une.
-                // Un artiste n'est pas listé avec sa photo (la ligne montre la pochette d'un album) : rien à partager.
-                val sharedCovers =
-                    state.sections.flatMap { it.entries }.filter { it.kind != ContentKind.Artist }.distinctBy { it.kind to it.targetId }.map { it.id }.toSet()
+                val sharedCovers = state.sections.flatMap { it.entries }.distinctBy { it.kind to it.targetId }.map { it.id }.toSet()
                 state.sections.forEach { section ->
                     item(key = "day:${section.day}", contentType = "day") { DayHeader(stringResource(section.day.labelRes)) }
                     items(section.entries, key = { it.id }, contentType = { "entry" }) { entry ->
@@ -245,7 +242,7 @@ private fun RecentRow(
                     modifier =
                         (if (sharedCover) Modifier.sharedCover(sharedCoverKey(entry.kind, entry.targetId)) else Modifier)
                             .size(COVER_SIZE)
-                            .clip(if (entry.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
+                            .clip(RoundedCornerShape(VotDimens.radiusSleeve)),
                     model = entry.coverUrl,
                     memoryCacheKey = if (sharedCover) sharedCoverKey(entry.kind, entry.targetId) else null,
                 )
@@ -482,7 +479,7 @@ private val previewState =
                 RecentSection(
                     RecentDay.Yesterday,
                     listOf(
-                        previewEntry("r1", "Cléo Wend", "Gris perle", minutesAgo = 1_500, playCount = 4, kind = ContentKind.Artist),
+                        previewEntry("r1", "Gris perle", "Cléo Wend", minutesAgo = 1_500, playCount = 4),
                         previewEntry("a2", "Marée haute", "Elia Faure · Marée haute", minutesAgo = 1_620),
                     ),
                 ),

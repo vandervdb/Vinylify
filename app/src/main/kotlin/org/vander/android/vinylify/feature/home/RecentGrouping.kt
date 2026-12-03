@@ -54,11 +54,21 @@ internal fun groupRecent(
 }
 
 /**
+ * Contexte retenu pour regrouper et ouvrir une écoute : une playlist, ou l'album du titre.
+ *
  * Le contexte enregistré par Spotify peut être périmé : un titre lancé seul garde parfois l'album écouté
  * avant lui. Un contexte « Album » qui n'est pas l'album du titre est donc ignoré, comme s'il n'y en avait pas.
+ * Un contexte « Artiste » l'est aussi : la ligne montre la pochette d'un album, elle ouvre donc cet album.
  */
 private val PlayHistory.trustedContext: PlayContext?
-    get() = context?.takeUnless { it.type == PlayContextType.Album && track.album?.let { album -> album.id != it.id } == true }
+    get() =
+        context?.takeIf {
+            when (it.type) {
+                PlayContextType.Playlist -> true
+                PlayContextType.Album -> track.album?.let { album -> album.id == it.id } ?: true
+                PlayContextType.Artist -> false
+            }
+        }
 
 /** Sans contexte (titres likés, file d'attente…), on regroupe par album. */
 private val PlayHistory.sourceUri: String
@@ -70,15 +80,13 @@ private fun List<PlayHistory>.toEntry(playlists: Map<String, Playlist>): RecentE
     val album = track.album
     val context = latest.trustedContext
     val playlist = context?.takeIf { it.type == PlayContextType.Playlist }?.let { playlists[it.id] }
-    val artist = context?.takeIf { it.type == PlayContextType.Artist }?.let { c -> track.artists.firstOrNull { it.id == c.id } }
 
     val (kind, targetId) =
         when (context?.type) {
             PlayContextType.Album -> ContentKind.Album to context.id
             PlayContextType.Playlist -> ContentKind.Playlist to context.id
-            PlayContextType.Artist -> ContentKind.Artist to context.id
             // Rien à ouvrir pour un titre sans album : on ne l'affiche pas.
-            null -> ContentKind.Album to (album?.id?.takeIf { it.isNotBlank() } ?: return null)
+            PlayContextType.Artist, null -> ContentKind.Album to (album?.id?.takeIf { it.isNotBlank() } ?: return null)
         }
 
     // Une écoute seule se lit comme un titre ; un groupe comme sa source.
@@ -87,7 +95,6 @@ private fun List<PlayHistory>.toEntry(playlists: Map<String, Playlist>): RecentE
             size == 1 -> track.name to listOfNotNull(track.artistNames, playlist?.name ?: album?.name).filter { it.isNotBlank() }.joinToString(" · ")
             kind == ContentKind.Album && album != null -> album.name to album.artistNames.ifBlank { track.artistNames }
             playlist != null -> playlist.name to track.name
-            artist != null -> artist.name to track.name
             else -> track.name to track.artistNames
         }
 
