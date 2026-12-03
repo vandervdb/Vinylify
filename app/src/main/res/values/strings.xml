@@ -289,4 +289,5 @@
     <string name="content_desc_crate_previous">Disque précédent</string>
     <string name="crate_loading_progress">%1$d / %2$d</string>
     <string name="content_desc_liked">Titre liké</string>
+    <string name="library_empty">Rien à afficher ici pour l’instant.</string>
 </resources>
