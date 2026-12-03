@@ -109,29 +109,61 @@ internal class ChannelJitter(
 }
 
 /**
+ * Mesure le temps entre deux relevés, et depuis le dernier son entendu, sur la seule horloge de
+ * l'appelant : la première heure qu'elle reçoit lui sert d'origine.
+ *
+ * Ne jamais lui mélanger deux horloges. Les images de Compose (`withFrameNanos`) sont datées sur
+ * l'horloge monotone, qui s'arrête quand le téléphone dort ; `SystemClock.elapsedRealtime()`, elle,
+ * continue. L'écart entre les deux grandit à chaque mise en veille et atteint vite des heures : un
+ * silence semblait alors durer un temps négatif, et le repli sur les aiguilles simulées ne venait
+ * jamais.
+ */
+internal class SignalClock {
+    private var lastReadMs: Long? = null
+    private var lastSignalMs: Long? = null
+
+    /** Enregistre un relevé à [nowMs] et rend le temps écoulé depuis le précédent ; 0 au premier. */
+    fun tick(nowMs: Long): Long {
+        val elapsed = lastReadMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
+        lastReadMs = nowMs
+        if (lastSignalMs == null) lastSignalMs = nowMs
+        return elapsed
+    }
+
+    /** Du son est passé à [nowMs]. */
+    fun heard(nowMs: Long) {
+        lastSignalMs = nowMs
+    }
+
+    /** Vrai quand rien n'est passé depuis plus de [NO_SIGNAL_MS] : le son sort d'ailleurs. */
+    fun signalLost(nowMs: Long): Boolean = nowMs - (lastSignalMs ?: nowMs) > NO_SIGNAL_MS
+}
+
+/**
  * Niveau du mixage de sortie du téléphone, lu avec [Visualizer]. Demande la permission
  * `RECORD_AUDIO` ; aucun son n'est enregistré ni conservé.
  */
 internal class AudioLevelMeter private constructor(
     private val visualizer: Visualizer,
     private val outputDelay: () -> Long,
-    openedAtMs: Long,
 ) {
     private val delayLine = DelayLine()
     private var delayMs = outputDelay()
-    private var delayCheckedMs = openedAtMs
+    private var delayCheckedMs: Long? = null
     private val normalizer = LevelNormalizer()
     private val waveform = ByteArray(visualizer.captureSize)
     private val measurement = Visualizer.MeasurementPeakRms()
-    private var lastReadMs = openedAtMs
-    private var lastSignalMs = openedAtMs
+    private val clock = SignalClock()
 
     /**
      * Niveau de 0 à 1, accordé à ce que l'on entend ; `null` quand aucun son ne passe par le
-     * téléphone depuis [NO_SIGNAL_MS].
+     * téléphone depuis [NO_SIGNAL_MS]. [nowMs] vient toujours de la même horloge : voir [SignalClock].
      */
     fun read(nowMs: Long): Float? {
-        if (nowMs - delayCheckedMs >= OUTPUT_CHECK_MS) {
+        val checkedMs = delayCheckedMs
+        if (checkedMs == null) {
+            delayCheckedMs = nowMs
+        } else if (nowMs - checkedMs >= OUTPUT_CHECK_MS) {
             delayCheckedMs = nowMs
             delayMs = outputDelay()
         }
@@ -139,12 +171,11 @@ internal class AudioLevelMeter private constructor(
     }
 
     private fun measure(nowMs: Long): Float? {
-        val elapsed = nowMs - lastReadMs
-        lastReadMs = nowMs
+        val elapsed = clock.tick(nowMs)
         if (visualizer.getWaveForm(waveform) != Visualizer.SUCCESS) return null
         // La mesure reste figée sur sa dernière valeur pendant un silence : la forme d'onde, elle, s'aplatit.
-        if (waveform.all { it == SILENT_SAMPLE }) return if (nowMs - lastSignalMs > NO_SIGNAL_MS) null else 0f
-        lastSignalMs = nowMs
+        if (waveform.all { it == SILENT_SAMPLE }) return if (clock.signalLost(nowMs)) null else 0f
+        clock.heard(nowMs)
         if (visualizer.getMeasurementPeakRms(measurement) != Visualizer.SUCCESS) return null
         return normalizer.normalize(measurement.mRms, elapsed)
     }
@@ -153,10 +184,7 @@ internal class AudioLevelMeter private constructor(
 
     companion object {
         /** `null` si l'appareil refuse l'accès au mixage de sortie : les aiguilles restent simulées. */
-        fun open(
-            nowMs: Long,
-            outputDelay: () -> Long,
-        ): AudioLevelMeter? =
+        fun open(outputDelay: () -> Long): AudioLevelMeter? =
             runCatching {
                 val visualizer = Visualizer(0)
                 try {
@@ -166,7 +194,7 @@ internal class AudioLevelMeter private constructor(
                     visualizer.scalingMode = Visualizer.SCALING_MODE_NORMALIZED
                     visualizer.measurementMode = Visualizer.MEASUREMENT_MODE_PEAK_RMS
                     visualizer.enabled = true
-                    AudioLevelMeter(visualizer, outputDelay, nowMs)
+                    AudioLevelMeter(visualizer, outputDelay)
                 } catch (failure: RuntimeException) {
                     visualizer.release()
                     throw failure

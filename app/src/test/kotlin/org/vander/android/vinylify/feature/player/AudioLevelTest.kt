@@ -2,6 +2,7 @@ package org.vander.android.vinylify.feature.player
 
 import android.media.AudioDeviceInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -67,5 +68,37 @@ class AudioLevelTest {
     @Test
     fun `un silence ramene les aiguilles a zero malgre l'aleatoire`() {
         assertEquals(0f, meteredTarget(0f, 1.18f), 0f)
+    }
+
+    @Test
+    fun `un silence qui dure rend la main aux aiguilles simulees`() {
+        // Les images de Compose sont datées sur l'horloge monotone : après une nuit de veille, elle
+        // a des heures de retard sur elapsedRealtime. Seules comptent les heures reçues en relevé.
+        val clock = SignalClock()
+        val start = 5_000_000L
+
+        clock.tick(start)
+        assertFalse(clock.signalLost(start + 2_000))
+        clock.tick(start + 3_100)
+        assertTrue(clock.signalLost(start + 3_100))
+    }
+
+    @Test
+    fun `un son entendu repousse le repli`() {
+        val clock = SignalClock()
+        clock.tick(0)
+        clock.heard(2_000)
+
+        assertFalse(clock.signalLost(4_000))
+        assertTrue(clock.signalLost(5_100))
+    }
+
+    @Test
+    fun `le premier releve ne compte aucun temps ecoule, et le temps ne recule jamais`() {
+        val clock = SignalClock()
+
+        assertEquals(0L, clock.tick(123_456_789))
+        assertEquals(33L, clock.tick(123_456_822))
+        assertEquals(0L, clock.tick(123_456_800))
     }
 }

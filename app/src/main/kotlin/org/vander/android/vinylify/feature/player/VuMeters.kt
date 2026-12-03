@@ -182,7 +182,7 @@ fun VuMeters(
         val audio = context.getSystemService(AudioManager::class.java)
         meter =
             if (listening) {
-                AudioLevelMeter.open(SystemClock.elapsedRealtime()) {
+                AudioLevelMeter.open {
                     outputDelayMs(audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type })
                 }
             } else {
