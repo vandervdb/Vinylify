@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import org.vander.android.vinylify.feature.home.HomeFilter
 import org.vander.android.vinylify.util.logFailure
@@ -41,6 +42,8 @@ data class LibraryUiState(
     val rows: List<LibraryRow> = emptyList(),
     val likedCount: Int? = null,
     val selectedFilter: HomeFilter = HomeFilter.All,
+    /** Faux tant que les trois listes n'ont pas répondu : une liste vide n'est alors pas encore « vide ». */
+    val isLoaded: Boolean = false,
 )
 
 /**
@@ -60,15 +63,16 @@ class LibraryViewModel
 
         private val filter = MutableStateFlow(HomeFilter.All)
         private val likedCount = MutableStateFlow<Int?>(null)
+        private val loaded = MutableStateFlow(false)
+        private val selection = combine(filter, likedCount, loaded) { f, liked, done -> Triple(f, liked, done) }
 
         val state: StateFlow<LibraryUiState> =
             combine(
                 spotify.savedAlbums,
                 spotify.playlists,
                 spotify.followedArtists,
-                filter,
-                likedCount,
-            ) { albums, playlists, artists, selected, liked ->
+                selection,
+            ) { albums, playlists, artists, (selected, liked, done) ->
                 val albumRows =
                     albums.items.map {
                         LibraryRow(it.id, ContentKind.Album, it.name, spotifyImageUrl(it.cover?.url), detail = it.artistNames)
@@ -89,15 +93,19 @@ class LibraryViewModel
                         },
                     likedCount = liked,
                     selectedFilter = selected,
+                    isLoaded = done,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
         init {
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
-                launch { spotify.refreshSavedAlbums() }
-                launch { spotify.refreshPlaylists() }
-                launch { spotify.refreshFollowedArtists() }
+                listOf(
+                    launch { spotify.refreshSavedAlbums() },
+                    launch { spotify.refreshPlaylists() },
+                    launch { spotify.refreshFollowedArtists() },
+                ).joinAll()
+                loaded.value = true
                 likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
             }
         }
