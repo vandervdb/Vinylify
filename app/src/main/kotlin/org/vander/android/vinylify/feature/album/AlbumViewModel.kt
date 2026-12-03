@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,19 +39,24 @@ class AlbumViewModel
         private val _state = MutableStateFlow<DetailState<AlbumDetail>>(DetailState.Loading)
         val state: StateFlow<DetailState<AlbumDetail>> = _state.asStateFlow()
 
+        private var loadJob: Job? = null
+
         init {
             load()
         }
 
         fun load() {
+            // Deux « Réessayer » rapprochés : la réponse de la première ne doit pas écraser celle de la seconde.
+            loadJob?.cancel()
             _state.value = DetailState.Loading
-            viewModelScope.launch {
-                _state.value =
-                    spotify.album(albumId).logFailure(log) { "Album $albumId failed to load" }.fold(
-                        onSuccess = { DetailState.Loaded(it) },
-                        onFailure = { DetailState.Failed },
-                    )
-            }
+            loadJob =
+                viewModelScope.launch {
+                    _state.value =
+                        spotify.album(albumId).logFailure(log) { "Album $albumId failed to load" }.fold(
+                            onSuccess = { DetailState.Loaded(it) },
+                            onFailure = { DetailState.Failed },
+                        )
+                }
         }
 
         fun playAlbum() {
