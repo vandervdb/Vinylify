@@ -153,6 +153,7 @@
     <!-- Paroles (source : LRCLIB) -->
     <string name="lyrics_title">Paroles</string>
     <string name="player_open_lyrics">Paroles</string>
+    <string name="player_lyrics_back">Revenir à la platine</string>
     <string name="content_desc_close_lyrics">Fermer les paroles</string>
     <string name="lyrics_loading">Recherche des paroles…</string>
     <string name="lyrics_not_found">Pas de paroles pour ce titre</string>

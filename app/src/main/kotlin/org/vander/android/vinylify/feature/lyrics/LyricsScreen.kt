@@ -104,14 +104,24 @@ fun LyricsScreen(
             }
         }
 
-        when (state) {
-            LyricsState.Loading -> Message(stringResource(R.string.lyrics_loading), onClose)
-            LyricsState.NotFound -> Message(stringResource(R.string.lyrics_not_found), onClose)
-            LyricsState.Failed -> Message(stringResource(R.string.lyrics_failed), onClose)
-            LyricsState.Instrumental -> Message(stringResource(R.string.lyrics_instrumental), onClose)
-            is LyricsState.Plain -> PlainLyrics(state.text, onClose)
-            is LyricsState.Synced -> SyncedLyrics(state.lines, nowPlaying, onClose)
-        }
+        LyricsBody(state, nowPlaying, onDismiss = onClose)
+    }
+}
+
+/** Le texte des paroles seul, sans en-tête : la modale l'enveloppe, le Lecteur paysage le pose à la place de la platine. */
+@Composable
+internal fun LyricsBody(
+    state: LyricsState,
+    nowPlaying: NowPlaying?,
+    onDismiss: () -> Unit,
+) {
+    when (state) {
+        LyricsState.Loading -> Message(stringResource(R.string.lyrics_loading), onDismiss)
+        LyricsState.NotFound -> Message(stringResource(R.string.lyrics_not_found), onDismiss)
+        LyricsState.Failed -> Message(stringResource(R.string.lyrics_failed), onDismiss)
+        LyricsState.Instrumental -> Message(stringResource(R.string.lyrics_instrumental), onDismiss)
+        is LyricsState.Plain -> PlainLyrics(state.text, onDismiss)
+        is LyricsState.Synced -> SyncedLyrics(state.lines, nowPlaying, onDismiss)
     }
 }
 

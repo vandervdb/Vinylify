@@ -48,6 +48,21 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.selected
+import android.content.res.Configuration
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.displayCutoutPadding
+import org.vander.android.vinylify.designsystem.VinylCopperSoft
+import org.vander.android.vinylify.feature.lyrics.LyricsBody
 import org.vander.android.vinylify.designsystem.VotDimens.Deck
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -235,48 +250,50 @@ fun PlayerScreen(
 ) {
     // Dit à la platine de quel côté sortir la pochette quand un bouton change de titre.
     val skipAnimation = rememberSkipAnimationState()
-    Column(
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // En paysage, les paroles prennent la place de la platine au lieu d'ouvrir leur modale. Gardé à la rotation.
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
+    val toggleLyrics = { showLyrics = !showLyrics }
+    val screen =
         Modifier
             .fillMaxSize()
-            .verticalSwipe(onSwipeDown = onClose, onSwipeUp = onOpenLyrics)
+            .verticalSwipe(onSwipeDown = onClose, onSwipeUp = if (landscape) toggleLyrics else onOpenLyrics)
             .background(MaterialTheme.colorScheme.background)
             .drawGrainOverlay(alpha = 0.82f)
             .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        IconButton(onClick = onClose, modifier = Modifier.padding(start = VotDimens.screenPadding)) {
-            Icon(
-                Icons.Filled.KeyboardArrowDown,
-                contentDescription = stringResource(R.string.content_desc_close_player),
-                tint = VinylTextEmphasis,
-            )
-        }
+            .navigationBarsPadding()
+            // En paysage, l'encoche de la caméra passe sur un côté.
+            .displayCutoutPadding()
 
-        if (nowPlaying == null) {
+    if (landscape) HideSystemBars()
+
+    if (nowPlaying == null) {
+        Column(screen) {
+            CloseButton(onClose, Modifier.padding(start = VotDimens.screenPadding))
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.player_nothing_playing), color = VinylTextMuted)
             }
-            return@Column
         }
+        return
+    }
 
-        // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
-        // au-dessus de la platine, entre les deux blocs et sous les boutons.
-        Spacer(Modifier.height(VotDimens.space20))
-        // Balayage de la pochette : gauche = suivant, droite = précédent. Les boutons du bas gardent
-        // leur sens habituel (le précédent y redémarre le titre passé 3 s).
-        // Position visée au bras, montrée aussi par les temps. Remise à zéro à chaque titre.
-        val scrub = remember(nowPlaying.track) { ScrubState() }
-        // Gardée après le relâchement jusqu'au nouvel état poussé, sinon le bras reviendrait un instant en arrière.
-        LaunchedEffect(scrub, nowPlaying) { if (!scrub.dragging) scrub.positionMs = null }
-        LaunchedEffect(scrub, scrub.dragging) {
-            if (scrub.dragging) return@LaunchedEffect
-            delay(SCRUB_HOLD_MS)
-            scrub.positionMs = null
-        }
-        // Rangée d'office à chaque nouveau titre.
-        var sleeveOpen by remember(nowPlaying.track) { mutableStateOf(false) }
-        var sounding by remember { mutableStateOf(false) }
-        BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
+    // Balayage de la pochette : gauche = suivant, droite = précédent. Les boutons du bas gardent
+    // leur sens habituel (le précédent y redémarre le titre passé 3 s).
+    // Position visée au bras, montrée aussi par les temps. Remise à zéro à chaque titre.
+    val scrub = remember(nowPlaying.track) { ScrubState() }
+    // Gardée après le relâchement jusqu'au nouvel état poussé, sinon le bras reviendrait un instant en arrière.
+    LaunchedEffect(scrub, nowPlaying) { if (!scrub.dragging) scrub.positionMs = null }
+    LaunchedEffect(scrub, scrub.dragging) {
+        if (scrub.dragging) return@LaunchedEffect
+        delay(SCRUB_HOLD_MS)
+        scrub.positionMs = null
+    }
+    // Rangée d'office à chaque nouveau titre.
+    var sleeveOpen by remember(nowPlaying.track) { mutableStateOf(false) }
+    var sounding by remember { mutableStateOf(false) }
+    BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
+
+    val turntable = @Composable { modifier: Modifier ->
         PlayerTurntable(
             riffle = riffle,
             upcoming = upcoming,
@@ -299,48 +316,16 @@ fun PlayerScreen(
             onNext = onSkipNext,
             onPrevious = onPreviousTrack,
             skipAnimation = skipAnimation,
+            modifier = modifier,
         )
-        Spacer(Modifier.height(VotDimens.space12))
-
-        Row(Modifier.padding(horizontal = VotDimens.screenPadding), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                // Inertes tant que l'ID manque (fichier local, publicité) : rien vers quoi naviguer.
-                val albumId = nowPlaying.albumId
-                val artistId = nowPlaying.artistId
-                Text(
-                    nowPlaying.title,
-                    style = DeckTitleTextStyle,
-                    color = VinylTextEmphasis,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(enabled = albumId != null) { albumId?.let(onOpenAlbum) },
-                )
-                Text(
-                    nowPlaying.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = VinylTextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(enabled = artistId != null) { artistId?.let(onOpenArtist) },
-                )
-            }
-            // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
-            val saved = isSaved == true
-            // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
-            IconButton(onClick = onToggleSave, enabled = riffle == null) {
-                Icon(
-                    if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription =
-                        stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-                    tint = if (saved) VinylCopper else VinylTextSecondary,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(VotDimens.space12))
-        Spacer(Modifier.weight(0.4f))
-        PlayerFace(nowPlaying, if (riffle != null) 0L else scrub.positionMs, sounding, Modifier.padding(horizontal = VotDimens.screenPadding))
-        Spacer(Modifier.height(VotDimens.space14))
+    }
+    val titleRow = @Composable { modifier: Modifier ->
+        TrackTitleRow(nowPlaying, isSaved, riffle == null, onToggleSave, onOpenArtist, onOpenAlbum, modifier)
+    }
+    val face = @Composable { modifier: Modifier ->
+        PlayerFace(nowPlaying, if (riffle != null) 0L else scrub.positionMs, sounding, modifier)
+    }
+    val keys = @Composable { modifier: Modifier ->
         MechanicalKeys(
             playing = !nowPlaying.isPaused,
             shuffle = nowPlaying.shuffle,
@@ -356,13 +341,172 @@ fun PlayerScreen(
                 onSkipNext()
             },
             onCycleRepeat = onCycleRepeat,
-            modifier = Modifier.padding(horizontal = VotDimens.screenPadding),
+            modifier = modifier,
         )
+    }
+
+    if (landscape) {
+        // Maquette « A · platine à gauche » : la platine garde sa place à gauche, PAROLES au-dessus d'elle ;
+        // à droite, dans l'ordre du portrait, titre, façade et touches. Pas de chevron : on ferme d'un balayage vers le bas ou par retour.
+        Row(screen.padding(horizontal = VotDimens.space20), horizontalArrangement = Arrangement.spacedBy(VotDimens.space32)) {
+            Column(Modifier.fillMaxHeight().padding(bottom = VotDimens.space8)) {
+                LyricsToggle(showLyrics, toggleLyrics)
+                val deck = Modifier.weight(1f).aspectRatio(Deck.WIDTH / Deck.HEIGHT, matchHeightConstraintsFirst = true)
+                if (showLyrics) {
+                    LyricsPanel(lyricsState, nowPlaying, onBack = toggleLyrics, modifier = deck)
+                } else {
+                    turntable(deck)
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = VotDimens.space8)) {
+                titleRow(Modifier)
+                // Façade et touches remontées : le vide se partage, une part sous les touches.
+                Spacer(Modifier.weight(1f))
+                face(Modifier)
+                Spacer(Modifier.height(VotDimens.space14))
+                keys(Modifier)
+                Spacer(Modifier.weight(0.6f))
+            }
+        }
+        return
+    }
+
+    Column(screen) {
+        CloseButton(onClose, Modifier.padding(start = VotDimens.screenPadding))
+        // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
+        // au-dessus de la platine, entre les deux blocs et sous les boutons.
+        Spacer(Modifier.height(VotDimens.space20))
+        turntable(Modifier.fillMaxWidth().padding(horizontal = VotDimens.deckMargin).aspectRatio(Deck.WIDTH / Deck.HEIGHT))
+        Spacer(Modifier.height(VotDimens.space12))
+        titleRow(Modifier.padding(horizontal = VotDimens.screenPadding))
+        Spacer(Modifier.height(VotDimens.space12))
+        Spacer(Modifier.weight(0.4f))
+        face(Modifier.padding(horizontal = VotDimens.screenPadding))
+        Spacer(Modifier.height(VotDimens.space14))
+        keys(Modifier.padding(horizontal = VotDimens.screenPadding))
 
         Spacer(Modifier.weight(1.0f))
         TextButton(onClick = onOpenLyrics, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(R.string.player_open_lyrics).uppercase(), style = DeckLabelTextStyle, color = VinylTextMuted)
         }
+    }
+}
+
+/** Masque les barres système (état et navigation) tant que le Lecteur est affiché ; un balayage depuis un bord les montre un instant. */
+@Composable
+private fun HideSystemBars() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window ?: return@DisposableEffect onDispose {}
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+@Composable
+private fun CloseButton(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClose, modifier = modifier) {
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = stringResource(R.string.content_desc_close_player),
+            tint = VinylTextEmphasis,
+        )
+    }
+}
+
+@Composable
+private fun TrackTitleRow(
+    nowPlaying: NowPlaying,
+    isSaved: Boolean?,
+    canToggleSave: Boolean,
+    onToggleSave: () -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onOpenAlbum: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            // Inertes tant que l'ID manque (fichier local, publicité) : rien vers quoi naviguer.
+            val albumId = nowPlaying.albumId
+            val artistId = nowPlaying.artistId
+            Text(
+                nowPlaying.title,
+                style = DeckTitleTextStyle,
+                color = VinylTextEmphasis,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(enabled = albumId != null) { albumId?.let(onOpenAlbum) },
+            )
+            Text(
+                nowPlaying.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = VinylTextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(enabled = artistId != null) { artistId?.let(onOpenArtist) },
+            )
+        }
+        // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
+        val saved = isSaved == true
+        // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
+        IconButton(onClick = onToggleSave, enabled = canToggleSave) {
+            Icon(
+                if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription =
+                    stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
+                tint = if (saved) VinylCopper else VinylTextSecondary,
+            )
+        }
+    }
+}
+
+/** Libellé PAROLES au-dessus de la platine, en paysage : allumé tant que les paroles la remplacent. */
+@Composable
+private fun LyricsToggle(
+    shown: Boolean,
+    onToggle: () -> Unit,
+) {
+    TextButton(
+        onClick = onToggle,
+        modifier = Modifier.semantics { selected = shown },
+    ) {
+        Text(
+            stringResource(R.string.player_open_lyrics).uppercase(),
+            style = DeckLabelTextStyle,
+            color = if (shown) VinylCopperSoft else VinylTextMuted,
+        )
+    }
+}
+
+/** Les paroles à la place de la platine, à sa taille ; un toucher ramène la platine. */
+@Composable
+private fun LyricsPanel(
+    lyricsState: LyricsState,
+    nowPlaying: NowPlaying,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier
+            .clip(shape)
+            .background(VinylSurfaceHigh)
+            .border(1.dp, VinylOutline, shape)
+            .clickable(onClickLabel = stringResource(R.string.player_lyrics_back), onClick = onBack),
+    ) {
+        LyricsBody(lyricsState, nowPlaying, onDismiss = onBack)
     }
 }
 
@@ -407,6 +551,7 @@ private fun PlayerTurntable(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     skipAnimation: SkipAnimationState,
+    modifier: Modifier = Modifier,
 ) {
     val position = rememberLivePosition(nowPlaying)
     val shown = scrub.positionMs ?: position
@@ -456,12 +601,10 @@ private fun PlayerTurntable(
         )
 
     // Au-dessus du titre : la pochette qui tourne déborde de la platine par le bas.
+    // [modifier] en fixe la taille, au rapport Deck.WIDTH / Deck.HEIGHT.
     BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .zIndex(1f)
-            .padding(horizontal = VotDimens.deckMargin)
-            .aspectRatio(Deck.WIDTH / Deck.HEIGHT)
             .onSizeChanged { deckWidthPx = it.width.toFloat() }
             .then(armDrag)
             .sleeveTap(
