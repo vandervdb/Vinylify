@@ -48,7 +48,11 @@ jobs:
         run: |
           [ -n "$GOOGLE_SERVICES_JSON_BASE64" ] || { echo "::error::secret GOOGLE_SERVICES_JSON_BASE64 manquant"; exit 1; }
           [ -n "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || { echo "::error::secret FIREBASE_SERVICE_ACCOUNT_JSON manquant"; exit 1; }
-          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+          # Le secret est du base64 attendu ; un JSON collé tel quel (il commence par « { ») est accepté aussi.
+          case "$GOOGLE_SERVICES_JSON_BASE64" in
+            "{"*) printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" > app/google-services.json ;;
+            *) echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json ;;
+          esac
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-key.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
 
