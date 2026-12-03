@@ -6,6 +6,7 @@ import coil.ImageLoaderFactory
 import com.google.firebase.FirebaseApp
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.google.firebase.perf.FirebasePerformance
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ class MainApplication :
         val enabled = !BuildConfig.DEBUG
         FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enabled
         FirebaseAnalytics.getInstance(this).setAnalyticsCollectionEnabled(enabled)
+        FirebasePerformance.getInstance().isPerformanceCollectionEnabled = enabled
     }
 
     override fun newImageLoader(): ImageLoader = coverImageLoader(this)

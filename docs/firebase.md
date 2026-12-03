@@ -1,9 +1,9 @@
-# Firebase (Crashlytics, Analytics, App Distribution)
+# Firebase (Crashlytics, Analytics, Performance, App Distribution)
 
 ## Une seule fois, dans la console Firebase
 1. Créer le projet, puis y ajouter l'app Android `org.vander.android.vinylify`.
 2. Télécharger `google-services.json` et le placer dans `app/` (ignoré par git).
-3. Activer Crashlytics et Analytics ; activer App Distribution et créer le groupe `vinylify-tests` (son alias est ce que `FIREBASE_TESTER_GROUPS` attend).
+3. Activer Crashlytics, Analytics et Performance Monitoring ; activer App Distribution et créer le groupe `vinylify-tests` (son alias est ce que `FIREBASE_TESTER_GROUPS` attend).
 4. Créer un compte de service (rôle « Firebase App Distribution Admin ») et télécharger sa clé JSON.
 
 Sans `google-services.json`, les plugins Firebase ne sont pas appliqués : le build reste possible.

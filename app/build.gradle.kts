@@ -15,6 +15,7 @@ val hasFirebaseConfig = file("google-services.json").exists()
 if (hasFirebaseConfig) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
+    apply(plugin = "com.google.firebase.firebase-perf")
 }
 
 // CLIENT_ID : variable d'environnement d'abord, local.properties sinon. Jamais commité.
@@ -117,6 +118,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.perf)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
