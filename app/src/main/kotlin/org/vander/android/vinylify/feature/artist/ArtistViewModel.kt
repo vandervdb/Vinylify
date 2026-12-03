@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,9 @@ class ArtistViewModel
         private val _followFailed = MutableStateFlow(false)
         val followFailed: StateFlow<Boolean> = _followFailed.asStateFlow()
 
+        private var loadJob: Job? = null
+        private var followJob: Job? = null
+
         init {
             load()
             viewModelScope.launch {
@@ -51,29 +55,35 @@ class ArtistViewModel
         }
 
         fun toggleFollow() {
+            // Un second appui pendant la requête partirait avec le même état de départ et annulerait le premier.
+            if (followJob?.isActive == true) return
             val target = _isFollowing.value?.not() ?: return
-            viewModelScope.launch {
-                _followFailed.value = false
-                spotify.setFollowingArtist(artistId, target).logFailure(log) { "Set following=$target on $artistId failed" }.fold(
-                    onSuccess = {
-                        _isFollowing.value = target
-                        // Accueil, Bibliothèque et Réglages lisent `followedArtists` : on les met à jour.
-                        spotify.refreshFollowedArtists()
-                    },
-                    onFailure = { _followFailed.value = true },
-                )
-            }
+            followJob =
+                viewModelScope.launch {
+                    _followFailed.value = false
+                    spotify.setFollowingArtist(artistId, target).logFailure(log) { "Set following=$target on $artistId failed" }.fold(
+                        onSuccess = {
+                            _isFollowing.value = target
+                            // Accueil, Bibliothèque et Réglages lisent `followedArtists` : on les met à jour.
+                            spotify.refreshFollowedArtists()
+                        },
+                        onFailure = { _followFailed.value = true },
+                    )
+                }
         }
 
         fun load() {
+            // Deux « Réessayer » rapprochés : la réponse de la première ne doit pas écraser celle de la seconde.
+            loadJob?.cancel()
             _state.value = DetailState.Loading
-            viewModelScope.launch {
-                _state.value =
-                    spotify.artist(artistId).logFailure(log) { "Artist $artistId failed to load" }.fold(
-                        onSuccess = { DetailState.Loaded(it) },
-                        onFailure = { DetailState.Failed },
-                    )
-            }
+            loadJob =
+                viewModelScope.launch {
+                    _state.value =
+                        spotify.artist(artistId).logFailure(log) { "Artist $artistId failed to load" }.fold(
+                            onSuccess = { DetailState.Loaded(it) },
+                            onFailure = { DetailState.Failed },
+                        )
+                }
         }
 
         fun playArtist() {
