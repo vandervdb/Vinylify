@@ -139,7 +139,7 @@ fun AppRoot(session: SessionViewModel) {
                             nowPlaying = nowPlaying,
                             connection = connection,
                             isSaved = isSaved,
-                            onOpen = { navController.navigate(PlayerRoute) },
+                            onOpen = { navController.navigate(PlayerRoute()) },
                             onTogglePlayPause = player::togglePlayPause,
                             onToggleSave = player::toggleSave,
                             onSeek = player::seekTo,

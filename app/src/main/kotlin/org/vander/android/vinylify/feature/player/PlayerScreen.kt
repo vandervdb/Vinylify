@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.player
 
+import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.EnterExitState
@@ -8,7 +9,6 @@ import org.vander.android.vinylify.navigation.LocalPlayerCoverKey
 import org.vander.android.vinylify.navigation.CRATE_TO_PLAYER_MS
 import org.vander.android.vinylify.navigation.CRATE_COVER_KEY
 import org.vander.android.vinylify.navigation.crateToPlayerEnter
-import org.vander.android.vinylify.feature.crate.CrateRoute
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.compose.foundation.background
 import org.vander.spotify.model.Track
@@ -159,7 +159,10 @@ import org.vander.spotify.android.NowPlaying
  * ne lui donne ni dock ni MiniPlayer. Le `⌄` en haut à gauche encode ce registre.
  */
 @Serializable
-object PlayerRoute
+data class PlayerRoute(
+    /** Ouvert par « Lecture » dans le Bac : il se referme de lui-même. Pas par le MiniPlayer, même sur le Bac. */
+    val fromCrate: Boolean = false,
+)
 
 fun NavGraphBuilder.playerNavGraph(
     playerOwner: @Composable (NavBackStackEntry) -> PlayerViewModel,
@@ -168,10 +171,9 @@ fun NavGraphBuilder.playerNavGraph(
     onOpenLyrics: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
-    openedFromCrate: @Composable (NavBackStackEntry) -> Boolean,
 ) {
     composable<PlayerRoute>(
-        enterTransition = { if (initialState.destination.hasRoute(CrateRoute::class)) crateToPlayerEnter() else playerEnter() },
+        enterTransition = { if (targetState.toRoute<PlayerRoute>().fromCrate) crateToPlayerEnter() else playerEnter() },
         popExitTransition = { playerExit() },
         // La page suivante se superpose au Lecteur : il reste en place dessous, sans fondu.
         exitTransition = { ExitTransition.None },
@@ -188,17 +190,24 @@ fun NavGraphBuilder.playerNavGraph(
         val layoutModel = hiltViewModel<LandscapeLayoutViewModel>(entry)
         val landscapeLayout by layoutModel.layout.collectAsStateWithLifecycle()
         val sleep by layoutModel.sleep.collectAsStateWithLifecycle()
-        val fromCrate = openedFromCrate(entry)
+        val fromCrate = remember(entry) { entry.toRoute<PlayerRoute>().fromCrate }
         val coverKey = if (fromCrate) CRATE_COVER_KEY else PLAYER_COVER_KEY
-        // Venu du Bac par « Écouter » : le Lecteur se referme de lui-même, un instant après l'arrivée du disque.
+        // Venu du Bac par « Écouter » : le Lecteur se referme de lui-même, un instant après l'arrivée du disque,
+        // mais pas sous le nez de la demande de permission micro.
+        val vuPermissionPending = remember { mutableStateOf(false) }
         val currentClose by rememberUpdatedState(onClose)
         LaunchedEffect(entry) {
             if (!fromCrate) return@LaunchedEffect
             snapshotFlow { transition.currentState == EnterExitState.Visible }.first { it }
             delay(CRATE_RETURN_DELAY_MS)
+            snapshotFlow { vuPermissionPending.value }.first { !it }
             currentClose()
         }
-        CompositionLocalProvider(LocalDestinationScope provides this, LocalPlayerCoverKey provides coverKey) {
+        CompositionLocalProvider(
+            LocalDestinationScope provides this,
+            LocalPlayerCoverKey provides coverKey,
+            LocalVuPermissionPending provides vuPermissionPending,
+        ) {
         PlayerScreen(
             // Pendant un saut dans la file, l'écran reste sur le titre de départ.
             nowPlaying = queueJump?.from ?: nowPlaying,
