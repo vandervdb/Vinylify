@@ -114,6 +114,7 @@ fun SearchContent(
 
         when {
             state.status == SearchStatus.Failed -> Message(stringResource(R.string.search_error))
+            state.status == SearchStatus.Loading && state.results.isEmpty -> Message(stringResource(R.string.detail_loading))
             state.status == SearchStatus.Idle -> Message(stringResource(R.string.search_empty_hint))
             state.status == SearchStatus.Done && state.results.isEmpty ->
                 Message(stringResource(R.string.search_no_results, state.query))
