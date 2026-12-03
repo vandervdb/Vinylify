@@ -168,5 +168,100 @@
     <string name="content_desc_crate_previous">Previous record</string>
     <string name="crate_loading_progress">%1$d / %2$d</string>
     <string name="content_desc_liked">Liked song</string>
+    <string name="nav_label_search">Search</string>
+    <string name="nav_label_library">Library</string>
+    <plurals name="home_count_all">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="home_count_albums">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <plurals name="home_count_playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="home_count_artists">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
+    <string name="mini_idle_connecting">Connecting to Spotify…</string>
+    <string name="mini_idle_connected">Start a record from Spotify</string>
+    <string name="mini_idle_failed">Open the Spotify app to listen</string>
+    <string name="player_nothing_playing">Nothing playing</string>
+    <string name="content_desc_close_player">Close player</string>
+    <string name="content_desc_shuffle">Shuffle</string>
+    <string name="content_desc_previous">Previous track</string>
+    <string name="content_desc_next">Next track</string>
+    <string name="content_desc_repeat">Repeat</string>
+    <string name="library_title">Library</string>
+    <string name="library_liked_title">Liked songs</string>
+    <string name="library_sub_album">Album · %1$s</string>
+    <string name="library_sub_album_plain">Album</string>
+    <string name="library_sub_artist">Followed artist</string>
+    <plurals name="library_sub_playlist">
+        <item quantity="one">Playlist · %1$d track</item>
+        <item quantity="other">Playlist · %1$d tracks</item>
+    </plurals>
+    <plurals name="library_sub_liked">
+        <item quantity="one">Playlist · %1$d track</item>
+        <item quantity="other">Playlist · %1$d tracks</item>
+    </plurals>
+    <string name="profile_connected">Signed in with Spotify</string>
+    <string name="profile_connected_premium">Signed in with Spotify · Premium</string>
+    <string name="profile_stat_albums">Albums</string>
+    <string name="profile_stat_liked">Liked</string>
+    <string name="profile_stat_following">Following</string>
+    <string name="profile_account">Spotify account</string>
+    <string name="profile_account_manage">Manage ›</string>
+    <string name="profile_sign_out">Sign out</string>
+    <string name="lyrics_title">Lyrics</string>
+    <string name="player_open_lyrics">Lyrics</string>
+    <string name="content_desc_close_lyrics">Close lyrics</string>
+    <string name="lyrics_loading">Looking for lyrics…</string>
+    <string name="lyrics_not_found">No lyrics for this track</string>
+    <string name="lyrics_failed">Lyrics could not be loaded</string>
+    <string name="lyrics_instrumental">Instrumental track</string>
+    <string name="search_title">Search</string>
+    <string name="search_hint">Track, album, artist…</string>
+    <string name="search_empty_hint">Search for a track, an album, an artist or a playlist.</string>
+    <string name="search_no_results">No results for “%1$s”</string>
+    <string name="search_error">Search failed. Try again.</string>
+    <string name="search_section_albums">Albums</string>
+    <string name="search_section_artists">Artists</string>
+    <string name="search_section_playlists">Playlists</string>
+    <string name="search_section_tracks">Tracks</string>
+    <string name="search_artist_sub">Artist</string>
+    <string name="content_desc_back">Back</string>
+    <string name="detail_loading">Loading…</string>
+    <string name="detail_error">This screen could not be loaded.</string>
+    <string name="action_listen">Play</string>
+    <string name="album_kind">Album</string>
+    <plurals name="album_summary">
+        <item quantity="one">%1$d track · %2$d min</item>
+        <item quantity="other">%1$d tracks · %2$d min</item>
+    </plurals>
+    <plurals name="artist_albums_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <string name="artist_top_tracks">Popular tracks</string>
+    <string name="artist_albums">Albums</string>
+    <string name="artist_follow">Follow</string>
+    <string name="artist_following">Following</string>
+    <string name="artist_follow_failed">Could not update follow status right now.</string>
+    <string name="playlist_kind">Playlist</string>
+    <plurals name="playlist_summary">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_sign_out_title">Sign out?</string>
+    <string name="settings_sign_out_message">You will need to sign in to Spotify again to get your library back.</string>
+    <string name="settings_cancel">Cancel</string>
     <string name="library_empty">Nothing to show here yet.</string>
 </resources>
