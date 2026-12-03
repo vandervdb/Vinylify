@@ -131,6 +131,16 @@ fun LibraryContent(
             if (showLiked && liked != null) {
                 item(key = "liked") { LikedRow(liked, onLikedClick) }
             }
+            if (state.rows.isEmpty() && state.isLoaded) {
+                item(key = "empty") {
+                    Text(
+                        stringResource(R.string.library_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = VinylTextSecondary,
+                        modifier = Modifier.fillMaxWidth().padding(top = VotDimens.space30),
+                    )
+                }
+            }
             items(state.rows, key = { "${it.kind}:${it.id}" }) { row ->
                 Row(
                     Modifier
