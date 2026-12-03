@@ -6,6 +6,8 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import android.content.Context
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
@@ -106,6 +108,10 @@ private const val STEPS_PER_READ = 2
 private const val METER_FLOOR = 0.03f
 private const val METER_SPAN = 0.88f
 
+/** Retient que la permission a déjà été proposée d'office. Fichier exclu des sauvegardes : voir `backup_rules.xml`. */
+private const val VU_PREFS = "vu_meters"
+private const val PERMISSION_OFFERED = "permission_offered"
+
 /** Silence marqué entre deux titres : le temps que les aiguilles retombent à zéro. */
 private const val TRACK_GAP_MS = 900L
 
@@ -159,8 +165,9 @@ internal fun meteredTarget(
  * Deux VU-mètres à aiguille, rétroéclairés en ambre. La lampe chauffe en douceur quand la lecture
  * démarre et reste en veilleuse sinon. L'animation s'arrête quand tout est au repos.
  *
- * Les aiguilles suivent le son réel une fois la permission accordée, en touchant les cadrans ; sans
- * elle, ou quand le son sort d'un autre appareil, elles sont simulées.
+ * Les aiguilles suivent le son réel une fois la permission accordée, proposée d'office à la première
+ * lecture puis en touchant les cadrans ; sans elle, ou quand le son sort d'un autre appareil, elles
+ * sont simulées.
  *
  * @param playing la lecture est en cours : la lampe s'allume.
  * @param sounding l'aiguille du bras est posée : les aiguilles bougent.
@@ -223,8 +230,18 @@ fun rememberVuMeterState(
     var explaining by remember { mutableStateOf(false) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowedState.value = it }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val inFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val prefs = remember { context.getSharedPreferences(VU_PREFS, Context.MODE_PRIVATE) }
+    LaunchedEffect(playing, inFront) {
+        if (playing && inFront && !allowedState.value && !prefs.getBoolean(PERMISSION_OFFERED, false)) explaining = true
+    }
+    // Retenu à la réponse et non à l'affichage : une rotation ne fait pas perdre la question.
+    val answer = {
+        explaining = false
+        prefs.edit { putBoolean(PERMISSION_OFFERED, true) }
+    }
     // La mesure n'est ouverte que pendant la lecture, écran au premier plan.
-    val listening = allowedState.value && playing && lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val listening = allowedState.value && playing && inFront
     var meter by remember { mutableStateOf<AudioLevelMeter?>(null) }
     DisposableEffect(listening) {
         val audio = context.getSystemService(AudioManager::class.java)
@@ -276,17 +293,17 @@ fun rememberVuMeterState(
 
     if (explaining) {
         AlertDialog(
-            onDismissRequest = { explaining = false },
+            onDismissRequest = answer,
             title = { Text(stringResource(R.string.vu_permission_title)) },
             text = { Text(stringResource(R.string.vu_permission_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    explaining = false
+                    answer()
                     request.launch(Manifest.permission.RECORD_AUDIO)
                 }) { Text(stringResource(R.string.vu_permission_confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { explaining = false }) { Text(stringResource(R.string.vu_permission_dismiss)) }
+                TextButton(onClick = answer) { Text(stringResource(R.string.vu_permission_dismiss)) }
             },
         )
     }

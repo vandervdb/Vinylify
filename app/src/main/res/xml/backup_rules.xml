@@ -4,9 +4,11 @@
    Le jeton Spotify est chiffré (EncryptedTokenStore) par une clé maître de l'Android Keystore, qui
    ne voyage pas avec une sauvegarde : le fichier restauré serait illisible, autant ne pas
    l'envoyer. L'ancien fichier en clair est exclu aussi, au cas où il subsisterait.
+   vu_meters.xml est exclu pour que la permission micro soit reproposée après une réinstallation.
 -->
 <full-backup-content>
     <exclude domain="file" path="datastore/spotify_token_encrypted.preferences_pb" />
     <exclude domain="file" path="datastore/spotify_session.preferences_pb" />
     <exclude domain="sharedpref" path="vinylotech_keyset_prefs.xml" />
+    <exclude domain="sharedpref" path="vu_meters.xml" />
 </full-backup-content>
