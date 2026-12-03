@@ -4,16 +4,19 @@
    l'Android Keystore, qui ne voyage ni avec la sauvegarde cloud ni avec un transfert d'appareil :
    le fichier restauré serait illisible. On exclut le fichier chiffré, le keyset Tink qui l'accompagne
    et l'ancien fichier en clair (DataStoreTokenStore de la lib), au cas où il subsisterait.
+   vu_meters.xml est exclu pour que la permission micro soit reproposée après une réinstallation.
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="datastore/spotify_token_encrypted.preferences_pb" />
         <exclude domain="file" path="datastore/spotify_session.preferences_pb" />
         <exclude domain="sharedpref" path="vinylotech_keyset_prefs.xml" />
+        <exclude domain="sharedpref" path="vu_meters.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/spotify_token_encrypted.preferences_pb" />
         <exclude domain="file" path="datastore/spotify_session.preferences_pb" />
         <exclude domain="sharedpref" path="vinylotech_keyset_prefs.xml" />
+        <exclude domain="sharedpref" path="vu_meters.xml" />
     </device-transfer>
 </data-extraction-rules>
