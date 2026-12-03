@@ -27,6 +27,10 @@ val spotifyClientId: String =
             }.getProperty("CLIENT_ID")
         ?: ""
 
+if (spotifyClientId.isBlank()) {
+    logger.warn("SPOTIFY_CLIENT_ID est vide : la connexion à Spotify échouera dans ce build.")
+}
+
 android {
     namespace = "org.vander.android.vinylify"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -35,7 +39,8 @@ android {
         applicationId = "org.vander.android.vinylify"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        // Chaque build de CI a un numéro croissant : un APK ne s'installe pas par-dessus un code égal ou plus haut.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
 
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
