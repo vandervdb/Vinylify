@@ -4,13 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -27,15 +28,15 @@ import javax.inject.Inject
 /**
  * @property userName `null` tant que le profil n'est pas chargé.
  * @property isPremium `null` si l'offre est inconnue ; la mention « Premium » n'est alors pas affichée.
- * @property likedCount `null` tant que le total n'est pas connu : un « 0 » mentirait.
+ * @property likedCount `null` tant que le total n'est pas connu : un « 0 » mentirait. Même chose pour [albumCount] et [followingCount].
  */
 data class SettingsUiState(
     val userName: String? = null,
     val avatarUrl: String? = null,
     val isPremium: Boolean? = null,
-    val albumCount: Int = 0,
+    val albumCount: Int? = null,
     val likedCount: Int? = null,
-    val followingCount: Int = 0,
+    val followingCount: Int? = null,
 )
 
 /**
@@ -56,16 +57,17 @@ class SettingsViewModel
 
         private val user = MutableStateFlow<User?>(null)
         private val likedCount = MutableStateFlow<Int?>(null)
+        private val collectionsLoaded = MutableStateFlow(false)
 
         val state: StateFlow<SettingsUiState> =
-            combine(user, likedCount, spotify.savedAlbums, spotify.followedArtists) { user, liked, albums, artists ->
+            combine(user, likedCount, spotify.savedAlbums, spotify.followedArtists, collectionsLoaded) { user, liked, albums, artists, loaded ->
                 SettingsUiState(
                     userName = user?.displayName ?: user?.id?.value,
                     avatarUrl = spotifyImageUrl(user?.avatar?.url),
                     isPremium = user?.product?.let { user.isPremium },
-                    albumCount = albums.total,
+                    albumCount = albums.total.takeIf { loaded },
                     likedCount = liked,
-                    followingCount = artists.total,
+                    followingCount = artists.total.takeIf { loaded },
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
@@ -73,8 +75,15 @@ class SettingsViewModel
             viewModelScope.launch {
                 spotify.session.first { it is SessionState.Authorized }
                 // Demandés ici : ils ne sont chargés ailleurs que si la Bibliothèque a été ouverte.
-                launch { spotify.refreshSavedAlbums() }
-                launch { spotify.refreshFollowedArtists() }
+                val collections =
+                    listOf(
+                        launch { spotify.refreshSavedAlbums() },
+                        launch { spotify.refreshFollowedArtists() },
+                    )
+                launch {
+                    collections.joinAll()
+                    collectionsLoaded.value = true
+                }
                 launch {
                     likedCount.value = spotify.savedTracksTotal().logFailure(log) { "Liked tracks total failed to load" }.getOrNull()
                 }
