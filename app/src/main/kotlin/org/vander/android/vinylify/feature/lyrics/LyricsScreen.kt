@@ -114,14 +114,15 @@ internal fun LyricsBody(
     state: LyricsState,
     nowPlaying: NowPlaying?,
     onDismiss: () -> Unit,
+    compact: Boolean = false,
 ) {
     when (state) {
         LyricsState.Loading -> Message(stringResource(R.string.lyrics_loading), onDismiss)
         LyricsState.NotFound -> Message(stringResource(R.string.lyrics_not_found), onDismiss)
         LyricsState.Failed -> Message(stringResource(R.string.lyrics_failed), onDismiss)
         LyricsState.Instrumental -> Message(stringResource(R.string.lyrics_instrumental), onDismiss)
-        is LyricsState.Plain -> PlainLyrics(state.text, onDismiss)
-        is LyricsState.Synced -> SyncedLyrics(state.lines, nowPlaying, onDismiss)
+        is LyricsState.Plain -> PlainLyrics(state.text, onDismiss, compact)
+        is LyricsState.Synced -> SyncedLyrics(state.lines, nowPlaying, onDismiss, compact)
     }
 }
 
@@ -137,13 +138,18 @@ private fun Message(
 
 private val LyricsPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space20)
 
+/** Colonne étroite du Lecteur à trois colonnes : texte et marges réduits. */
+private val CompactPadding = PaddingValues(horizontal = VotDimens.space10, vertical = VotDimens.space10)
+
 @Composable
 private fun PlainLyrics(
     text: String,
     onClose: () -> Unit,
+    compact: Boolean,
 ) {
-    LazyColumn(Modifier.fillMaxSize().pullDownToDismiss(onClose), contentPadding = LyricsPadding) {
-        item { Text(text, style = MaterialTheme.typography.bodyLarge, color = VinylTextEmphasis) }
+    val style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
+    LazyColumn(Modifier.fillMaxSize().pullDownToDismiss(onClose), contentPadding = if (compact) CompactPadding else LyricsPadding) {
+        item { Text(text, style = style, color = VinylTextEmphasis) }
     }
 }
 
@@ -152,6 +158,7 @@ private fun SyncedLyrics(
     lines: List<LyricLine>,
     nowPlaying: NowPlaying?,
     onClose: () -> Unit,
+    compact: Boolean,
 ) {
     val position = if (nowPlaying != null) rememberLivePosition(nowPlaying) else 0L
     val current = currentLineIndex(lines, position)
@@ -167,14 +174,14 @@ private fun SyncedLyrics(
     LazyColumn(
         modifier = Modifier.fillMaxSize().pullDownToDismiss(onClose),
         state = listState,
-        contentPadding = LyricsPadding,
-        verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
+        contentPadding = if (compact) CompactPadding else LyricsPadding,
+        verticalArrangement = Arrangement.spacedBy(if (compact) VotDimens.space6 else VotDimens.space12),
     ) {
         itemsIndexed(lines) { index, line ->
             Text(
                 // Une ligne vide est une pause instrumentale : un repère plutôt qu'un trou.
                 text = line.text.ifBlank { "♪" },
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineSmall,
                 color = if (index == current) VinylCopperSoft else VinylTextMuted,
             )
         }

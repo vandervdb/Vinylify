@@ -184,6 +184,9 @@ fun NavGraphBuilder.playerNavGraph(
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
         val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
+        val layoutModel = hiltViewModel<LandscapeLayoutViewModel>(entry)
+        val landscapeLayout by layoutModel.layout.collectAsStateWithLifecycle()
+        val sleep by layoutModel.sleep.collectAsStateWithLifecycle()
         val fromCrate = openedFromCrate(entry)
         val coverKey = if (fromCrate) CRATE_COVER_KEY else PLAYER_COVER_KEY
         // Venu du Bac par « Écouter » : le Lecteur se referme de lui-même, un instant après l'arrivée du disque.
@@ -219,6 +222,10 @@ fun NavGraphBuilder.playerNavGraph(
             onToggleSave = viewModel::toggleSave,
             onOpenArtist = onOpenArtist,
             onOpenAlbum = onOpenAlbum,
+            landscapeLayout = landscapeLayout,
+            onLandscapeLayoutChange = layoutModel::update,
+            sleep = sleep,
+            onSleepMinutes = layoutModel::setSleepMinutes,
         )
         }
     }
@@ -247,19 +254,25 @@ fun PlayerScreen(
     onToggleSave: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
+    landscapeLayout: LandscapeLayout = LandscapeLayout(),
+    onLandscapeLayoutChange: ((LandscapeLayout) -> LandscapeLayout) -> Unit = {},
+    sleep: SleepTimerState = SleepTimerState(),
+    onSleepMinutes: (Int) -> Unit = {},
 ) {
     // Dit à la platine de quel côté sortir la pochette quand un bouton change de titre.
     val skipAnimation = rememberSkipAnimationState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    // En paysage, les paroles prennent la place de la platine au lieu d'ouvrir leur modale. Gardé à la rotation.
+    // En paysage, seul le bouton PAROLES montre les paroles, sur place au lieu de leur modale. Gardé à la rotation.
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     val toggleLyrics = { showLyrics = !showLyrics }
     val screen =
         Modifier
             .fillMaxSize()
-            .verticalSwipe(onSwipeDown = onClose, onSwipeUp = if (landscape) toggleLyrics else onOpenLyrics)
+            // En paysage, les balayages changent la mise en page : on ferme en repassant en portrait.
+            .then(if (landscape) Modifier else Modifier.verticalSwipe(onSwipeDown = onClose, onSwipeUp = onOpenLyrics))
             .background(MaterialTheme.colorScheme.background)
-            .drawGrainOverlay(alpha = 0.82f)
+            // Pas de grain la nuit : sur l'ambre éclairé des VU, il ressortait trop.
+            .drawGrainOverlay(alpha = if (landscape && landscapeLayout.format == LandscapeFormat.Night) NIGHT_GRAIN else 0.82f)
             .statusBarsPadding()
             .navigationBarsPadding()
             // En paysage, l'encoche de la caméra passe sur un côté.
@@ -293,7 +306,7 @@ fun PlayerScreen(
     var sounding by remember { mutableStateOf(false) }
     BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
 
-    val turntable = @Composable { modifier: Modifier ->
+    val turntable = @Composable { modifier: Modifier, coverModifier: Modifier ->
         PlayerTurntable(
             riffle = riffle,
             upcoming = upcoming,
@@ -317,6 +330,7 @@ fun PlayerScreen(
             onPrevious = onPreviousTrack,
             skipAnimation = skipAnimation,
             modifier = modifier,
+            coverModifier = coverModifier,
         )
     }
     val titleRow = @Composable { modifier: Modifier ->
@@ -346,28 +360,23 @@ fun PlayerScreen(
     }
 
     if (landscape) {
-        // Maquette « A · platine à gauche » : la platine garde sa place à gauche, PAROLES au-dessus d'elle ;
-        // à droite, dans l'ordre du portrait, titre, façade et touches. Pas de chevron : on ferme d'un balayage vers le bas ou par retour.
-        Row(screen.padding(horizontal = VotDimens.space20), horizontalArrangement = Arrangement.spacedBy(VotDimens.space32)) {
-            Column(Modifier.fillMaxHeight().padding(bottom = VotDimens.space8)) {
-                LyricsToggle(showLyrics, toggleLyrics)
-                val deck = Modifier.weight(1f).aspectRatio(Deck.WIDTH / Deck.HEIGHT, matchHeightConstraintsFirst = true)
-                if (showLyrics) {
-                    LyricsPanel(lyricsState, nowPlaying, onBack = toggleLyrics, modifier = deck)
-                } else {
-                    turntable(deck)
-                }
-            }
-            Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = VotDimens.space8)) {
-                titleRow(Modifier)
-                // Façade et touches remontées : le vide se partage, une part sous les touches.
-                Spacer(Modifier.weight(1f))
-                face(Modifier)
-                Spacer(Modifier.height(VotDimens.space14))
-                keys(Modifier)
-                Spacer(Modifier.weight(0.6f))
-            }
-        }
+        LandscapePlayer(
+            layout = landscapeLayout,
+            onLayoutChange = onLandscapeLayoutChange,
+            nowPlaying = nowPlaying,
+            lyricsState = lyricsState,
+            upcoming = upcoming,
+            showLyrics = showLyrics,
+            onToggleLyrics = toggleLyrics,
+            scrubMs = if (riffle != null) 0L else scrub.positionMs,
+            sounding = sounding,
+            sleep = sleep,
+            onSleepMinutes = onSleepMinutes,
+            turntable = turntable,
+            titleRow = titleRow,
+            keys = keys,
+            modifier = screen,
+        )
         return
     }
 
@@ -376,7 +385,7 @@ fun PlayerScreen(
         // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
         // au-dessus de la platine, entre les deux blocs et sous les boutons.
         Spacer(Modifier.height(VotDimens.space20))
-        turntable(Modifier.fillMaxWidth().padding(horizontal = VotDimens.deckMargin).aspectRatio(Deck.WIDTH / Deck.HEIGHT))
+        turntable(Modifier.fillMaxWidth().padding(horizontal = VotDimens.deckMargin).aspectRatio(Deck.WIDTH / Deck.HEIGHT), Modifier)
         Spacer(Modifier.height(VotDimens.space12))
         titleRow(Modifier.padding(horizontal = VotDimens.screenPadding))
         Spacer(Modifier.height(VotDimens.space12))
@@ -472,46 +481,9 @@ private fun TrackTitleRow(
     }
 }
 
-/** Libellé PAROLES au-dessus de la platine, en paysage : allumé tant que les paroles la remplacent. */
-@Composable
-private fun LyricsToggle(
-    shown: Boolean,
-    onToggle: () -> Unit,
-) {
-    TextButton(
-        onClick = onToggle,
-        modifier = Modifier.semantics { selected = shown },
-    ) {
-        Text(
-            stringResource(R.string.player_open_lyrics).uppercase(),
-            style = DeckLabelTextStyle,
-            color = if (shown) VinylCopperSoft else VinylTextMuted,
-        )
-    }
-}
-
-/** Les paroles à la place de la platine, à sa taille ; un toucher ramène la platine. */
-@Composable
-private fun LyricsPanel(
-    lyricsState: LyricsState,
-    nowPlaying: NowPlaying,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(6.dp)
-    Box(
-        modifier
-            .clip(shape)
-            .background(VinylSurfaceHigh)
-            .border(1.dp, VinylOutline, shape)
-            .clickable(onClickLabel = stringResource(R.string.player_lyrics_back), onClick = onBack),
-    ) {
-        LyricsBody(lyricsState, nowPlaying, onDismiss = onBack)
-    }
-}
-
 /** Attente maximale du nouvel état après un `seekTo` parti du bras. */
 private const val SCRUB_HOLD_MS = 1_500L
+private const val NIGHT_GRAIN = 0f
 
 /** Attente, une fois le Lecteur arrivé depuis le Bac, avant qu'il ne redescende. */
 private const val CRATE_RETURN_DELAY_MS = 1_000L
@@ -552,6 +524,7 @@ private fun PlayerTurntable(
     onPrevious: () -> Unit,
     skipAnimation: SkipAnimationState,
     modifier: Modifier = Modifier,
+    coverModifier: Modifier = Modifier,
 ) {
     val position = rememberLivePosition(nowPlaying)
     val shown = scrub.positionMs ?: position
@@ -685,7 +658,8 @@ private fun PlayerTurntable(
                             ((Deck.COVER_BOTTOM - Deck.COVER) * unitPx).roundToInt(),
                         )
                     }.sharedCover(LocalPlayerCoverKey.current, playerFlightMs(), flyOnLeave = false)
-                    .size(cover),
+                    .size(cover)
+                    .then(coverModifier),
         ) { shown ->
             TurntableCover(cover = cover, coverUrl = shown.coverUrl)
         }
@@ -878,7 +852,7 @@ private fun TurntableCover(
 
 /** Façade : voyant, compteur et durée. [scrubMs], position visée au bras, prend le pas quand elle est renseignée. */
 @Composable
-private fun PlayerFace(
+internal fun PlayerFace(
     nowPlaying: NowPlaying,
     scrubMs: Long?,
     sounding: Boolean,

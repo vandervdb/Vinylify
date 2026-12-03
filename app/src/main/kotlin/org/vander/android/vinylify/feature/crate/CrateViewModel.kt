@@ -281,6 +281,7 @@ class CrateViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val OPEN_WAIT_MS = 700L
+        // Avec la sortie du disque (350 ms), l'écran change au plus tard 850 ms après « Lecture ».
+        const val OPEN_WAIT_MS = 500L
     }
 }
