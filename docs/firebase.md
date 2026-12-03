@@ -9,6 +9,9 @@
 Sans `google-services.json`, les plugins Firebase ne sont pas appliqués : le build reste possible.
 La collecte est désactivée en debug.
 
+Les avertissements et erreurs Kermit suivent dans Crashlytics (fil d'Ariane, et erreur non fatale hors réseau
+et annulations) : voir `util/CrashReportLogWriter.kt`.
+
 ## Distribuer une build
 `FIREBASE_APP_ID` et les groupes de testeurs sont dans `fastlane/.env.default` (chargé automatiquement).
 Placer la clé du compte de service dans `fastlane/firebase-key.json`, puis :
