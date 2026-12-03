@@ -140,6 +140,7 @@ import org.vander.android.vinylify.feature.lyrics.LyricsState
 import org.vander.android.vinylify.feature.lyrics.LyricsViewModel
 import org.vander.android.vinylify.feature.lyrics.lineAt
 import org.vander.android.vinylify.designsystem.component.Tonearm
+import org.vander.android.vinylify.designsystem.component.rememberNeedleContact
 import org.vander.android.vinylify.designsystem.component.tonearmDrag
 import org.vander.android.vinylify.designsystem.modifier.drawGrainOverlay
 import androidx.compose.animation.EnterTransition
@@ -303,7 +304,8 @@ fun PlayerScreen(
     }
     // Rangée d'office à chaque nouveau titre.
     var sleeveOpen by remember(nowPlaying.track) { mutableStateOf(false) }
-    var sounding by remember { mutableStateOf(false) }
+    // Mêmes conditions que la descente du bras dans [PlayerTurntable].
+    val sounding = rememberNeedleContact(down = !nowPlaying.isPaused && riffle == null && !scrub.dragging)
     BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
 
     val turntable = @Composable { modifier: Modifier, coverModifier: Modifier ->
@@ -320,7 +322,6 @@ fun PlayerScreen(
                 sleeveOpen = false
                 onPlayUpcoming(it)
             },
-            onContact = { sounding = it },
             nowPlaying = nowPlaying,
             neighbors = neighbors,
             scrub = scrub,
@@ -514,7 +515,6 @@ private fun PlayerTurntable(
     sleeveOpen: Boolean,
     onSleeveChange: (Boolean) -> Unit,
     onPlayUpcoming: (Int) -> Unit,
-    onContact: (Boolean) -> Unit,
     nowPlaying: NowPlaying,
     neighbors: CoverNeighbors,
     scrub: ScrubState,
@@ -691,7 +691,6 @@ private fun PlayerTurntable(
             modifier = Modifier.matchParentSize(),
             held = scrub.held && riffle == null,
             dragged = scrub.dragging,
-            onContact = onContact,
         )
         if (sleeveOpen) return@BoxWithConstraints
         // Sans barre de progression, c'est par là que TalkBack lit et règle la position.

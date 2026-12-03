@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -226,6 +230,23 @@ fun Modifier.tonearmDrag(
 }
 
 /**
+ * Vrai quand l'aiguille est posée sur le disque. [down] la fait descendre ; le contact suit au bout
+ * de la course du bras, et cesse dès qu'elle se relève.
+ *
+ * Calculé à part du dessin : certains écrans montrent les VU-mètres sans le bras (paroles en
+ * paysage, écrans de nuit), et les aiguilles ne doivent pas dépendre de sa présence.
+ */
+@Composable
+fun rememberNeedleContact(down: Boolean): Boolean {
+    var contact by remember { mutableStateOf(down) }
+    LaunchedEffect(down) {
+        if (down && !contact) delay((ARM_TRAVEL_MS + ARM_DROP_MS).toLong())
+        contact = down
+    }
+    return down && contact
+}
+
+/**
  * Bras de platine posé par-dessus un disque qui dépasse d'une pochette (voir le Lecteur).
  *
  * La géométrie se déduit de la largeur du bloc, aux proportions de [Deck]. Le composant ne dessine
@@ -236,7 +257,6 @@ fun Modifier.tonearmDrag(
  *   au repos.
  * - [progress] : de 0 à 1, avancement du titre.
  * - [dragged] : le bras est tenu au doigt, levé, et suit [progress] sans animation.
- * - [onContact] : prévient quand l'aiguille touche le disque ou le quitte.
  */
 @Composable
 fun Tonearm(
@@ -245,7 +265,6 @@ fun Tonearm(
     modifier: Modifier = Modifier,
     held: Boolean = false,
     dragged: Boolean = false,
-    onContact: (Boolean) -> Unit = {},
 ) {
     val onGroove = playing || held || dragged
     val down = playing && !dragged
@@ -268,11 +287,6 @@ fun Tonearm(
         finishedListener = { if (it == 0f) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
     )
     val lift by liftState
-    val currentContact by rememberUpdatedState(onContact)
-    val currentDown by rememberUpdatedState(down)
-    LaunchedEffect(liftState) {
-        snapshotFlow { currentDown && liftState.value == 0f }.collect { currentContact(it) }
-    }
 
     Canvas(modifier) { drawTonearm(needleRadius, lift) }
 }
