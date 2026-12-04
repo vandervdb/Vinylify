@@ -1,5 +1,6 @@
 package org.vander.android.vinylify
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,6 +35,15 @@ class MainActivity : ComponentActivity() {
     /** Vrai quand l'app a été composée et mise en page une première fois (voir `setContent`). */
     private var appReady by mutableStateOf(false)
 
+    /** Voir [TaskRemovedService] : la musique s'arrête quand l'application est retirée des récentes. */
+    private fun startTaskRemovedWatcher() {
+        try {
+            startService(Intent(this, TaskRemovedService::class.java))
+        } catch (_: IllegalStateException) {
+            // Démarrage en arrière-plan refusé : sans le service, la musique continue, rien de plus.
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Avant super.onCreate : le splash système reste affiché tant que la session n'est pas
         // restaurée, pour que la destination de départ soit connue à la première composition.
@@ -42,6 +52,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { session.restoring.value || !appReady }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        startTaskRemovedWatcher()
 
         setContent {
             AndroidAppTheme {

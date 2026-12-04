@@ -57,6 +57,25 @@ class WidgetController
                 }
             }
 
+        /**
+         * Met Spotify en pause si un titre joue, application fermée ou non : appelé quand l'utilisateur
+         * retire l'application des applications récentes. Même liaison partagée que le widget.
+         */
+        suspend fun pauseIfPlaying() {
+            mutex.withLock {
+                link.retain()
+                try {
+                    withTimeoutOrNull(TOTAL_TIMEOUT_MS) {
+                        if (player.connect().isFailure) return@withTimeoutOrNull
+                        val playing = withTimeoutOrNull(STATE_TIMEOUT_MS) { player.nowPlaying.filterNotNull().first() }
+                        if (playing != null && !playing.isPaused) player.pause()
+                    }
+                } finally {
+                    link.release()
+                }
+            }
+        }
+
         private suspend fun perform(action: WidgetAction): WidgetState {
             if (player.connect().isFailure) return WidgetState.Disconnected
             // Le premier état arrive juste après la connexion, par l'abonnement.
