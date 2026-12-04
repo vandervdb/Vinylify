@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,53 +115,88 @@ fun LibraryContent(
             onSelect = onFilterSelect,
         )
 
-        // `LazyColumn` garde la première ligne visible ancrée par sa clé : la ligne « Titres likés »,
-        // insérée au-dessus une fois son total chargé, resterait hors écran sans ce retour en haut.
-        val listState = rememberLazyListState()
-        val likedVisible =
-            state.likedCount != null &&
-                (state.selectedFilter == HomeFilter.All || state.selectedFilter == HomeFilter.Playlists)
-        LaunchedEffect(likedVisible) { if (likedVisible) listState.scrollToItem(0) }
+        // Un balayage horizontal change de filtre, comme une pastille : les deux restent synchronisés.
+        val filters = HomeFilter.entries
+        val pager = rememberPagerState(initialPage = filters.indexOf(state.selectedFilter)) { filters.size }
+        LaunchedEffect(state.selectedFilter) {
+            val target = filters.indexOf(state.selectedFilter)
+            if (pager.currentPage != target) pager.animateScrollToPage(target)
+        }
+        LaunchedEffect(pager) {
+            snapshotFlow { pager.settledPage }.collect { onFilterSelect(filters[it]) }
+        }
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            key = { filters[it] },
+        ) { index ->
+            val filter = filters[index]
+            LibraryList(
+                filter = filter,
+                // Sans table (aperçus, tests) : seule la page choisie a des lignes.
+                rows = state.rowsByFilter[filter] ?: if (filter == state.selectedFilter) state.rows else emptyList(),
+                likedCount = state.likedCount,
+                isLoaded = state.isLoaded,
+                onRowClick = onRowClick,
+                onLikedClick = onLikedClick,
+            )
+        }
+    }
+}
 
-        MarqueeLazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space14),
-            verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
-        ) {
-            // Les titres likés ne sont pas une playlist dans l'API : ligne épinglée, avec sa propre page.
-            val showLiked = state.selectedFilter == HomeFilter.All || state.selectedFilter == HomeFilter.Playlists
-            val liked = state.likedCount
-            if (showLiked && liked != null) {
-                item(key = "liked") { LikedRow(liked, onLikedClick) }
+@Composable
+private fun LibraryList(
+    filter: HomeFilter,
+    rows: List<LibraryRow>,
+    likedCount: Int?,
+    isLoaded: Boolean,
+    onRowClick: (LibraryRow) -> Unit,
+    onLikedClick: () -> Unit,
+) {
+    // `LazyColumn` garde la première ligne visible ancrée par sa clé : la ligne « Titres likés »,
+    // insérée au-dessus une fois son total chargé, resterait hors écran sans ce retour en haut.
+    val listState = rememberLazyListState()
+    // Les titres likés ne sont pas une playlist dans l'API : ligne épinglée, avec sa propre page.
+    val showLiked = filter == HomeFilter.All || filter == HomeFilter.Playlists
+    val likedVisible = likedCount != null && showLiked
+    LaunchedEffect(likedVisible) { if (likedVisible) listState.scrollToItem(0) }
+
+    MarqueeLazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space14),
+        verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
+    ) {
+        if (showLiked && likedCount != null) {
+            item(key = "liked") { LikedRow(likedCount, onLikedClick) }
+        }
+        if (rows.isEmpty() && isLoaded) {
+            item(key = "empty") {
+                Text(
+                    stringResource(R.string.library_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VinylTextSecondary,
+                    modifier = Modifier.fillMaxWidth().padding(top = VotDimens.space30),
+                )
             }
-            if (state.rows.isEmpty() && state.isLoaded) {
-                item(key = "empty") {
-                    Text(
-                        stringResource(R.string.library_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = VinylTextSecondary,
-                        modifier = Modifier.fillMaxWidth().padding(top = VotDimens.space30),
-                    )
-                }
-            }
-            items(state.rows, key = { "${it.kind}:${it.id}" }) { row ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onRowClick(row) },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
-                ) {
-                    SpotifyTrackCover(
-                        modifier =
-                            Modifier.sharedCover(sharedCoverKey(row.kind, row.id))
-                                .size(COVER_SIZE)
-                                .clip(if (row.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
-                        model = row.coverUrl,
-                        memoryCacheKey = sharedCoverKey(row.kind, row.id),
-                    )
-                    RowTexts(row.title, subtitleOf(row))
-                }
+        }
+        items(rows, key = { "${it.kind}:${it.id}" }) { row ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onRowClick(row) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
+            ) {
+                SpotifyTrackCover(
+                    modifier =
+                        Modifier.sharedCover(sharedCoverKey(row.kind, row.id))
+                            .size(COVER_SIZE)
+                            .clip(if (row.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
+                    model = row.coverUrl,
+                    memoryCacheKey = sharedCoverKey(row.kind, row.id),
+                )
+                RowTexts(row.title, subtitleOf(row))
             }
         }
     }

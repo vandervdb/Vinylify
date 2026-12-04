@@ -39,7 +39,10 @@ data class LibraryRow(
  *   n'est alors pas dessinée plutôt que d'afficher un faux « 0 titre ».
  */
 data class LibraryUiState(
+    /** Les lignes du filtre choisi. */
     val rows: List<LibraryRow> = emptyList(),
+    /** Les lignes de chaque filtre : le balayage horizontal montre la page voisine avant qu'elle ne soit choisie. */
+    val rowsByFilter: Map<HomeFilter, List<LibraryRow>> = emptyMap(),
     val likedCount: Int? = null,
     val selectedFilter: HomeFilter = HomeFilter.All,
     /** Faux tant que les trois listes n'ont pas répondu : une liste vide n'est alors pas encore « vide ». */
@@ -83,14 +86,16 @@ class LibraryViewModel
                     }
                 val artistRows =
                     artists.items.map { LibraryRow(it.id, ContentKind.Artist, it.name, spotifyImageUrl(it.cover?.url)) }
+                val byFilter =
+                    mapOf(
+                        HomeFilter.All to albumRows + playlistRows + artistRows,
+                        HomeFilter.Albums to albumRows,
+                        HomeFilter.Playlists to playlistRows,
+                        HomeFilter.Artists to artistRows,
+                    )
                 LibraryUiState(
-                    rows =
-                        when (selected) {
-                            HomeFilter.All -> albumRows + playlistRows + artistRows
-                            HomeFilter.Albums -> albumRows
-                            HomeFilter.Playlists -> playlistRows
-                            HomeFilter.Artists -> artistRows
-                        },
+                    rows = byFilter.getValue(selected),
+                    rowsByFilter = byFilter,
                     likedCount = liked,
                     selectedFilter = selected,
                     isLoaded = done,
