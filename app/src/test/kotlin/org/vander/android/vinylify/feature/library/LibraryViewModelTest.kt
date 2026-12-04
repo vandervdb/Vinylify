@@ -66,6 +66,18 @@ class LibraryViewModelTest {
             }
         }
 
+    @Test
+    fun `chaque filtre a ses lignes des le depart, pour le balayage entre pages`() =
+        runTest {
+            loadedViewModel().state.test {
+                val byFilter = expectMostRecentItem().rowsByFilter
+                assertEquals(3, byFilter.getValue(HomeFilter.All).size)
+                assertEquals(listOf(ContentKind.Album), byFilter.getValue(HomeFilter.Albums).map { it.kind })
+                assertEquals(listOf(ContentKind.Playlist), byFilter.getValue(HomeFilter.Playlists).map { it.kind })
+                assertEquals(listOf(ContentKind.Artist), byFilter.getValue(HomeFilter.Artists).map { it.kind })
+            }
+        }
+
     @OptIn(ExperimentalKermitApi::class)
     @Test
     fun `la bibliotheque demande elle-meme ses albums, playlists et artistes une fois autorisee`() {
