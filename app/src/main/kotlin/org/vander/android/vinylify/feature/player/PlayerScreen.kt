@@ -185,6 +185,7 @@ fun NavGraphBuilder.playerNavGraph(
         val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+        val trackInfo by viewModel.trackInfo.collectAsStateWithLifecycle()
         val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
         val layoutModel = hiltViewModel<LandscapeLayoutViewModel>(entry)
@@ -217,6 +218,7 @@ fun NavGraphBuilder.playerNavGraph(
             neighbors = neighbors,
             lyricsState = lyricsState,
             upcoming = upcoming,
+            trackInfo = trackInfo,
             savedById = savedById,
             onOpenSleeve = viewModel::refreshUpcoming,
             onPlayUpcoming = viewModel::playUpcoming,
@@ -249,6 +251,7 @@ fun PlayerScreen(
     lyricsState: LyricsState,
     riffle: List<Sleeve>?,
     upcoming: List<Track>,
+    trackInfo: TrackInfo = TrackInfo(),
     savedById: Map<TrackId, Boolean>,
     onOpenSleeve: () -> Unit,
     onPlayUpcoming: (Int) -> Unit,
@@ -375,7 +378,9 @@ fun PlayerScreen(
             onLayoutChange = onLandscapeLayoutChange,
             nowPlaying = nowPlaying,
             lyricsState = lyricsState,
-            upcoming = upcoming,
+            trackInfo = trackInfo,
+            onOpenArtist = onOpenArtist,
+            onOpenAlbum = onOpenAlbum,
             showLyrics = showLyrics,
             onToggleLyrics = toggleLyrics,
             scrubMs = if (riffle != null) 0L else scrub.positionMs,

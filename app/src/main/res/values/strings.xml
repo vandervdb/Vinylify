@@ -153,6 +153,9 @@
     <!-- Paroles (source : LRCLIB) -->
     <string name="lyrics_title">Paroles</string>
     <string name="player_open_lyrics">Paroles</string>
+    <string name="track_fact_album">ALBUM</string>
+    <string name="track_fact_year">ANNÉE</string>
+    <string name="track_fact_artist">ARTISTE</string>
     <string name="player_lyrics_back">Ranger les paroles</string>
     <string name="night_light">Lumière</string>
     <string name="night_clock">Il est %1$s</string>
