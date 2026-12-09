@@ -1,5 +1,12 @@
 package org.vander.android.vinylify.feature.search
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import org.vander.android.vinylify.designsystem.component.MarqueeLazyGrid
 import androidx.compose.ui.platform.LocalConfiguration
@@ -104,11 +111,25 @@ fun SearchContent(
             )
         }
         val field = @Composable { m: Modifier ->
+            val keyboard = LocalSoftwareKeyboardController.current
+            val focus = LocalFocusManager.current
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             OutlinedTextField(
                 value = state.query,
                 onValueChange = onQueryChange,
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                // En paysage le clavier couvre presque tout l'écran : une flèche, dans le champ, le referme.
+                trailingIcon =
+                    if (imeVisible) {
+                        {
+                            IconButton(onClick = { focus.clearFocus(); keyboard?.hide() }) {
+                                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.content_desc_hide_keyboard))
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = m,
