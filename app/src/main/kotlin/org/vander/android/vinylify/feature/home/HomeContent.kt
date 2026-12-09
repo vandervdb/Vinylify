@@ -182,6 +182,8 @@ fun HomeContent(
                                 isSaved = resume.isSaved,
                                 onListen = onResumeListen,
                                 onToggleSave = onResumeToggleSave,
+                                // La hauteur manque : deux lignes de titre en displaySmall poussaient « Écouter » sous le mini-lecteur.
+                                titleStyle = MaterialTheme.typography.headlineLarge,
                             )
                         }
                     }
