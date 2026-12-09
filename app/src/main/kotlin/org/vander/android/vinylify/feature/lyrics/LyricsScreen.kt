@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.lyrics
 
+import org.vander.android.vinylify.feature.player.HideSystemBars
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +79,8 @@ fun LyricsScreen(
     nowPlaying: NowPlaying?,
     onClose: () -> Unit,
 ) {
+    // Plein écran, sans barres système, comme la maquette paysage.
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) HideSystemBars()
     Column(
         Modifier
             .fillMaxSize()
