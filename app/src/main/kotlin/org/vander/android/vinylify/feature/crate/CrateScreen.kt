@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.crate
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
 import androidx.annotation.StringRes
@@ -117,6 +120,7 @@ fun CrateScreen(
     modifier: Modifier = Modifier,
 ) {
     val motion = rememberCrateMotion()
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Le titre est lancé : le disque sort d'abord de sa pochette, puis le Lecteur s'ouvre depuis là.
     LaunchedEffect(openPlayer) {
         openPlayer.collect {
@@ -140,26 +144,57 @@ fun CrateScreen(
             .padding(vertical = VotDimens.space14),
         verticalArrangement = Arrangement.spacedBy(VotDimens.space14),
     ) {
-        Header(state)
-        SourceButtons(state, onSelect)
-        CrateStage(
-            records = state.records,
-            current = state.current,
-            riffle = state.riffle,
-            onDrawn = onDrawn,
-            onStep = onStep,
-            motion = motion,
-            modifier = Modifier.padding(horizontal = VotDimens.space20),
-        )
-        Caption(state)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = VotDimens.space20).height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(VotDimens.space10),
-        ) {
-            DrawKey(enabled = state.canDraw, onClick = onDraw, modifier = Modifier.weight(1f).fillMaxHeight())
-            ListenButton(enabled = state.current != null && !state.busy, onClick = onListen, modifier = Modifier.weight(1f).fillMaxHeight())
+        val stage = @Composable { m: Modifier ->
+            CrateStage(
+                records = state.records,
+                current = state.current,
+                riffle = state.riffle,
+                onDrawn = onDrawn,
+                onStep = onStep,
+                motion = motion,
+                modifier = m,
+            )
         }
-        state.problem?.let { Problem(it, onRetry) }
+        val keys = @Composable {
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(VotDimens.space10),
+            ) {
+                DrawKey(enabled = state.canDraw, onClick = onDraw, modifier = Modifier.weight(1f).fillMaxHeight())
+                ListenButton(enabled = state.current != null && !state.busy, onClick = onListen, modifier = Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        if (landscape) {
+            // Paysage : titre, pastilles et compte sur une ligne ; le bac à gauche, le disque posé et les touches à droite.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = VotDimens.space20),
+                horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CrateTitle()
+                SourceButtons(state, onSelect, Modifier.weight(1f))
+                if (!state.loading) CrateCount(state)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = VotDimens.space20),
+                horizontalArrangement = Arrangement.spacedBy(VotDimens.space20),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                stage(Modifier.weight(1f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
+                    Caption(state, horizontalPadding = 0.dp)
+                    keys()
+                    state.problem?.let { Problem(it, onRetry) }
+                }
+            }
+        } else {
+            Header(state)
+            SourceButtons(state, onSelect)
+            stage(Modifier.padding(horizontal = VotDimens.space20))
+            Caption(state)
+            Box(Modifier.padding(horizontal = VotDimens.space20)) { keys() }
+            state.problem?.let { Problem(it, onRetry) }
+        }
         if (state.listOpen) Shelf(state, onPlace)
     }
 }
@@ -171,37 +206,46 @@ private fun Header(state: CrateUiState) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Text(
-            stringResource(R.string.nav_label_crate),
-            fontFamily = GrooveFontFamily,
-            fontSize = 28.sp,
-            lineHeight = 34.sp,
-            color = VinylTextEmphasis,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (!state.loading) {
-            val count = state.records.size
-            Text(
-                pluralStringResource(countLabel(state.source), count, count).uppercase(),
-                style = DeckLabelTextStyle,
-                color = VinylTextMuted,
-            )
-        }
+        CrateTitle()
+        if (!state.loading) CrateCount(state)
     }
+}
+
+@Composable
+private fun CrateTitle() {
+    Text(
+        stringResource(R.string.nav_label_crate),
+        fontFamily = GrooveFontFamily,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        color = VinylTextEmphasis,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun CrateCount(state: CrateUiState) {
+    val count = state.records.size
+    Text(
+        pluralStringResource(countLabel(state.source), count, count).uppercase(),
+        style = DeckLabelTextStyle,
+        color = VinylTextMuted,
+    )
 }
 
 @Composable
 private fun SourceButtons(
     state: CrateUiState,
     onSelect: (CrateSource) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val group = stringResource(R.string.crate_sources)
     val opened = stringResource(R.string.crate_list_open)
     val closed = stringResource(R.string.crate_list_closed)
     Row(
-        Modifier
+        modifier
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = VotDimens.space20)
+            .then(if (modifier == Modifier) Modifier.padding(horizontal = VotDimens.space20) else Modifier)
             .semantics { contentDescription = group },
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space8),
     ) {
@@ -233,7 +277,10 @@ private fun SourceButtons(
 
 /** Titre du disque posé, puis ses artistes et sa dernière écoute ; ou ce qui l'empêche d'être là. */
 @Composable
-private fun Caption(state: CrateUiState) {
+private fun Caption(
+    state: CrateUiState,
+    horizontalPadding: Dp = VotDimens.space20,
+) {
     val record = state.current
     val title =
         when {
@@ -264,7 +311,7 @@ private fun Caption(state: CrateUiState) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = VotDimens.space20)
+            .padding(horizontal = horizontalPadding)
             // Pas d'annonce pendant le chargement : le compte changerait sans cesse.
             .semantics(mergeDescendants = true) { if (!state.loading) liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
