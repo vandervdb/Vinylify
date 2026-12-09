@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,21 +27,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.vander.android.vinylify.R
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
 import org.vander.android.vinylify.designsystem.VinylCopperSoft
 import org.vander.android.vinylify.designsystem.VinylOutline
 import org.vander.android.vinylify.designsystem.VinylSurfaceHigh
-import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VinylTextMuted
 import org.vander.android.vinylify.designsystem.VotDimens
 import org.vander.android.vinylify.designsystem.VotDimens.Deck
 import org.vander.android.vinylify.feature.lyrics.LyricsBody
 import org.vander.android.vinylify.feature.lyrics.LyricsState
 import org.vander.spotify.android.NowPlaying
-import org.vander.spotify.model.Track
 
 /** La platine : [modifier] la dimensionne, [coverModifier] s'ajoute à la pochette. */
 internal typealias TurntableSlot = @Composable (modifier: Modifier, coverModifier: Modifier) -> Unit
@@ -63,7 +59,9 @@ internal fun LandscapePlayer(
     onLayoutChange: ((LandscapeLayout) -> LandscapeLayout) -> Unit,
     nowPlaying: NowPlaying,
     lyricsState: LyricsState,
-    upcoming: List<Track>,
+    trackInfo: TrackInfo,
+    onOpenArtist: (String) -> Unit,
+    onOpenAlbum: (String) -> Unit,
     showLyrics: Boolean,
     onToggleLyrics: () -> Unit,
     scrubMs: Long?,
@@ -72,6 +70,8 @@ internal fun LandscapePlayer(
     onSleepMinutes: (Int) -> Unit,
     turntable: TurntableSlot,
     titleRow: PartSlot,
+    title: PartSlot,
+    saveButton: PartSlot,
     keys: PartSlot,
     modifier: Modifier = Modifier,
 ) {
@@ -110,8 +110,8 @@ internal fun LandscapePlayer(
                 )
             LandscapeFormat.ThreeColumns ->
                 ThreeColumns(
-                    layout.threeColumns, nowPlaying, lyricsState, upcoming, showLyrics, onToggleLyrics, scrubMs, sounding,
-                    turntable, titleRow, keys, coverSwipe, panelSwipe, face,
+                    layout.threeColumns, nowPlaying, lyricsState, trackInfo, onOpenArtist, onOpenAlbum, scrubMs, sounding,
+                    turntable, title, saveButton, keys, coverSwipe, panelSwipe, face,
                 )
             LandscapeFormat.Night ->
                 NightPlayer(
@@ -202,21 +202,22 @@ private fun TwoColumns(
 
 /**
  * Maquettes B (à plat), D (socle et rails, un seul panneau en creux), F (socle seul) et H (chaque
- * bloc cerclé de métal). Un VU de chaque côté de la platine ; à droite, les titres à suivre, que
- * PAROLES remplace par les paroles.
+ * bloc cerclé de métal). Un VU de chaque côté de la platine ; à gauche le titre (sur deux lignes) et
+ * les paroles, à droite l'artiste et les infos du titre. Le cœur est au coin gauche de la platine.
  */
 @Composable
 private fun ThreeColumns(
     styles: LandscapeLayout.Styles,
     nowPlaying: NowPlaying,
     lyricsState: LyricsState,
-    upcoming: List<Track>,
-    showLyrics: Boolean,
-    onToggleLyrics: () -> Unit,
+    trackInfo: TrackInfo,
+    onOpenArtist: (String) -> Unit,
+    onOpenAlbum: (String) -> Unit,
     scrubMs: Long?,
     sounding: Boolean,
     turntable: TurntableSlot,
-    titleRow: PartSlot,
+    title: PartSlot,
+    saveButton: PartSlot,
     keys: PartSlot,
     coverSwipe: Modifier,
     panelSwipe: Modifier,
@@ -242,9 +243,9 @@ private fun ThreeColumns(
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         Column(Modifier.weight(1f).then(side), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
-            Spacer(Modifier.height(LyricsToggleHeight))
             VuDials(vu, listOf(0))
-            titleRow(Modifier)
+            title(Modifier)
+            LyricsPanel(lyricsState, nowPlaying, onBack = null, modifier = Modifier.weight(1f).fillMaxWidth(), compact = true)
         }
         if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
         Column(Modifier.weight(1.5f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -253,6 +254,7 @@ private fun ThreeColumns(
                 contentAlignment = Alignment.Center,
             ) {
                 ClearedDeck(turntable, coverSwipe, Modifier.fillMaxHeight())
+                saveButton(Modifier.align(Alignment.TopStart))
             }
             Spacer(Modifier.height(VotDimens.space12))
             Column(
@@ -268,13 +270,9 @@ private fun ThreeColumns(
         }
         if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
         Column(Modifier.weight(1f).then(side), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
-            LyricsToggle(showLyrics, onToggleLyrics, Modifier.align(Alignment.End))
             VuDials(vu, listOf(1))
-            if (showLyrics) {
-                LyricsPanel(lyricsState, nowPlaying, onBack = onToggleLyrics, modifier = Modifier.weight(1f).fillMaxWidth(), compact = true)
-            } else {
-                UpNext(upcoming)
-            }
+            ArtistCard(nowPlaying, trackInfo, onOpenArtist)
+            TrackFacts(nowPlaying, trackInfo, onOpenAlbum)
         }
     }
 }
@@ -333,25 +331,6 @@ private fun CounterFace(
     }
 }
 
-/** Les prochains titres de la file, en lieu des artistes similaires des maquettes. */
-@Composable
-private fun UpNext(tracks: List<Track>) {
-    Column(verticalArrangement = Arrangement.spacedBy(VotDimens.space8)) {
-        Text(stringResource(R.string.sleeve_up_next), style = DeckLabelTextStyle, color = VinylTextMuted)
-        if (tracks.isEmpty()) {
-            Text(stringResource(R.string.sleeve_empty), style = MaterialTheme.typography.bodySmall, color = VinylTextMuted)
-        }
-        tracks.take(UP_NEXT_COUNT).forEach { track ->
-            Column {
-                Text(track.name, style = MaterialTheme.typography.bodyMedium, color = VinylTextEmphasis, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artistNames, style = MaterialTheme.typography.bodySmall, color = VinylTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-private const val UP_NEXT_COUNT = 4
-
 /** Libellé PAROLES : allumé tant que les paroles sont affichées. */
 @Composable
 internal fun LyricsToggle(
@@ -368,12 +347,12 @@ internal fun LyricsToggle(
     }
 }
 
-/** Les paroles dans un cadre ; un toucher les range. */
+/** Les paroles dans un cadre ; un toucher les range, sauf sans [onBack] (elles restent affichées). */
 @Composable
 private fun LyricsPanel(
     lyricsState: LyricsState,
     nowPlaying: NowPlaying,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -383,8 +362,8 @@ private fun LyricsPanel(
             .clip(shape)
             .background(VinylSurfaceHigh)
             .border(1.dp, VinylOutline, shape)
-            .clickable(onClickLabel = stringResource(R.string.player_lyrics_back), onClick = onBack),
+            .then(if (onBack != null) Modifier.clickable(onClickLabel = stringResource(R.string.player_lyrics_back), onClick = onBack) else Modifier),
     ) {
-        LyricsBody(lyricsState, nowPlaying, onDismiss = onBack, compact = compact)
+        LyricsBody(lyricsState, nowPlaying, onDismiss = onBack ?: {}, compact = compact)
     }
 }

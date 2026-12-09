@@ -32,6 +32,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import org.vander.android.vinylify.designsystem.DeckLabelTextStyle
 import org.vander.android.vinylify.designsystem.DeckTitleTextStyle
@@ -185,6 +186,7 @@ fun NavGraphBuilder.playerNavGraph(
         val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
+        val trackInfo by viewModel.trackInfo.collectAsStateWithLifecycle()
         val savedById by viewModel.savedById.collectAsStateWithLifecycle()
         val queueJump by viewModel.queueJump.collectAsStateWithLifecycle()
         val layoutModel = hiltViewModel<LandscapeLayoutViewModel>(entry)
@@ -217,6 +219,7 @@ fun NavGraphBuilder.playerNavGraph(
             neighbors = neighbors,
             lyricsState = lyricsState,
             upcoming = upcoming,
+            trackInfo = trackInfo,
             savedById = savedById,
             onOpenSleeve = viewModel::refreshUpcoming,
             onPlayUpcoming = viewModel::playUpcoming,
@@ -249,6 +252,7 @@ fun PlayerScreen(
     lyricsState: LyricsState,
     riffle: List<Sleeve>?,
     upcoming: List<Track>,
+    trackInfo: TrackInfo = TrackInfo(),
     savedById: Map<TrackId, Boolean>,
     onOpenSleeve: () -> Unit,
     onPlayUpcoming: (Int) -> Unit,
@@ -346,6 +350,9 @@ fun PlayerScreen(
     val titleRow = @Composable { modifier: Modifier ->
         TrackTitleRow(nowPlaying, isSaved, riffle == null, onToggleSave, onOpenArtist, onOpenAlbum, modifier)
     }
+    // Trois colonnes : le titre sur deux lignes, à la taille du nom de l'artiste (qui est à droite) et le cœur au coin de la platine.
+    val title = @Composable { modifier: Modifier -> TrackTitle(nowPlaying, onOpenAlbum, modifier, maxLines = 2, style = MaterialTheme.typography.titleMedium) }
+    val saveButton = @Composable { modifier: Modifier -> SaveButton(isSaved, riffle == null, onToggleSave, modifier) }
     val face = @Composable { modifier: Modifier ->
         PlayerFace(nowPlaying, if (riffle != null) 0L else scrub.positionMs, sounding, modifier)
     }
@@ -375,7 +382,9 @@ fun PlayerScreen(
             onLayoutChange = onLandscapeLayoutChange,
             nowPlaying = nowPlaying,
             lyricsState = lyricsState,
-            upcoming = upcoming,
+            trackInfo = trackInfo,
+            onOpenArtist = onOpenArtist,
+            onOpenAlbum = onOpenAlbum,
             showLyrics = showLyrics,
             onToggleLyrics = toggleLyrics,
             scrubMs = if (riffle != null) 0L else scrub.positionMs,
@@ -384,6 +393,8 @@ fun PlayerScreen(
             onSleepMinutes = onSleepMinutes,
             turntable = turntable,
             titleRow = titleRow,
+            title = title,
+            saveButton = saveButton,
             keys = keys,
             modifier = screen,
         )
@@ -457,17 +468,9 @@ private fun TrackTitleRow(
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            // Inertes tant que l'ID manque (fichier local, publicité) : rien vers quoi naviguer.
-            val albumId = nowPlaying.albumId
+            // Inerte tant que l'ID manque (fichier local, publicité) : rien vers quoi naviguer.
             val artistId = nowPlaying.artistId
-            Text(
-                nowPlaying.title,
-                style = DeckTitleTextStyle,
-                color = VinylTextEmphasis,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable(enabled = albumId != null) { albumId?.let(onOpenAlbum) },
-            )
+            TrackTitle(nowPlaying, onOpenAlbum)
             Text(
                 nowPlaying.artist,
                 style = MaterialTheme.typography.bodyMedium,
@@ -477,17 +480,47 @@ private fun TrackTitleRow(
                 modifier = Modifier.clickable(enabled = artistId != null) { artistId?.let(onOpenArtist) },
             )
         }
-        // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
-        val saved = isSaved == true
-        // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
-        IconButton(onClick = onToggleSave, enabled = canToggleSave) {
-            Icon(
-                if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                contentDescription =
-                    stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-                tint = if (saved) VinylCopper else VinylTextSecondary,
-            )
-        }
+        SaveButton(isSaved, canToggleSave, onToggleSave)
+    }
+}
+
+/** Le titre, qui ouvre l'album ; inerte tant que l'ID manque (fichier local, publicité). */
+@Composable
+private fun TrackTitle(
+    nowPlaying: NowPlaying,
+    onOpenAlbum: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 1,
+    style: TextStyle = DeckTitleTextStyle,
+) {
+    val albumId = nowPlaying.albumId
+    Text(
+        nowPlaying.title,
+        style = style,
+        color = VinylTextEmphasis,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.clickable(enabled = albumId != null) { albumId?.let(onOpenAlbum) },
+    )
+}
+
+@Composable
+private fun SaveButton(
+    isSaved: Boolean?,
+    canToggleSave: Boolean,
+    onToggleSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
+    val saved = isSaved == true
+    // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
+    IconButton(onClick = onToggleSave, enabled = canToggleSave, modifier = modifier) {
+        Icon(
+            if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription =
+                stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
+            tint = if (saved) VinylCopper else VinylTextSecondary,
+        )
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,10 @@ class PlayerViewModel
         private val _neighbors = MutableStateFlow(CoverNeighbors())
         val neighbors: StateFlow<CoverNeighbors> = _neighbors.asStateFlow()
 
+        /** Année, genres, artistes et avatar du titre courant, pour le Lecteur en paysage. */
+        private val _trackInfo = MutableStateFlow(TrackInfo())
+        val trackInfo: StateFlow<TrackInfo> = _trackInfo.asStateFlow()
+
         /** Titres à suivre, pour la sous-pochette. */
         private val _upcoming = MutableStateFlow<List<Track>>(emptyList())
         val upcoming: StateFlow<List<Track>> = _upcoming.asStateFlow()
@@ -87,6 +92,7 @@ class PlayerViewModel
             trackSavedState()
             trackNeighbors()
             trackUpcomingSaved()
+            trackInfoState()
         }
 
         fun toggleSave() {
@@ -256,6 +262,32 @@ class PlayerViewModel
             log.i { "App Remote link lost, reconnecting once" }
             retryConnect()
         }
+
+        /** Relit les infos du titre à chaque changement, en annulant la lecture précédente. */
+        private fun trackInfoState() {
+            viewModelScope.launch {
+                player.nowPlaying
+                    .filterNotNull()
+                    .distinctUntilChangedBy { it.track }
+                    .collectLatest { playing ->
+                        _trackInfo.value = TrackInfo()
+                        _trackInfo.value = readInfo(playing)
+                    }
+            }
+        }
+
+        /** Chaque lecture est facultative : un refus de Spotify laisse son champ vide, sans bloquer les autres. */
+        private suspend fun readInfo(playing: NowPlaying): TrackInfo =
+            coroutineScope {
+                val album = async { playing.albumId?.let { id -> spotify.album(id).logFailure(log) { "Album $id failed" }.getOrNull() } }
+                val artist = async { playing.artistId?.let { id -> spotify.artist(id).logFailure(log) { "Artist $id failed" }.getOrNull()?.artist } }
+                val detail = album.await()
+                val main = artist.await()
+                TrackInfo(
+                    year = detail?.album?.releaseYear,
+                    avatarUrl = main?.cover?.url,
+                )
+            }
 
         /** Relit l'état « liké » à chaque changement de titre, en annulant la lecture précédente. */
         private fun trackSavedState() {

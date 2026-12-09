@@ -1,7 +1,9 @@
 package org.vander.android.vinylify.feature.lyrics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -121,7 +123,7 @@ internal fun LyricsBody(
         LyricsState.NotFound -> Message(stringResource(R.string.lyrics_not_found), onDismiss)
         LyricsState.Failed -> Message(stringResource(R.string.lyrics_failed), onDismiss)
         LyricsState.Instrumental -> Message(stringResource(R.string.lyrics_instrumental), onDismiss)
-        is LyricsState.Plain -> PlainLyrics(state.text, onDismiss, compact)
+        is LyricsState.Plain -> PlainLyrics(state.text, nowPlaying, onDismiss, compact)
         is LyricsState.Synced -> SyncedLyrics(state.lines, nowPlaying, onDismiss, compact)
     }
 }
@@ -144,11 +146,22 @@ private val CompactPadding = PaddingValues(horizontal = VotDimens.space10, verti
 @Composable
 private fun PlainLyrics(
     text: String,
+    nowPlaying: NowPlaying?,
     onClose: () -> Unit,
     compact: Boolean,
 ) {
     val style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
-    LazyColumn(Modifier.fillMaxSize().pullDownToDismiss(onClose), contentPadding = if (compact) CompactPadding else LyricsPadding) {
+    val listState = rememberLazyListState()
+    // Sans horodatage, la liste ne suit pas la lecture ; mais un titre rembobiné (touche PRÉC.) la ramène en haut.
+    val atStart = nowPlaying != null && rememberLivePosition(nowPlaying) < RESTART_MS
+    LaunchedEffect(atStart) {
+        if (atStart && !listState.isScrollInProgress) listState.animateScrollToItem(0)
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().pullDownToDismiss(onClose),
+        state = listState,
+        contentPadding = if (compact) CompactPadding else LyricsPadding,
+    ) {
         item { Text(text, style = style, color = VinylTextEmphasis) }
     }
 }
@@ -166,29 +179,52 @@ private fun SyncedLyrics(
 
     // On suit la ligne en cours sauf si l'utilisateur est en train de faire défiler lui-même.
     LaunchedEffect(current) {
-        if (current >= 0 && !listState.isScrollInProgress) {
-            listState.animateScrollToItem((current - LINES_ABOVE_CURRENT).coerceAtLeast(0))
+        if (listState.isScrollInProgress) return@LaunchedEffect
+        // Titre rembobiné (touche PRÉC.) : avant la première ligne, la liste revient en haut.
+        if (current < 0) {
+            listState.animateScrollToItem(0)
+            return@LaunchedEffect
         }
+        if (!compact) {
+            listState.animateScrollToItem((current - LINES_ABOVE_CURRENT).coerceAtLeast(0))
+            return@LaunchedEffect
+        }
+        // Dans la card, la ligne en cours reste au milieu. Hors de l'écran (saut, reprise), on l'amène
+        // d'abord sans animation : sa taille n'est connue qu'une fois posée.
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == current }) listState.scrollToItem(current)
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == current } ?: return@LaunchedEffect
+        val viewportCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+        listState.animateScrollBy(item.offset + item.size / 2f - viewportCenter)
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().pullDownToDismiss(onClose),
-        state = listState,
-        contentPadding = if (compact) CompactPadding else LyricsPadding,
-        verticalArrangement = Arrangement.spacedBy(if (compact) VotDimens.space6 else VotDimens.space12),
-    ) {
-        itemsIndexed(lines) { index, line ->
-            Text(
-                // Une ligne vide est une pause instrumentale : un repère plutôt qu'un trou.
-                text = line.text.ifBlank { "♪" },
-                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineSmall,
-                color = if (index == current) VinylCopperSoft else VinylTextMuted,
-            )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Dans la card, la liste démarre pleine, première ligne en haut : la ligne lue descend jusqu'au
+        // milieu, puis la liste défile et l'y garde. Une demi-hauteur de marge en bas laisse les
+        // dernières lignes venir au milieu à leur tour.
+        val padding = if (compact) PaddingValues(start = VotDimens.space10, top = VotDimens.space10, end = VotDimens.space10, bottom = maxHeight / 2) else LyricsPadding
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().pullDownToDismiss(onClose),
+            state = listState,
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(if (compact) VotDimens.space6 else VotDimens.space12),
+        ) {
+            itemsIndexed(lines) { index, line ->
+                Text(
+                    // Une ligne vide est une pause instrumentale : un repère plutôt qu'un trou.
+                    text = line.text.ifBlank { "♪" },
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.headlineSmall,
+                    color = if (index == current) VinylCopperSoft else VinylTextMuted,
+                )
+            }
         }
     }
 }
 
 private const val LINES_ABOVE_CURRENT = 2
+
+/** En deçà, le titre vient de (re)démarrer. */
+private const val RESTART_MS = 1_500L
 
 @Preview(showBackground = true, backgroundColor = 0xFF0B0D12)
 @Composable
