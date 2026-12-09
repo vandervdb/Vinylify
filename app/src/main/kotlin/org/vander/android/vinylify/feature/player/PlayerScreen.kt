@@ -422,9 +422,9 @@ fun PlayerScreen(
     }
 }
 
-/** Masque les barres système (état et navigation) tant que le Lecteur est affiché ; un balayage depuis un bord les montre un instant. */
+/** Masque les barres système (état et navigation) tant qu'il est composé ; un balayage depuis un bord les montre un instant. */
 @Composable
-private fun HideSystemBars() {
+internal fun HideSystemBars() {
     val view = LocalView.current
     DisposableEffect(view) {
         val window = view.context.findActivity()?.window ?: return@DisposableEffect onDispose {}
