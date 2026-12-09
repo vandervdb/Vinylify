@@ -1,5 +1,11 @@
 package org.vander.android.vinylify.feature.artist
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
+import android.content.res.Configuration
 import org.vander.android.vinylify.feature.ContentKind
 import androidx.navigation.toRoute
 import org.vander.android.vinylify.designsystem.withNumerals
@@ -157,64 +163,109 @@ private fun Loaded(
     coverModifier: Modifier,
     coverKey: String?,
 ) {
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        // Paysage : la photo, le nom et les boutons à gauche, les titres et les albums à droite.
+        Row(Modifier.fillMaxSize().padding(bottom = VotDimens.space8)) {
+            Column(
+                Modifier.weight(1f).fillMaxHeight().padding(horizontal = VotDimens.screenPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                ArtistHeader(detail, coverModifier, coverKey, photoSize = 120.dp)
+                Spacer(Modifier.height(VotDimens.space12))
+                ArtistActions(isFollowing, followFailed, onToggleFollow, onPlayArtist)
+            }
+            MarqueeLazyColumn(
+                modifier = Modifier.weight(1.2f).fillMaxHeight(),
+                contentPadding = PaddingValues(end = VotDimens.screenPadding, bottom = VotDimens.space12),
+                verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
+            ) { artistLists(detail, onTrackClick, onAlbumClick) }
+        }
+        return
+    }
     MarqueeLazyColumn(
         contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12),
         verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
-        item(key = "header") {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SpotifyTrackCover(
-                    coverModifier.size(160.dp).clip(CircleShape),
-                    model = spotifyImageUrl(detail.artist.cover?.url),
-                    placeholderMemoryCacheKey = coverKey,
-                )
-                Text(detail.artist.name, style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis, modifier = Modifier.padding(top = VotDimens.space14))
-                if (detail.albums.isNotEmpty()) {
-                    Text(
-                        pluralStringResource(R.plurals.artist_albums_count, detail.albums.size, detail.albums.size).withNumerals(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = VinylTextSecondary,
-                    )
-                }
-            }
-        }
-        item(key = "play") {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(VotDimens.space12), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onPlayArtist) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text(stringResource(R.string.action_listen))
-                    }
-                    if (isFollowing != null) {
-                        OutlinedButton(onClick = onToggleFollow) {
-                            Text(stringResource(if (isFollowing) R.string.artist_following else R.string.artist_follow), color = VinylTextEmphasis)
-                        }
-                    }
-                }
-                if (followFailed) {
-                    Text(stringResource(R.string.artist_follow_failed), style = MaterialTheme.typography.bodySmall, color = VinylTextMuted)
-                }
-            }
-        }
-        if (detail.topTracks.isNotEmpty()) {
-            item(key = "top-header") { Text(stringResource(R.string.artist_top_tracks), style = MaterialTheme.typography.titleMedium, color = VinylTextEmphasis) }
-            itemsIndexed(detail.topTracks.take(TOP_TRACKS_SHOWN), key = { _, t -> "top:${t.id.value}" }) { index, track ->
-                TrackLine(index + 1, track.name, track.album?.name, track.durationMs, { onTrackClick(track) })
-            }
-        }
+        item(key = "header") { ArtistHeader(detail, coverModifier, coverKey, photoSize = 160.dp) }
+        item(key = "play") { ArtistActions(isFollowing, followFailed, onToggleFollow, onPlayArtist) }
+        artistLists(detail, onTrackClick, onAlbumClick)
+    }
+}
+
+@Composable
+private fun ArtistHeader(
+    detail: ArtistDetail,
+    coverModifier: Modifier,
+    coverKey: String?,
+    photoSize: Dp,
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SpotifyTrackCover(
+            coverModifier.size(photoSize).clip(CircleShape),
+            model = spotifyImageUrl(detail.artist.cover?.url),
+            placeholderMemoryCacheKey = coverKey,
+        )
+        Text(detail.artist.name, style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis, modifier = Modifier.padding(top = VotDimens.space14))
         if (detail.albums.isNotEmpty()) {
-            item(key = "albums-header") { Text(stringResource(R.string.artist_albums), style = MaterialTheme.typography.titleMedium, color = VinylTextEmphasis) }
-            item(key = "albums") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
-                    items(detail.albums, key = { it.id }) { album ->
-                        Column(Modifier.width(120.dp).clickable { onAlbumClick(album) }) {
-                            SpotifyTrackCover(
-                                Modifier.sharedCover(sharedCoverKey("album", album.id)).size(120.dp),
-                                model = spotifyImageUrl(album.cover?.url),
-                                memoryCacheKey = sharedCoverKey("album", album.id),
-                            )
-                            Text(album.name, style = MaterialTheme.typography.bodySmall, color = VinylTextEmphasis, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
+            Text(
+                pluralStringResource(R.plurals.artist_albums_count, detail.albums.size, detail.albums.size).withNumerals(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = VinylTextSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ArtistActions(
+    isFollowing: Boolean?,
+    followFailed: Boolean,
+    onToggleFollow: () -> Unit,
+    onPlayArtist: () -> Unit,
+) {
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(VotDimens.space12), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onPlayArtist) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Text(stringResource(R.string.action_listen))
+            }
+            if (isFollowing != null) {
+                OutlinedButton(onClick = onToggleFollow) {
+                    Text(stringResource(if (isFollowing) R.string.artist_following else R.string.artist_follow), color = VinylTextEmphasis)
+                }
+            }
+        }
+        if (followFailed) {
+            Text(stringResource(R.string.artist_follow_failed), style = MaterialTheme.typography.bodySmall, color = VinylTextMuted)
+        }
+    }
+}
+
+/** Titres populaires puis albums : sous les boutons en portrait, dans la colonne de droite en paysage. */
+private fun androidx.compose.foundation.lazy.LazyListScope.artistLists(
+    detail: ArtistDetail,
+    onTrackClick: (Track) -> Unit,
+    onAlbumClick: (Album) -> Unit,
+) {
+    if (detail.topTracks.isNotEmpty()) {
+        item(key = "top-header") { Text(stringResource(R.string.artist_top_tracks), style = MaterialTheme.typography.titleMedium, color = VinylTextEmphasis) }
+        itemsIndexed(detail.topTracks.take(TOP_TRACKS_SHOWN), key = { _, t -> "top:${t.id.value}" }) { index, track ->
+            TrackLine(index + 1, track.name, track.album?.name, track.durationMs, { onTrackClick(track) })
+        }
+    }
+    if (detail.albums.isNotEmpty()) {
+        item(key = "albums-header") { Text(stringResource(R.string.artist_albums), style = MaterialTheme.typography.titleMedium, color = VinylTextEmphasis) }
+        item(key = "albums") {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
+                items(detail.albums, key = { it.id }) { album ->
+                    Column(Modifier.width(120.dp).clickable { onAlbumClick(album) }) {
+                        SpotifyTrackCover(
+                            Modifier.sharedCover(sharedCoverKey("album", album.id)).size(120.dp),
+                            model = spotifyImageUrl(album.cover?.url),
+                            memoryCacheKey = sharedCoverKey("album", album.id),
+                        )
+                        Text(album.name, style = MaterialTheme.typography.bodySmall, color = VinylTextEmphasis, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
