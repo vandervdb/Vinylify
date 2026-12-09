@@ -1,5 +1,10 @@
 package org.vander.android.vinylify.feature.home
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import android.content.res.Configuration
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -105,10 +110,11 @@ fun HomeContent(
     onTrackClick: (trackId: String) -> Unit = {},
     onRetry: () -> Unit = {},
 ) {
-    Box(modifier) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    BoxWithConstraints(modifier) {
         // Fixed layer: the gradient never scrolls. The empty content makes it measure exactly
-        // status bar + heroHeight.
-        VinylHeroBackdrop(Modifier.align(Alignment.TopStart)) {}
+        // status bar + heroHeight. En paysage, il couvre toute la hauteur.
+        VinylHeroBackdrop(Modifier.align(Alignment.TopStart), height = if (landscape) maxHeight else VotDimens.heroHeight) {}
 
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             VinylBrandTopBar(onSearchClick = onSearchClick, onSettingsClick = onSettingsClick)
@@ -124,26 +130,8 @@ fun HomeContent(
             // Une liste (sérialisable) plutôt qu'un Set : rememberSaveable la garde à la rotation.
             var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = SIDE_PADDING, end = SIDE_PADDING, top = RESUME_TOP, bottom = VotDimens.space20),
-                verticalArrangement = Arrangement.spacedBy(VotDimens.space14),
-            ) {
-                state.resume?.let { resume ->
-                    item(key = KEY_RESUME, contentType = KEY_RESUME) {
-                        VinylHeroFeature(
-                            kicker = stringResource(R.string.home_resume_kicker),
-                            title = resume.title,
-                            subtitle = resume.subtitle,
-                            isSaved = resume.isSaved,
-                            onListen = onResumeListen,
-                            onToggleSave = onResumeToggleSave,
-                            modifier = Modifier.fullBleed(SIDE_PADDING, SIDE_PADDING),
-                        )
-                    }
-                }
-
+            // « Dernièrement écouté » : sous le héros en portrait, dans la colonne de droite en paysage.
+            val history: LazyListScope.() -> Unit = {
                 item(key = KEY_SECTION, contentType = KEY_SECTION) {
                     VinylSectionHeader(
                         title = stringResource(R.string.home_recent_title),
@@ -180,6 +168,52 @@ fun HomeContent(
 
                 state.keptSinceMs?.takeIf { state.sections.isNotEmpty() }?.let { since ->
                     item(key = KEY_KEPT_SINCE, contentType = KEY_KEPT_SINCE) { KeptSince(since) }
+                }
+            }
+
+            if (landscape) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f).fillMaxHeight().padding(start = SIDE_PADDING - VotDimens.space20), contentAlignment = Alignment.CenterStart) {
+                        state.resume?.let { resume ->
+                            VinylHeroFeature(
+                                kicker = stringResource(R.string.home_resume_kicker),
+                                title = resume.title,
+                                subtitle = resume.subtitle,
+                                isSaved = resume.isSaved,
+                                onListen = onResumeListen,
+                                onToggleSave = onResumeToggleSave,
+                            )
+                        }
+                    }
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(start = SIDE_PADDING, end = SIDE_PADDING, top = VotDimens.space8, bottom = VotDimens.space20),
+                        verticalArrangement = Arrangement.spacedBy(VotDimens.space14),
+                        content = history,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = SIDE_PADDING, end = SIDE_PADDING, top = RESUME_TOP, bottom = VotDimens.space20),
+                    verticalArrangement = Arrangement.spacedBy(VotDimens.space14),
+                ) {
+                    state.resume?.let { resume ->
+                        item(key = KEY_RESUME, contentType = KEY_RESUME) {
+                            VinylHeroFeature(
+                                kicker = stringResource(R.string.home_resume_kicker),
+                                title = resume.title,
+                                subtitle = resume.subtitle,
+                                isSaved = resume.isSaved,
+                                onListen = onResumeListen,
+                                onToggleSave = onResumeToggleSave,
+                                modifier = Modifier.fullBleed(SIDE_PADDING, SIDE_PADDING),
+                            )
+                        }
+                    }
+                    history()
                 }
             }
         }

@@ -1,5 +1,12 @@
 package org.vander.android.vinylify.feature.library
 
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import org.vander.android.vinylify.designsystem.component.MarqueeLazyGrid
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import android.content.res.Configuration
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.withNumerals
 import org.vander.android.vinylify.designsystem.component.MarqueeLazyColumn
@@ -101,20 +108,35 @@ fun LibraryContent(
     onLikedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(modifier.statusBarsPadding()) {
-        Text(
-            text = stringResource(R.string.library_title),
-            style = MaterialTheme.typography.headlineLarge,
-            color = VinylTextEmphasis,
-            modifier = Modifier.padding(start = VotDimens.screenPadding, top = VotDimens.space20, bottom = VotDimens.space12),
-        )
-        VinylFilterChipRow(
-            options = HomeFilter.entries,
-            selected = state.selectedFilter,
-            label = { stringResource(it.labelRes) },
-            onSelect = onFilterSelect,
-        )
-
+        val title = @Composable { m: Modifier ->
+            Text(
+                text = stringResource(R.string.library_title),
+                style = MaterialTheme.typography.headlineLarge,
+                color = VinylTextEmphasis,
+                modifier = m,
+            )
+        }
+        val chips = @Composable { m: Modifier ->
+            VinylFilterChipRow(
+                options = HomeFilter.entries,
+                selected = state.selectedFilter,
+                label = { stringResource(it.labelRes) },
+                onSelect = onFilterSelect,
+                modifier = m,
+            )
+        }
+        // En paysage, le titre et les pastilles tiennent sur une ligne : la hauteur est pour la liste.
+        if (landscape) {
+            Row(Modifier.padding(start = VotDimens.screenPadding, top = VotDimens.space8, bottom = VotDimens.space8), verticalAlignment = Alignment.CenterVertically) {
+                title(Modifier)
+                chips(Modifier.weight(1f))
+            }
+        } else {
+            title(Modifier.padding(start = VotDimens.screenPadding, top = VotDimens.space20, bottom = VotDimens.space12))
+            chips(Modifier)
+        }
         // Un balayage horizontal change de filtre, comme une pastille : les deux restent synchronisés.
         val filters = HomeFilter.entries
         val pager = rememberPagerState(initialPage = filters.indexOf(state.selectedFilter)) { filters.size }
@@ -161,44 +183,78 @@ private fun LibraryList(
     val likedVisible = likedCount != null && showLiked
     LaunchedEffect(likedVisible) { if (likedVisible) listState.scrollToItem(0) }
 
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val padding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space14)
+    val showEmpty = rows.isEmpty() && isLoaded
+    if (landscape) {
+        // Deux colonnes : la hauteur manque, la largeur non (maquette « Bibliothèque » en paysage).
+        val gridState = rememberLazyGridState()
+        LaunchedEffect(likedVisible) { if (likedVisible) gridState.scrollToItem(0) }
+        MarqueeLazyGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            state = gridState,
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
+            horizontalArrangement = Arrangement.spacedBy(VotDimens.space20),
+        ) {
+            if (showLiked && likedCount != null) {
+                item(key = "liked") { LikedRow(likedCount, onLikedClick) }
+            }
+            if (showEmpty) {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyLibrary() }
+            }
+            gridItems(rows, key = { "${it.kind}:${it.id}" }) { row -> LibraryRowItem(row, onRowClick) }
+        }
+        return
+    }
     MarqueeLazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(horizontal = VotDimens.screenPadding, vertical = VotDimens.space14),
+        contentPadding = padding,
         verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         if (showLiked && likedCount != null) {
             item(key = "liked") { LikedRow(likedCount, onLikedClick) }
         }
-        if (rows.isEmpty() && isLoaded) {
-            item(key = "empty") {
-                Text(
-                    stringResource(R.string.library_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = VinylTextSecondary,
-                    modifier = Modifier.fillMaxWidth().padding(top = VotDimens.space30),
-                )
-            }
+        if (showEmpty) {
+            item(key = "empty") { EmptyLibrary() }
         }
-        items(rows, key = { "${it.kind}:${it.id}" }) { row ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onRowClick(row) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
-            ) {
-                SpotifyTrackCover(
-                    modifier =
-                        Modifier.sharedCover(sharedCoverKey(row.kind, row.id))
-                            .size(COVER_SIZE)
-                            .clip(if (row.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
-                    model = row.coverUrl,
-                    memoryCacheKey = sharedCoverKey(row.kind, row.id),
-                )
-                RowTexts(row.title, subtitleOf(row))
-            }
-        }
+        items(rows, key = { "${it.kind}:${it.id}" }) { row -> LibraryRowItem(row, onRowClick) }
+    }
+}
+
+@Composable
+private fun EmptyLibrary() {
+    Text(
+        stringResource(R.string.library_empty),
+        style = MaterialTheme.typography.bodyMedium,
+        color = VinylTextSecondary,
+        modifier = Modifier.fillMaxWidth().padding(top = VotDimens.space30),
+    )
+}
+
+@Composable
+private fun LibraryRowItem(
+    row: LibraryRow,
+    onRowClick: (LibraryRow) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onRowClick(row) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
+    ) {
+        SpotifyTrackCover(
+            modifier =
+                Modifier.sharedCover(sharedCoverKey(row.kind, row.id))
+                    .size(COVER_SIZE)
+                    .clip(if (row.kind == ContentKind.Artist) CircleShape else RoundedCornerShape(VotDimens.radiusSleeve)),
+            model = row.coverUrl,
+            memoryCacheKey = sharedCoverKey(row.kind, row.id),
+        )
+        RowTexts(row.title, subtitleOf(row))
     }
 }
 
