@@ -95,9 +95,10 @@ fun SettingsScreen(
                 }
                 Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
             }
-            Row(Modifier.weight(1f).padding(horizontal = VotDimens.screenPadding)) {
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { ProfileHeader(state) }
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = VotDimens.space12), verticalArrangement = Arrangement.Center) {
+            // Un seul défilement pour les deux colonnes : le profil seul dépasse la hauteur utile.
+            Row(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = VotDimens.screenPadding, end = VotDimens.screenPadding, bottom = VotDimens.space12)) {
+                Box(Modifier.weight(1f)) { ProfileHeader(state) }
+                Column(Modifier.weight(1f)) {
                     SettingsSections(versionName, onManageAccount) { confirmingSignOut = true }
                 }
             }
