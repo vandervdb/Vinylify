@@ -47,6 +47,9 @@ private const val MORPH_DURATION_MS = 600
 /** Largeur de la platine du splash, en part de la largeur de l'écran. */
 private const val SPLASH_LOADER_WIDTH_RATIO = 0.8f
 
+/** En paysage la largeur ne limite plus : la platine tient dans cette part de la hauteur. */
+private const val SPLASH_LOADER_HEIGHT_RATIO = 0.75f
+
 /**
  * Pont entre le splash et l'écran qu'il recouvre.
  *
@@ -113,7 +116,7 @@ fun SplashScreen(
                 },
     ) {
         val density = LocalDensity.current
-        val startSizePx = with(density) { (maxWidth * SPLASH_LOADER_WIDTH_RATIO).toPx() }
+        val startSizePx = with(density) { minOf(maxWidth * SPLASH_LOADER_WIDTH_RATIO, maxHeight * SPLASH_LOADER_HEIGHT_RATIO).toPx() }
         val startTopLeft =
             Offset(
                 (constraints.maxWidth - startSizePx) / 2f,
