@@ -25,8 +25,8 @@ import org.vander.android.vinylify.designsystem.VinylTextEmphasis
 import org.vander.android.vinylify.designsystem.VotDimens
 import org.vander.android.vinylify.designsystem.component.MarqueeLazyColumn
 
-/** La pochette en paysage : la hauteur utile est d'environ 280 dp, de quoi la laisser entière sans écraser le reste. */
-val LandscapeCoverSize = 200.dp
+/** La pochette en paysage : petite, pour laisser la largeur à la liste des titres. */
+val LandscapeCoverSize = 140.dp
 
 /**
  * Page de détail en paysage (Album, Playlist, Titres likés) : retour, pochette, infos et bouton au
@@ -42,9 +42,9 @@ fun DetailLandscape(
 ) {
     DetailLandscapeFrame(onBack, modifier) {
         Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { cover() }
-        Column(Modifier.weight(1.1f).fillMaxHeight().padding(horizontal = VotDimens.space12), verticalArrangement = Arrangement.Center, content = info)
+        Column(Modifier.weight(0.9f).fillMaxHeight().padding(horizontal = VotDimens.space12), verticalArrangement = Arrangement.Center, content = info)
         MarqueeLazyColumn(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(1.4f).fillMaxHeight(),
             contentPadding = PaddingValues(end = VotDimens.screenPadding, bottom = VotDimens.space12),
             verticalArrangement = Arrangement.spacedBy(VotDimens.space12),
             content = tracks,
