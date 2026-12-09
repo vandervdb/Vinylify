@@ -125,10 +125,7 @@ fun ArtistScreen(
 ) {
     // Un seul modificateur, du chargement à la page chargée : la photo partagée ne change pas de clé en route.
     val cover = if (coverKey != null) Modifier.sharedCover(coverKey) else Modifier
-    Column(modifier.statusBarsPadding()) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
-        }
+    BackFrame(modifier, onBack) {
         when (state) {
             DetailState.Loading ->
                 Column(Modifier.fillMaxSize()) {
@@ -147,6 +144,31 @@ fun ArtistScreen(
                 }
             DetailState.Failed -> FailedMessage(onRetry)
             is DetailState.Loaded -> Loaded(state.value, isFollowing, followFailed, onToggleFollow, onPlayArtist, onTrackClick, onAlbumClick, cover, coverKey)
+        }
+    }
+}
+
+/** Le retour au-dessus du contenu en portrait ; à gauche en paysage, où la hauteur manque. */
+@Composable
+private fun BackFrame(
+    modifier: Modifier,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val back = @Composable {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
+        }
+    }
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        Row(modifier.statusBarsPadding()) {
+            back()
+            content()
+        }
+    } else {
+        Column(modifier.statusBarsPadding()) {
+            back()
+            content()
         }
     }
 }
@@ -171,7 +193,7 @@ private fun Loaded(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                ArtistHeader(detail, coverModifier, coverKey, photoSize = 120.dp)
+                ArtistHeader(detail, coverModifier, coverKey, photoSize = 100.dp)
                 Spacer(Modifier.height(VotDimens.space12))
                 ArtistActions(isFollowing, followFailed, onToggleFollow, onPlayArtist)
             }
