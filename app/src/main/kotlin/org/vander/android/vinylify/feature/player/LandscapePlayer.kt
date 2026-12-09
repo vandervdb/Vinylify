@@ -70,6 +70,8 @@ internal fun LandscapePlayer(
     onSleepMinutes: (Int) -> Unit,
     turntable: TurntableSlot,
     titleRow: PartSlot,
+    title: PartSlot,
+    saveButton: PartSlot,
     keys: PartSlot,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +111,7 @@ internal fun LandscapePlayer(
             LandscapeFormat.ThreeColumns ->
                 ThreeColumns(
                     layout.threeColumns, nowPlaying, lyricsState, trackInfo, onOpenArtist, onOpenAlbum, scrubMs, sounding,
-                    turntable, titleRow, keys, coverSwipe, panelSwipe, face,
+                    turntable, title, saveButton, keys, coverSwipe, panelSwipe, face,
                 )
             LandscapeFormat.Night ->
                 NightPlayer(
@@ -200,8 +202,8 @@ private fun TwoColumns(
 
 /**
  * Maquettes B (à plat), D (socle et rails, un seul panneau en creux), F (socle seul) et H (chaque
- * bloc cerclé de métal). Un VU de chaque côté de la platine ; à gauche le titre et les paroles,
- * à droite l'artiste et les infos du titre.
+ * bloc cerclé de métal). Un VU de chaque côté de la platine ; à gauche le titre (sur deux lignes) et
+ * les paroles, à droite l'artiste et les infos du titre. Le cœur est au coin gauche de la platine.
  */
 @Composable
 private fun ThreeColumns(
@@ -214,7 +216,8 @@ private fun ThreeColumns(
     scrubMs: Long?,
     sounding: Boolean,
     turntable: TurntableSlot,
-    titleRow: PartSlot,
+    title: PartSlot,
+    saveButton: PartSlot,
     keys: PartSlot,
     coverSwipe: Modifier,
     panelSwipe: Modifier,
@@ -241,7 +244,7 @@ private fun ThreeColumns(
     ) {
         Column(Modifier.weight(1f).then(side), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
             VuDials(vu, listOf(0))
-            titleRow(Modifier)
+            title(Modifier)
             LyricsPanel(lyricsState, nowPlaying, onBack = null, modifier = Modifier.weight(1f).fillMaxWidth(), compact = true)
         }
         if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
@@ -251,6 +254,7 @@ private fun ThreeColumns(
                 contentAlignment = Alignment.Center,
             ) {
                 ClearedDeck(turntable, coverSwipe, Modifier.fillMaxHeight())
+                saveButton(Modifier.align(Alignment.TopStart))
             }
             Spacer(Modifier.height(VotDimens.space12))
             Column(
