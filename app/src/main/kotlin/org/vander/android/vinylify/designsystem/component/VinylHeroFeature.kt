@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.designsystem.component
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,6 +89,7 @@ fun VinylHeroFeature(
     onListen: () -> Unit,
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
+    titleStyle: TextStyle = MaterialTheme.typography.displaySmall,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = VotDimens.space20),
@@ -100,7 +102,7 @@ fun VinylHeroFeature(
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.displaySmall,
+            style = titleStyle,
             color = VinylTextEmphasis,
             maxLines = TITLE_MAX_LINES,
             overflow = TextOverflow.Ellipsis,

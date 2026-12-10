@@ -1,5 +1,11 @@
 package org.vander.android.vinylify.feature.connection
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -106,39 +112,23 @@ fun ConnectionScreen(
                     .background(brush = loginHalo(haloRadiusPx)),
         )
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = VotDimens.screenPadding,
-                        end = VotDimens.screenPadding,
-                        bottom = VotDimens.screenBottom,
-                    ),
-        ) {
-            BoxWithConstraints(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                // key : au passage à « connecté » le cycle repart de son début, il dure donc un cycle entier.
-                key(connected) {
-                    VinylLoader(
-                        modifier =
-                            Modifier
-                                // Avant le size() interne du loader : mesure donc sa taille finale.
-                                .onGloballyPositioned { anchor?.loaderBounds = it.boundsInRoot() }
-                                // Invisible pendant le splash, dont la platine vient se poser ici.
-                                .graphicsLayer { alpha = if (anchor?.active == true) 0f else 1f },
-                        size = min(maxWidth, maxHeight),
-                        animated = spinning || connected,
-                        grooveText = grooveText,
-                    )
-                }
+        // key : au passage à « connecté » le cycle repart de son début, il dure donc un cycle entier.
+        val platter = @Composable { size: Dp ->
+            key(connected) {
+                VinylLoader(
+                    modifier =
+                        Modifier
+                            // Avant le size() interne du loader : mesure donc sa taille finale.
+                            .onGloballyPositioned { anchor?.loaderBounds = it.boundsInRoot() }
+                            // Invisible pendant le splash, dont la platine vient se poser ici.
+                            .graphicsLayer { alpha = if (anchor?.active == true) 0f else 1f },
+                    size = size,
+                    animated = spinning || connected,
+                    grooveText = grooveText,
+                )
             }
-
+        }
+        val texts = @Composable {
             Text(
                 text = stringResource(R.string.home_headline),
                 style = MaterialTheme.typography.headlineLarge,
@@ -189,6 +179,42 @@ fun ConnectionScreen(
                         .fillMaxWidth()
                         .padding(top = VotDimens.space20),
             )
+        }
+
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // Paysage : la platine à gauche, le texte et le bouton à droite, centrés dans la hauteur.
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = VotDimens.screenPadding, vertical = VotDimens.space12),
+                horizontalArrangement = Arrangement.spacedBy(VotDimens.space32),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    platter(min(maxWidth, maxHeight))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) { texts() }
+            }
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = VotDimens.screenPadding,
+                            end = VotDimens.screenPadding,
+                            bottom = VotDimens.screenBottom,
+                        ),
+            ) {
+                BoxWithConstraints(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    platter(min(maxWidth, maxHeight))
+                }
+                texts()
+            }
         }
     }
 }

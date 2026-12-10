@@ -1,5 +1,13 @@
 package org.vander.android.vinylify.feature.playlist
 
+import org.vander.android.vinylify.component.LandscapeCoverSize
+import org.vander.android.vinylify.component.DetailLandscapeFrame
+import org.vander.android.vinylify.component.DetailLandscape
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.padding
 import org.vander.android.vinylify.feature.ContentKind
 import org.vander.android.vinylify.navigation.sharedCoverKey
@@ -97,6 +105,10 @@ fun PlaylistScreen(
 ) {
     // Un seul modificateur, du chargement à la page chargée : la pochette partagée ne change pas de clé en route.
     val cover = if (coverKey != null) Modifier.sharedCover(coverKey) else Modifier
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        PlaylistLandscape(state, onBack, onRetry, onPlay, onTrackClick, cover, coverUrl, coverKey, modifier)
+        return
+    }
     Column(modifier.statusBarsPadding()) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
@@ -116,6 +128,69 @@ fun PlaylistScreen(
                 }
             DetailState.Failed -> FailedMessage(onRetry)
             is DetailState.Loaded -> Loaded(state.value, onPlay, onTrackClick, cover, coverKey)
+        }
+    }
+}
+
+/** Paysage : voir [DetailLandscape]. */
+@Composable
+private fun PlaylistLandscape(
+    state: DetailState<PlaylistDetail>,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onPlay: () -> Unit,
+    onTrackClick: (Track) -> Unit,
+    cover: Modifier,
+    coverUrl: String?,
+    coverKey: String?,
+    modifier: Modifier,
+) {
+    if (state !is DetailState.Loaded) {
+        DetailLandscapeFrame(onBack, modifier) {
+            when (state) {
+                DetailState.Failed -> FailedMessage(onRetry)
+                else -> {
+                    Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        SpotifyTrackCover(cover.size(LandscapeCoverSize), model = coverUrl, placeholderMemoryCacheKey = coverKey)
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.detail_loading), color = VinylTextMuted)
+                    }
+                }
+            }
+        }
+        return
+    }
+    val detail = state.value
+    DetailLandscape(
+        onBack = onBack,
+        modifier = modifier,
+        cover = {
+            SpotifyTrackCover(
+                cover.size(LandscapeCoverSize),
+                model = spotifyImageUrl(detail.playlist.cover?.url),
+                placeholderMemoryCacheKey = coverKey,
+            )
+        },
+        info = {
+            Text(stringResource(R.string.playlist_kind), style = MaterialTheme.typography.labelLarge, color = VinylTextSecondary)
+            Text(detail.playlist.name, style = MaterialTheme.typography.headlineMedium, color = VinylTextEmphasis, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            detail.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Spacer(Modifier.height(VotDimens.space12))
+            Button(onClick = onPlay) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Text(stringResource(R.string.action_listen))
+            }
+            Spacer(Modifier.height(VotDimens.space8))
+            Text(
+                pluralStringResource(R.plurals.playlist_summary, detail.totalTracks, detail.totalTracks).withNumerals(),
+                style = MaterialTheme.typography.bodySmall,
+                color = VinylTextSecondary,
+            )
+        },
+    ) {
+        itemsIndexed(detail.tracks, key = { index, track -> "$index:${track.id.value}" }) { index, track ->
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) })
         }
     }
 }

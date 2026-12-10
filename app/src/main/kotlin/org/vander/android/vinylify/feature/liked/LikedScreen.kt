@@ -1,5 +1,12 @@
 package org.vander.android.vinylify.feature.liked
 
+import org.vander.android.vinylify.component.LandscapeCoverSize
+import org.vander.android.vinylify.component.DetailLandscapeFrame
+import org.vander.android.vinylify.component.DetailLandscape
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +81,10 @@ fun LikedScreen(
     onTrackClick: (Track) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        LikedLandscape(state, onBack, onLoadMore, onPlay, onTrackClick, modifier)
+        return
+    }
     Column(modifier.statusBarsPadding()) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
@@ -85,6 +96,67 @@ fun LikedScreen(
                     Text(stringResource(R.string.detail_loading), color = VinylTextMuted)
                 }
             else -> Loaded(state, onLoadMore, onPlay, onTrackClick)
+        }
+    }
+}
+
+/** Paysage : voir [DetailLandscape]. La suite se charge comme en portrait, avant d'atteindre le bas. */
+@Composable
+private fun LikedLandscape(
+    state: LikedUiState,
+    onBack: () -> Unit,
+    onLoadMore: () -> Unit,
+    onPlay: () -> Unit,
+    onTrackClick: (Track) -> Unit,
+    modifier: Modifier,
+) {
+    if (state.tracks.isEmpty()) {
+        DetailLandscapeFrame(onBack, modifier) {
+            if (state.failed) {
+                FailedMessage(onLoadMore)
+            } else {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.detail_loading), color = VinylTextMuted)
+                }
+            }
+        }
+        return
+    }
+    DetailLandscape(
+        onBack = onBack,
+        modifier = modifier,
+        cover = {
+            Box(
+                Modifier.size(LandscapeCoverSize).background(VinylCopperDim, RoundedCornerShape(VotDimens.radiusSleeve)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.Favorite, contentDescription = null, tint = VinylCopper, modifier = Modifier.size(LandscapeCoverSize / 3))
+            }
+        },
+        info = {
+            Text(stringResource(R.string.playlist_kind), style = MaterialTheme.typography.labelLarge, color = VinylTextSecondary)
+            Text(stringResource(R.string.library_liked_title), style = MaterialTheme.typography.headlineMedium, color = VinylTextEmphasis, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(VotDimens.space12))
+            Button(onClick = onPlay) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Text(stringResource(R.string.action_listen))
+            }
+            Spacer(Modifier.height(VotDimens.space8))
+            Text(
+                pluralStringResource(R.plurals.playlist_summary, state.total, state.total).withNumerals(),
+                style = MaterialTheme.typography.bodySmall,
+                color = VinylTextSecondary,
+            )
+        },
+    ) {
+        itemsIndexed(state.tracks, key = { index, track -> "$index:${track.id.value}" }) { index, track ->
+            if (index >= state.tracks.lastIndex - LOAD_AHEAD) {
+                LaunchedEffect(state.tracks.size) { onLoadMore() }
+            }
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, numberWidth = NUMBER_WIDTH)
+        }
+        if (state.failed) {
+            item(key = "retry") { Button(onClick = onLoadMore) { Text(stringResource(R.string.snack_retry)) } }
         }
     }
 }

@@ -1,5 +1,9 @@
 package org.vander.android.vinylify.feature.settings
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,44 +85,38 @@ fun SettingsScreen(
     // `rememberSaveable` : la boîte de confirmation survit à une rotation.
     var confirmingSignOut by rememberSaveable { mutableStateOf(false) }
 
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Column(modifier.statusBarsPadding()) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
-        }
-        // Défilable : le profil, les cartes et la déconnexion dépassent un petit écran.
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = VotDimens.screenPadding)) {
-            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
-
-            Spacer(Modifier.height(VotDimens.space20))
-            ProfileHeader(state)
-
-            Spacer(Modifier.height(VotDimens.space30))
-            SectionLabel(stringResource(R.string.settings_section_account))
-            Card {
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onManageAccount).padding(VotDimens.space14),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.profile_account), color = VinylTextEmphasis)
-                    Text(stringResource(R.string.profile_account_manage), color = VinylTextMuted)
+        if (landscape) {
+            // Paysage : retour et titre sur une ligne, le profil à gauche, les cartes à droite.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
+                }
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
+            }
+            // Un seul défilement pour les deux colonnes : le profil seul dépasse la hauteur utile.
+            Row(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = VotDimens.screenPadding, end = VotDimens.screenPadding, bottom = VotDimens.space12)) {
+                Box(Modifier.weight(1f)) { ProfileHeader(state) }
+                Column(Modifier.weight(1f)) {
+                    SettingsSections(versionName, onManageAccount) { confirmingSignOut = true }
                 }
             }
-
-            Spacer(Modifier.height(VotDimens.space20))
-            SectionLabel(stringResource(R.string.settings_section_about))
-            Card {
-                Row(Modifier.fillMaxWidth().padding(VotDimens.space14), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.settings_version), color = VinylTextEmphasis)
-                    Text(versionName, color = VinylTextMuted)
-                }
+        } else {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back), tint = VinylTextEmphasis)
             }
+            // Défilable : le profil, les cartes et la déconnexion dépassent un petit écran.
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = VotDimens.screenPadding)) {
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
 
-            Spacer(Modifier.height(VotDimens.space32))
-            OutlinedButton(onClick = { confirmingSignOut = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.profile_sign_out), color = VinylFeedbackErrorText)
+                Spacer(Modifier.height(VotDimens.space20))
+                ProfileHeader(state)
+
+                Spacer(Modifier.height(VotDimens.space30))
+                SettingsSections(versionName, onManageAccount) { confirmingSignOut = true }
+                Spacer(Modifier.height(VotDimens.space20))
             }
-            Spacer(Modifier.height(VotDimens.space20))
         }
     }
 
@@ -139,6 +137,40 @@ fun SettingsScreen(
                 TextButton(onClick = { confirmingSignOut = false }) { Text(stringResource(R.string.settings_cancel)) }
             },
         )
+    }
+}
+
+/** Les cartes Compte et À propos, puis la déconnexion : sous le profil en portrait, à droite en paysage. */
+@Composable
+private fun SettingsSections(
+    versionName: String,
+    onManageAccount: () -> Unit,
+    onSignOutClick: () -> Unit,
+) {
+    SectionLabel(stringResource(R.string.settings_section_account))
+    Card {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onManageAccount).padding(VotDimens.space14),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.profile_account), color = VinylTextEmphasis)
+            Text(stringResource(R.string.profile_account_manage), color = VinylTextMuted)
+        }
+    }
+
+    Spacer(Modifier.height(VotDimens.space20))
+    SectionLabel(stringResource(R.string.settings_section_about))
+    Card {
+        Row(Modifier.fillMaxWidth().padding(VotDimens.space14), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.settings_version), color = VinylTextEmphasis)
+            Text(versionName, color = VinylTextMuted)
+        }
+    }
+
+    Spacer(Modifier.height(VotDimens.space32))
+    OutlinedButton(onClick = onSignOutClick, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.profile_sign_out), color = VinylFeedbackErrorText)
     }
 }
 

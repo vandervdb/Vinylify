@@ -1,5 +1,13 @@
 package org.vander.android.vinylify
 
+import org.vander.android.vinylify.navigation.SideRail
+import org.vander.android.vinylify.navigation.RailInset
+import org.vander.android.vinylify.feature.player.HideSystemBars
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.BoxScope
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
@@ -194,6 +202,10 @@ private fun MainShell(
     var miniPlayerShown by remember { mutableStateOf(chrome.miniPlayer) }
     if (chrome.bottomBar) miniPlayerShown = chrome.miniPlayer
     val density = LocalDensity.current
+    // En paysage la hauteur manque : un rail à gauche remplace la barre du bas, le MiniPlayer reste en bas,
+    // et les barres système se masquent comme dans le Lecteur.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    if (landscape && chrome.bottomBar) HideSystemBars()
 
     Box(
         Modifier
@@ -203,12 +215,30 @@ private fun MainShell(
         Box(
             Modifier
                 .fillMaxSize()
-                .drawGrainOverlay(alpha = 0.82f),
+                .drawGrainOverlay(alpha = 0.82f)
+                .then(if (landscape) Modifier.displayCutoutPadding() else Modifier),
         ) {
-            content(PaddingValues(bottom = if (chrome.bottomBar && !holdBottomPadding) bandHeight else 0.dp))
+            content(
+                PaddingValues(
+                    start = if (landscape && chrome.bottomBar) RailInset else 0.dp,
+                    bottom = if (chrome.bottomBar && !holdBottomPadding) bandHeight else 0.dp,
+                ),
+            )
+
+            if (landscape) {
+                LandscapeChrome(
+                    visible = chrome.bottomBar,
+                    miniPlayerShown = miniPlayerShown,
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    miniPlayer = miniPlayer,
+                    onBandHeight = { bandHeight = with(density) { it.toDp() } },
+                    scope = this,
+                )
+            }
 
             // Le fondu garde le MiniPlayer composé pendant le vol : sans lui, la pochette partagée n'aurait plus de point de départ.
-            AnimatedVisibility(
+            if (!landscape) AnimatedVisibility(
                 visible = chrome.bottomBar,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = fadeIn(tween(PLAYER_CLOSE_MS)),
@@ -237,6 +267,47 @@ private fun MainShell(
         }
 
         VinylSnackbarHost(snack, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** Rail à gauche et MiniPlayer en bas à droite du rail, avec le même fondu que la bande du portrait. */
+@Composable
+private fun LandscapeChrome(
+    visible: Boolean,
+    miniPlayerShown: Boolean,
+    selectedTab: NavItem?,
+    onTabSelected: (NavItem) -> Unit,
+    miniPlayer: @Composable () -> Unit,
+    onBandHeight: (Int) -> Unit,
+    scope: BoxScope,
+) = with(scope) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.align(Alignment.CenterStart),
+        enter = fadeIn(tween(PLAYER_CLOSE_MS)),
+        exit = fadeOut(tween(PLAYER_COVER_MS)),
+    ) {
+        SideRail(
+            selected = selectedTab,
+            onSelect = onTabSelected,
+            modifier = Modifier.fillMaxHeight().padding(start = VotDimens.space6, top = VotDimens.space6, bottom = VotDimens.space6),
+        )
+    }
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.align(Alignment.BottomStart),
+        enter = fadeIn(tween(PLAYER_CLOSE_MS)),
+        exit = fadeOut(tween(PLAYER_COVER_MS)),
+    ) {
+        CompositionLocalProvider(LocalDestinationScope provides this) {
+            Column(
+                Modifier
+                    .onSizeChanged { onBandHeight(it.height) }
+                    .padding(start = RailInset, end = VotDimens.space6, top = VotDimens.space6, bottom = VotDimens.space6),
+            ) {
+                if (miniPlayerShown) miniPlayer()
+            }
+        }
     }
 }
 
