@@ -1,6 +1,7 @@
 name: Release
 
-# Pousser un tag « v* » (ex. v0.2.0) construit l'APK et le joint à une release GitHub.
+# Pousser un tag « v* » (ex. v0.2.0) construit les APK du téléphone et de la montre et les joint à une
+# release GitHub.
 on:
   push:
     tags: ['v*']
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   release:
-    name: Construire et publier l'APK
+    name: Construire et publier les APK
     runs-on: ubuntu-latest
     env:
       SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
@@ -25,11 +26,11 @@ jobs:
       - uses: ./.github/actions/prepare
 
       - name: Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :wear-protocol:test :app:testDebugUnitTest --stacktrace
 
       # Avec les secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS et KEY_PASSWORD : APK de release
       # signé. Sans eux : APK debug, publié en pré-release, pour que le workflow serve quand même.
-      - name: Construire l'APK
+      - name: Construire les APK
         id: build
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -40,13 +41,15 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-            ./gradlew :app:assembleRelease --stacktrace
+            ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
             cp app/build/outputs/apk/release/app-release.apk Vinylify.apk
+            cp wear/build/outputs/apk/release/wear-release.apk Vinylify-wear.apk
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::secrets de signature absents — APK debug publié en pré-release"
-            ./gradlew :app:assembleDebug --stacktrace
+            ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk Vinylify.apk
+            cp wear/build/outputs/apk/debug/wear-debug.apk Vinylify-wear.apk
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -57,13 +60,16 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mv Vinylify.apk "Vinylify-$TAG.apk"
+          mv Vinylify-wear.apk "Vinylify-wear-$TAG.apk"
           flags="--generate-notes"
           [ "${{ steps.build.outputs.prerelease }}" = "true" ] && flags="$flags --prerelease"
-          gh release create "$TAG" "Vinylify-$TAG.apk" --title "Vinylify $TAG" $flags
+          gh release create "$TAG" "Vinylify-$TAG.apk" "Vinylify-wear-$TAG.apk" --title "Vinylify $TAG" $flags
 
       - if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v7
         with:
           name: vinylify-apk
-          path: Vinylify.apk
+          path: |
+            Vinylify.apk
+            Vinylify-wear.apk
           retention-days: 7
