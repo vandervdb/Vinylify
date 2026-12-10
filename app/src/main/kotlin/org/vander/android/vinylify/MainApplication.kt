@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.vander.android.vinylify.data.history.scheduleHistorySync
+import org.vander.android.vinylify.feature.wear.WearUpdates
 import org.vander.android.vinylify.feature.widget.WidgetUpdates
 import javax.inject.Inject
 import org.vander.android.vinylify.util.coverImageLoader
@@ -23,10 +24,15 @@ class MainApplication :
     @Inject
     lateinit var widgetUpdates: WidgetUpdates
 
+    @Inject
+    lateinit var wearUpdates: WearUpdates
+
     override fun onCreate() {
         super.onCreate()
         configureFirebase()
-        widgetUpdates.start(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        widgetUpdates.start(appScope)
+        wearUpdates.start(appScope)
         scheduleHistorySync(this)
     }
 

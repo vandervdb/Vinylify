@@ -79,6 +79,18 @@
             android:name=".feature.widget.WidgetJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Commandes de la montre, application ouverte ou non. -->
+        <service
+            android:name=".feature.wear.WearCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/vinylify"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
         <service
             android:name=".data.history.HistorySyncJob"
             android:exported="false"
