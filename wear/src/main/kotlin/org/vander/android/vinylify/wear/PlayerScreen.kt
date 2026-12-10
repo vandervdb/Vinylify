@@ -51,6 +51,7 @@ private const val DEGREES_PER_MS = 0.09f
 fun PlayerScreen(
     ui: PlayerUi,
     send: (WearCommand) -> Unit,
+    openLyrics: () -> Unit,
 ) {
     val playing = ui.state?.takeIf { it.status == WearStatus.Playing && ui.error == null }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
@@ -101,6 +102,14 @@ fun PlayerScreen(
             return@BoxWithConstraints
         }
 
+        // Le titre gravé en haut ouvre les paroles.
+        Box(
+            Modifier
+                .offset(unit * 110, unit * 24)
+                .size(unit * 180, unit * 76)
+                .clickable(onClickLabel = "Voir les paroles", onClick = openLyrics),
+        )
+
         val toggle = if (playing.isPaused) "Lecture" else "Pause"
         RoundButton(unit, 115f, 115f, 170f, toggle, onClick = { send(WearCommand.TogglePlayPause) }, framed = false) {
             if (playing.isPaused) drawPlay() else drawPause()
@@ -127,7 +136,7 @@ private fun messageFor(ui: PlayerUi): String =
 
 /** La position avance sur la montre entre deux nouvelles du téléphone. */
 @Composable
-private fun positionOf(
+internal fun positionOf(
     state: WearState?,
     receivedAtMs: Long,
 ): Long {
