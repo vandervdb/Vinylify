@@ -34,6 +34,9 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.activity.compose)
     implementation(libs.wear.compose.material)
+    implementation(libs.androidx.wear)
+    // Fourni par la montre à l'exécution ; nécessaire au mode ambiant.
+    compileOnly(libs.wearable)
     implementation(libs.play.services.wearable)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)

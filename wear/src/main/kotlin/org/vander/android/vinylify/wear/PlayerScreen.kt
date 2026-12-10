@@ -29,9 +29,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,11 +51,16 @@ private const val DEGREES_PER_MS = 0.09f
 fun PlayerScreen(
     ui: PlayerUi,
     send: (WearCommand) -> Unit,
+    openLyrics: () -> Unit,
 ) {
     val playing = ui.state?.takeIf { it.status == WearStatus.Playing && ui.error == null }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val unit = minOf(maxWidth, maxHeight) / DESIGN_SIZE
         val position = positionOf(playing, ui.receivedAtMs)
+        val resources = LocalContext.current.resources
+        // Les polices de l'application : Righteous pour les titres, Michroma façon façade hi-fi.
+        val titleFont = remember { resources.getFont(R.font.righteous) }
+        val labelFont = remember { resources.getFont(R.font.michroma) }
 
         Canvas(
             Modifier.fillMaxSize().semantics {
@@ -63,8 +71,8 @@ fun PlayerScreen(
             val duration = playing?.durationMs ?: 0
             drawProgress(if (duration > 0) position.toFloat() / duration else 0f)
             if (playing != null) {
-                drawCurvedText(playing.title, atTop = true, textSize = 30f, color = TextPrimary)
-                drawCurvedText(playing.artist.uppercase(), atTop = false, textSize = 18f, color = CopperSoft)
+                drawCurvedText(playing.title, atTop = true, textSize = 30f, color = TextPrimary, font = titleFont)
+                drawCurvedText(playing.artist.uppercase(), atTop = false, textSize = 14f, color = CopperSoft, font = labelFont)
             }
         }
 
@@ -82,10 +90,25 @@ fun PlayerScreen(
             ) {
                 // Taille liée au disque : le réglage de police de la montre ferait déborder l'étiquette.
                 val size = with(LocalDensity.current) { (unit * 22).toSp() }
-                Text(messageFor(ui), color = Ink, fontSize = size, lineHeight = size * 1.2f, textAlign = TextAlign.Center)
+                Text(
+                    messageFor(ui),
+                    color = Ink,
+                    fontSize = size,
+                    lineHeight = size * 1.2f,
+                    fontFamily = FontFamily(Font(R.font.righteous)),
+                    textAlign = TextAlign.Center,
+                )
             }
             return@BoxWithConstraints
         }
+
+        // Le titre gravé en haut ouvre aussi les paroles, sur toute la largeur d'un titre long.
+        Box(
+            Modifier
+                .offset(unit * 60, unit * 0)
+                .size(unit * 280, unit * 112)
+                .clickable(onClickLabel = "Voir les paroles", onClick = openLyrics),
+        )
 
         val toggle = if (playing.isPaused) "Lecture" else "Pause"
         RoundButton(unit, 115f, 115f, 170f, toggle, onClick = { send(WearCommand.TogglePlayPause) }, framed = false) {
@@ -94,7 +117,8 @@ fun PlayerScreen(
         RoundButton(unit, 42f, 170f, 60f, "Titre précédent", onClick = { send(WearCommand.Previous) }) { drawSkip(forward = false) }
         RoundButton(unit, 298f, 170f, 60f, "Titre suivant", onClick = { send(WearCommand.Next) }) { drawSkip(forward = true) }
         val heart = if (playing.saved == true) "Retirer des titres likés" else "Ajouter aux titres likés"
-        RoundButton(unit, 174f, 296f, 52f, heart, onClick = { send(WearCommand.ToggleSave) }) {
+        RoundButton(unit, 210f, 296f, 52f, "Voir les paroles", onClick = openLyrics) { drawLines() }
+        RoundButton(unit, 138f, 296f, 52f, heart, onClick = { send(WearCommand.ToggleSave) }) {
             drawHeart(filled = playing.saved == true, color = if (playing.saved == null) Rim else Copper)
         }
 
@@ -113,7 +137,7 @@ private fun messageFor(ui: PlayerUi): String =
 
 /** La position avance sur la montre entre deux nouvelles du téléphone. */
 @Composable
-private fun positionOf(
+internal fun positionOf(
     state: WearState?,
     receivedAtMs: Long,
 ): Long {
@@ -195,6 +219,12 @@ private fun DrawScope.drawSkip(forward: Boolean) {
     fun x(value: Float) = if (forward) value else 24f - value
     shape(TextPrimary, x(16f) to 5f, x(18f) to 5f, x(18f) to 19f, x(16f) to 19f)
     shape(TextPrimary, x(4f) to 5f, x(15f) to 12f, x(4f) to 19f)
+}
+
+private fun DrawScope.drawLines() {
+    shape(TextPrimary, 4f to 6f, 20f to 6f, 20f to 8f, 4f to 8f)
+    shape(TextPrimary, 4f to 11f, 20f to 11f, 20f to 13f, 4f to 13f)
+    shape(TextPrimary, 4f to 16f, 14f to 16f, 14f to 18f, 4f to 18f)
 }
 
 private fun DrawScope.drawHeart(

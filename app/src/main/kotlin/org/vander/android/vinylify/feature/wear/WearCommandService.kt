@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.vander.android.vinylify.feature.widget.WidgetAction
 import org.vander.android.vinylify.feature.widget.WidgetController
+import org.vander.android.vinylify.wearprotocol.LYRICS_PATH
 import org.vander.android.vinylify.wearprotocol.WearCommand
 import javax.inject.Inject
 
@@ -19,11 +20,18 @@ class WearCommandService : WearableListenerService() {
 
     @Inject lateinit var states: WearStates
 
+    @Inject lateinit var lyrics: WearLyricsSource
+
     override fun onRequest(
         nodeId: String,
         path: String,
         data: ByteArray,
     ): Task<ByteArray>? {
+        if (path == LYRICS_PATH) {
+            val found = runBlocking(Dispatchers.Main) { lyrics.of(controller.run(WidgetAction.Refresh)) }
+            Logger.withTag("Wear").i { "Paroles -> ${found.status}, ${found.lines.size} lignes" }
+            return Tasks.forResult(found.encode())
+        }
         val command = WearCommand.fromPath(path) ?: return null
         // Appelé hors du fil principal : bloquer garde le service en vie jusqu'à la réponse. Le travail,
         // lui, va sur le fil principal : App Remote répond sur le fil qui ouvre la liaison, et ne
