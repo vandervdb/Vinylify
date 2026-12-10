@@ -173,8 +173,10 @@ internal fun meteredTarget(
  * sont simulées.
  *
  * @param playing la lecture est en cours : la lampe s'allume.
- * @param sounding l'aiguille du bras est posée : les aiguilles bougent.
- * @param track titre joué : à chaque changement, les aiguilles repassent par zéro.
+ * @param sounding l'aiguille du bras est posée : les aiguilles simulées bougent. Le son mesuré, lui,
+ *   les fait bouger dès la lecture.
+ * @param track titre joué : à chaque changement, les aiguilles simulées repassent par zéro ; mesurées,
+ *   elles suivent le vrai silence entre les titres.
  */
 @Composable
 fun VuMeters(
@@ -278,6 +280,9 @@ fun rememberVuMeterState(
     val jitters = remember { List(2) { ChannelJitter(Random(it + SystemClock.elapsedRealtime())) } }
 
     LaunchedEffect(playing, audible, meter) {
+        // Son mesuré : les aiguilles le suivent dès la lecture, sans attendre que le bras se pose
+        // (2 s) ni le silence marqué entre deux titres. Ces attentes ne règlent que la simulation.
+        val metered = meter != null
         var level: Float? = null
         var steps = 0
         var previous = withFrameNanos { it }
@@ -295,8 +300,8 @@ fun rememberVuMeterState(
                     val measured = level
                     needle.step(
                         when {
+                            measured != null && isPlaying -> meteredTarget(measured, jitters[channel].next())
                             !isSounding -> 0f
-                            measured != null -> meteredTarget(measured, jitters[channel].next())
                             else -> vuTarget(now / 1_000_000, channel, sounding = true)
                         },
                     )
@@ -304,7 +309,7 @@ fun rememberVuMeterState(
                 lamp[0] += (lampTarget - lamp[0]) * 0.05f
             }
             frame.longValue = now
-            resting = !isSounding && needles.all { it.isAtRest(0f) } && abs(lampTarget - lamp[0]) < REST_EPSILON
+            resting = !isSounding && !(metered && isPlaying) && needles.all { it.isAtRest(0f) } && abs(lampTarget - lamp[0]) < REST_EPSILON
         }
     }
 
