@@ -107,6 +107,7 @@ internal fun DrawScope.drawCurvedText(
     atTop: Boolean,
     textSize: Float,
     color: Color,
+    font: Typeface,
 ) {
     val radius = (if (atTop) 156f else 172f) * unit
     val oval = RectF(center.x - radius, center.y - radius, center.x + radius, center.y + radius)
@@ -115,7 +116,7 @@ internal fun DrawScope.drawCurvedText(
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             this.textSize = textSize * unit
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            typeface = font
         }
     // Un titre long s'arrête avant de rejoindre les boutons.
     val shown = TextUtils.ellipsize(text, paint, radius * 2.1f, TextUtils.TruncateAt.END).toString()

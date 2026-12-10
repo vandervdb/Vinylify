@@ -29,9 +29,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,10 @@ fun PlayerScreen(
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val unit = minOf(maxWidth, maxHeight) / DESIGN_SIZE
         val position = positionOf(playing, ui.receivedAtMs)
+        val resources = LocalContext.current.resources
+        // Les polices de l'application : Righteous pour les titres, Michroma façon façade hi-fi.
+        val titleFont = remember { resources.getFont(R.font.righteous) }
+        val labelFont = remember { resources.getFont(R.font.michroma) }
 
         Canvas(
             Modifier.fillMaxSize().semantics {
@@ -63,8 +70,8 @@ fun PlayerScreen(
             val duration = playing?.durationMs ?: 0
             drawProgress(if (duration > 0) position.toFloat() / duration else 0f)
             if (playing != null) {
-                drawCurvedText(playing.title, atTop = true, textSize = 30f, color = TextPrimary)
-                drawCurvedText(playing.artist.uppercase(), atTop = false, textSize = 18f, color = CopperSoft)
+                drawCurvedText(playing.title, atTop = true, textSize = 30f, color = TextPrimary, font = titleFont)
+                drawCurvedText(playing.artist.uppercase(), atTop = false, textSize = 14f, color = CopperSoft, font = labelFont)
             }
         }
 
@@ -82,7 +89,14 @@ fun PlayerScreen(
             ) {
                 // Taille liée au disque : le réglage de police de la montre ferait déborder l'étiquette.
                 val size = with(LocalDensity.current) { (unit * 22).toSp() }
-                Text(messageFor(ui), color = Ink, fontSize = size, lineHeight = size * 1.2f, textAlign = TextAlign.Center)
+                Text(
+                    messageFor(ui),
+                    color = Ink,
+                    fontSize = size,
+                    lineHeight = size * 1.2f,
+                    fontFamily = FontFamily(Font(R.font.righteous)),
+                    textAlign = TextAlign.Center,
+                )
             }
             return@BoxWithConstraints
         }
