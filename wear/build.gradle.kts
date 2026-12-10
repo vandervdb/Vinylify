@@ -35,4 +35,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.wear.compose.material)
     implementation(libs.play.services.wearable)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(project(":wear-protocol"))
 }

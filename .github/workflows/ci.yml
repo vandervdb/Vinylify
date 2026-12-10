@@ -28,7 +28,7 @@ jobs:
       # assembleRelease passe aussi par R8 et le lint « vital » : c'est ce qui a révélé des
       # chaînes anglaises orphelines, qui n'apparaissent pas en debug.
       - name: Tests unitaires, debug et release
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
+        run: ./gradlew :wear-protocol:test :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :wear:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:

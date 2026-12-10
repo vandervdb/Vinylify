@@ -28,3 +28,4 @@ rootProject.name = "VilylTech"
 
 include(":app")
 include(":wear")
+include(":wear-protocol")

@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.kermit)
     implementation(libs.play.services.wearable)
+    implementation(project(":wear-protocol"))
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
