@@ -102,11 +102,11 @@ fun PlayerScreen(
             return@BoxWithConstraints
         }
 
-        // Le titre gravé en haut ouvre les paroles.
+        // Le titre gravé en haut ouvre aussi les paroles, sur toute la largeur d'un titre long.
         Box(
             Modifier
-                .offset(unit * 110, unit * 24)
-                .size(unit * 180, unit * 76)
+                .offset(unit * 60, unit * 0)
+                .size(unit * 280, unit * 112)
                 .clickable(onClickLabel = "Voir les paroles", onClick = openLyrics),
         )
 
@@ -117,7 +117,8 @@ fun PlayerScreen(
         RoundButton(unit, 42f, 170f, 60f, "Titre précédent", onClick = { send(WearCommand.Previous) }) { drawSkip(forward = false) }
         RoundButton(unit, 298f, 170f, 60f, "Titre suivant", onClick = { send(WearCommand.Next) }) { drawSkip(forward = true) }
         val heart = if (playing.saved == true) "Retirer des titres likés" else "Ajouter aux titres likés"
-        RoundButton(unit, 174f, 296f, 52f, heart, onClick = { send(WearCommand.ToggleSave) }) {
+        RoundButton(unit, 210f, 296f, 52f, "Voir les paroles", onClick = openLyrics) { drawLines() }
+        RoundButton(unit, 138f, 296f, 52f, heart, onClick = { send(WearCommand.ToggleSave) }) {
             drawHeart(filled = playing.saved == true, color = if (playing.saved == null) Rim else Copper)
         }
 
@@ -218,6 +219,12 @@ private fun DrawScope.drawSkip(forward: Boolean) {
     fun x(value: Float) = if (forward) value else 24f - value
     shape(TextPrimary, x(16f) to 5f, x(18f) to 5f, x(18f) to 19f, x(16f) to 19f)
     shape(TextPrimary, x(4f) to 5f, x(15f) to 12f, x(4f) to 19f)
+}
+
+private fun DrawScope.drawLines() {
+    shape(TextPrimary, 4f to 6f, 20f to 6f, 20f to 8f, 4f to 8f)
+    shape(TextPrimary, 4f to 11f, 20f to 11f, 20f to 13f, 4f to 13f)
+    shape(TextPrimary, 4f to 16f, 14f to 16f, 14f to 18f, 4f to 18f)
 }
 
 private fun DrawScope.drawHeart(

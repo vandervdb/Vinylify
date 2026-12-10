@@ -54,7 +54,6 @@ class PlayerViewModel(
 
     fun startListening() {
         Wearable.getDataClient(getApplication<Application>()).addListener(listener)
-        send(WearCommand.Refresh)
     }
 
     fun stopListening() {
