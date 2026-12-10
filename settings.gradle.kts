@@ -27,3 +27,4 @@ dependencyResolutionManagement {
 rootProject.name = "VilylTech"
 
 include(":app")
+include(":wear")
