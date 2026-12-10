@@ -4,6 +4,7 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:label="Vinylify"
         android:theme="@android:style/Theme.DeviceDefault">
         <meta-data
