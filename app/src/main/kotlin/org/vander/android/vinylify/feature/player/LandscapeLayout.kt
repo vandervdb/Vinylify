@@ -28,13 +28,13 @@ enum class LandscapeFormat { TwoColumns, ThreeColumns, Night }
 
 /**
  * Habillage de la platine, parcouru d'un balayage vertical sur la pochette.
- * Maquettes : à plat (A, B), socle en relief avec rail métal (C, D), socle seul (E, F).
+ * Maquettes : à plat (A), socle en relief avec rail métal (C), socle seul (E).
  */
 enum class DeckStyle { Flat, PlinthWithRail, Plinth }
 
 /**
  * Habillage du reste de l'écran, parcouru d'un balayage vertical hors de la platine.
- * Maquettes : à plat (A, B), panneau en creux (C, D), en creux cerclé de métal (G, H).
+ * Maquettes : à plat (A), panneau en creux (C), en creux cerclé de métal (G).
  */
 enum class PanelStyle { Flat, Recessed, Outlined }
 
@@ -44,11 +44,10 @@ enum class PanelStyle { Flat, Recessed, Outlined }
  */
 enum class NightScreen { Deck, Clock, SleepTimer, Amp, Tuner, Sleeve }
 
-/** Le format choisi et, pour chacun des deux formats habillés, ses deux styles. */
+/** Le format choisi et les deux styles des deux colonnes, seul format habillé. */
 data class LandscapeLayout(
     val format: LandscapeFormat = LandscapeFormat.TwoColumns,
     val twoColumns: Styles = Styles(),
-    val threeColumns: Styles = Styles(),
     /** Assombrissement du mode nuit, de 0 (aucun) à [NIGHT_DIM_MAX]. */
     val nightDim: Float = 0f,
     val nightScreen: NightScreen = NightScreen.Deck,
@@ -58,15 +57,9 @@ data class LandscapeLayout(
         val panel: PanelStyle = PanelStyle.Flat,
     )
 
-    /** Les styles du format en cours ; le mode nuit n'en a pas et reprend ceux à deux colonnes. */
-    val styles: Styles get() = if (format == LandscapeFormat.ThreeColumns) threeColumns else twoColumns
-
+    /** Sans effet hors des deux colonnes : les autres formats n'ont pas d'habillage à changer. */
     fun withStyles(transform: (Styles) -> Styles): LandscapeLayout =
-        when (format) {
-            LandscapeFormat.TwoColumns -> copy(twoColumns = transform(twoColumns))
-            LandscapeFormat.ThreeColumns -> copy(threeColumns = transform(threeColumns))
-            LandscapeFormat.Night -> this
-        }
+        if (format == LandscapeFormat.TwoColumns) copy(twoColumns = transform(twoColumns)) else this
 }
 
 /**
@@ -95,7 +88,6 @@ class LandscapeLayoutStore
                 LandscapeLayout(
                     format = prefs[FORMAT].toEnum(LandscapeFormat.TwoColumns),
                     twoColumns = LandscapeLayout.Styles(prefs[DECK_2].toEnum(DeckStyle.Flat), prefs[PANEL_2].toEnum(PanelStyle.Flat)),
-                    threeColumns = LandscapeLayout.Styles(prefs[DECK_3].toEnum(DeckStyle.Flat), prefs[PANEL_3].toEnum(PanelStyle.Flat)),
                     nightDim = (prefs[NIGHT_DIM] ?: 0f).coerceIn(0f, NIGHT_DIM_MAX),
                     nightScreen = prefs[NIGHT_SCREEN].toEnum(NightScreen.Deck),
                 )
@@ -114,8 +106,6 @@ class LandscapeLayoutStore
                 prefs[FORMAT] = layout.format.name
                 prefs[DECK_2] = layout.twoColumns.deck.name
                 prefs[PANEL_2] = layout.twoColumns.panel.name
-                prefs[DECK_3] = layout.threeColumns.deck.name
-                prefs[PANEL_3] = layout.threeColumns.panel.name
                 prefs[NIGHT_DIM] = layout.nightDim
                 prefs[NIGHT_SCREEN] = layout.nightScreen.name
             }
@@ -125,8 +115,6 @@ class LandscapeLayoutStore
             val FORMAT = stringPreferencesKey("format")
             val DECK_2 = stringPreferencesKey("deck_2")
             val PANEL_2 = stringPreferencesKey("panel_2")
-            val DECK_3 = stringPreferencesKey("deck_3")
-            val PANEL_3 = stringPreferencesKey("panel_3")
             val NIGHT_DIM = floatPreferencesKey("night_dim")
             val NIGHT_SCREEN = stringPreferencesKey("night_screen")
         }

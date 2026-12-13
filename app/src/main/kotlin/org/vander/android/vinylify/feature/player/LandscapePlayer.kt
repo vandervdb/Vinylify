@@ -47,10 +47,10 @@ internal typealias PartSlot = @Composable (modifier: Modifier) -> Unit
 
 /**
  * Lecteur en paysage, plein écran. Trois formats, parcourus d'un balayage horizontal hors de la
- * platine : deux colonnes (maquettes A, C, E, G), trois colonnes (B, D, F, H) et épuré nuit.
+ * platine : deux colonnes (maquettes A, C, E, G), trois colonnes (B) et épuré nuit.
  *
- * Un balayage vertical sur la pochette change l'habillage de la platine, ailleurs celui du reste ;
- * en mode nuit, il change d'écran nuit.
+ * En deux colonnes, un balayage vertical sur la pochette change l'habillage de la platine, ailleurs
+ * celui du reste ; en mode nuit, il change d'écran nuit. Les trois colonnes n'ont qu'un habillage.
  * Haut = suivant, bas = précédent ; le cycle revient au style de départ.
  */
 @Composable
@@ -110,8 +110,8 @@ internal fun LandscapePlayer(
                 )
             LandscapeFormat.ThreeColumns ->
                 ThreeColumns(
-                    layout.threeColumns, nowPlaying, lyricsState, trackInfo, onOpenArtist, onOpenAlbum, scrubMs, sounding,
-                    turntable, title, saveButton, keys, coverSwipe, panelSwipe, face,
+                    nowPlaying, lyricsState, trackInfo, onOpenArtist, onOpenAlbum, scrubMs, sounding,
+                    turntable, title, saveButton, keys, formatSwipe, face,
                 )
             LandscapeFormat.Night ->
                 NightPlayer(
@@ -201,13 +201,11 @@ private fun TwoColumns(
 }
 
 /**
- * Maquettes B (à plat), D (socle et rails, un seul panneau en creux), F (socle seul) et H (chaque
- * bloc cerclé de métal). Un VU de chaque côté de la platine ; à gauche le titre (sur deux lignes) et
- * les paroles, à droite l'artiste et les infos du titre. Le cœur est au coin gauche de la platine.
+ * Maquette B : un VU de chaque côté de la platine ; à gauche le titre (sur deux lignes) et les
+ * paroles, à droite l'artiste et les infos du titre. Le cœur est au coin gauche de la platine.
  */
 @Composable
 private fun ThreeColumns(
-    styles: LandscapeLayout.Styles,
     nowPlaying: NowPlaying,
     lyricsState: LyricsState,
     trackInfo: TrackInfo,
@@ -219,27 +217,13 @@ private fun ThreeColumns(
     title: PartSlot,
     saveButton: PartSlot,
     keys: PartSlot,
-    coverSwipe: Modifier,
-    panelSwipe: Modifier,
+    formatSwipe: Modifier,
     modifier: Modifier,
 ) {
     val vu = rememberVuMeterState(playing = !nowPlaying.isPaused, sounding = sounding, track = nowPlaying.track)
-    val deckRoll = rememberDrumRoll(styles.deck) { from, to -> cycleStep(from, to) }
-    val panelRoll = rememberDrumRoll(styles.panel) { from, to -> cycleStep(from, to) }
-    val deckStyle = deckRoll.shown
-    val panelStyle = panelRoll.shown
-    val outlined = panelStyle == PanelStyle.Outlined
-    val side =
-        Modifier
-            .fillMaxHeight()
-            .drumRoll(panelRoll, RollAxis.Horizontal)
-            .then(if (outlined) Modifier.recessed(outlined = true) else Modifier)
-            .then(panelSwipe)
-            .padding(if (panelStyle == PanelStyle.Flat) PaddingNone else PaddingInPanel)
+    val side = Modifier.fillMaxHeight().then(formatSwipe)
     Row(
-        modifier
-            .padding(PaddingDressed)
-            .then(if (panelStyle == PanelStyle.Recessed) Modifier.recessed(outlined = false).then(panelSwipe).padding(PaddingInPanel) else Modifier),
+        modifier.padding(PaddingDressed),
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
         Column(Modifier.weight(1f).then(side), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
@@ -247,28 +231,17 @@ private fun ThreeColumns(
             title(Modifier)
             LyricsPanel(lyricsState, nowPlaying, onBack = null, modifier = Modifier.weight(1f).fillMaxWidth(), compact = true)
         }
-        if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
         Column(Modifier.weight(1.5f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.weight(1f).fillMaxWidth().drumRoll(deckRoll, RollAxis.Horizontal).deckSurface(deckStyle),
-                contentAlignment = Alignment.Center,
-            ) {
-                ClearedDeck(turntable, coverSwipe, Modifier.fillMaxHeight())
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ClearedDeck(turntable, Modifier, Modifier.fillMaxHeight())
                 saveButton(Modifier.align(Alignment.TopStart))
             }
             Spacer(Modifier.height(VotDimens.space12))
-            Column(
-                Modifier
-                    .drumRoll(panelRoll, RollAxis.Horizontal)
-                    .then(if (outlined) Modifier.recessed(outlined = true).padding(PaddingInPanel) else Modifier)
-                    .then(panelSwipe),
-                verticalArrangement = Arrangement.spacedBy(VotDimens.space8),
-            ) {
+            Column(formatSwipe, verticalArrangement = Arrangement.spacedBy(VotDimens.space8)) {
                 CounterFace(nowPlaying, scrubMs)
                 keys(Modifier)
             }
         }
-        if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
         Column(Modifier.weight(1f).then(side), verticalArrangement = Arrangement.spacedBy(VotDimens.space14)) {
             VuDials(vu, listOf(1))
             ArtistCard(nowPlaying, trackInfo, onOpenArtist)
