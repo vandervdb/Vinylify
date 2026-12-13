@@ -99,6 +99,10 @@ internal fun NightClock(
 /** Largeur sur hauteur d'un rouleau de l'horloge. */
 private const val DRUM_RATIO = 0.6f
 
+/** Le boîtier entier mesuré en rouleaux : les quatre, les deux points et les marges. */
+private const val CLOCK_WIDTH_IN_DRUMS = 4.8f
+private const val CLOCK_HEIGHT_IN_DRUMS = 1.08f
+
 @Composable
 private fun NowPlayingBand(
     nowPlaying: NowPlaying,
@@ -155,30 +159,35 @@ internal fun NightSleepTimer(
     ) {
         Column(Modifier.weight(1f).fillMaxHeight().then(swipe)) {
             Row(horizontalArrangement = Arrangement.spacedBy(VotDimens.space14), verticalAlignment = Alignment.CenterVertically) {
-                DrumClock(22.dp, 34.dp, 17.dp)
+                val running = sleep.endsAtMs != null
+                val now = rememberWallClock()
+                val remaining = sleep.endsAtMs?.let { ((it - now + 999) / 1_000).coerceAtLeast(0) } ?: 0L
+                val minutes = (remaining / 60).toInt().coerceAtMost(99)
+                val seconds = (remaining % 60).toInt()
+                Column {
+                    Text(
+                        stringResource(if (running) R.string.night_sleep_in else R.string.night_sleep_off).uppercase(),
+                        style = DeckLabelTextStyle,
+                        color = VinylCopperSoft,
+                    )
+                    Spacer(Modifier.height(VotDimens.space6))
+                    DrumReadout(
+                        minutes,
+                        seconds,
+                        if (running) stringResource(R.string.night_sleep_remaining, minutes, seconds) else stringResource(R.string.night_sleep_off),
+                        drumWidth = 22.dp,
+                        drumHeight = 34.dp,
+                        digitSize = 17.dp,
+                    )
+                }
                 titleRow(Modifier.weight(1f))
             }
-            Spacer(Modifier.weight(1f))
-            val running = sleep.endsAtMs != null
-            Text(
-                stringResource(if (running) R.string.night_sleep_in else R.string.night_sleep_off).uppercase(),
-                style = DeckLabelTextStyle,
-                color = VinylCopperSoft,
-            )
-            Spacer(Modifier.height(VotDimens.space6))
-            val now = rememberWallClock()
-            val remaining = sleep.endsAtMs?.let { ((it - now + 999) / 1_000).coerceAtLeast(0) } ?: 0L
-            val minutes = (remaining / 60).toInt().coerceAtMost(99)
-            val seconds = (remaining % 60).toInt()
-            DrumReadout(
-                minutes,
-                seconds,
-                if (running) stringResource(R.string.night_sleep_remaining, minutes, seconds) else stringResource(R.string.night_sleep_off),
-                drumWidth = 50.dp,
-                drumHeight = 80.dp,
-                digitSize = 42.dp,
-            )
-            Spacer(Modifier.weight(1f))
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = VotDimens.space12), contentAlignment = Alignment.Center) {
+                // Largeur et hauteur se règlent séparément : les rouleaux remplissent toute la place.
+                val drumWidth = maxWidth / CLOCK_WIDTH_IN_DRUMS
+                val drumHeight = maxHeight / CLOCK_HEIGHT_IN_DRUMS
+                DrumClock(drumWidth, drumHeight, minOf(drumHeight * 0.6f, drumWidth * 0.87f))
+            }
             keys(Modifier)
         }
         val steps = SleepTimer.MAX_MINUTES / SleepTimer.STEP_MINUTES
