@@ -321,7 +321,7 @@ fun PlayerScreen(
     val sounding = rememberNeedleContact(down = !nowPlaying.isPaused && riffle == null && !scrub.dragging)
     BackHandler(enabled = sleeveOpen) { sleeveOpen = false }
 
-    val turntable = @Composable { modifier: Modifier, coverModifier: Modifier ->
+    val turntable = @Composable { modifier: Modifier ->
         PlayerTurntable(
             riffle = riffle,
             upcoming = upcoming,
@@ -344,7 +344,6 @@ fun PlayerScreen(
             onPrevious = onPreviousTrack,
             skipAnimation = skipAnimation,
             modifier = modifier,
-            coverModifier = coverModifier,
         )
     }
     val titleRow = @Composable { modifier: Modifier ->
@@ -406,7 +405,7 @@ fun PlayerScreen(
         // Deux blocs : platine + titre en haut, progression + boutons en bas. Le vide restant se répartit
         // au-dessus de la platine, entre les deux blocs et sous les boutons.
         Spacer(Modifier.height(VotDimens.space20))
-        turntable(Modifier.fillMaxWidth().padding(horizontal = VotDimens.deckMargin).aspectRatio(Deck.WIDTH / Deck.HEIGHT), Modifier)
+        turntable(Modifier.fillMaxWidth().padding(horizontal = VotDimens.deckMargin).aspectRatio(Deck.WIDTH / Deck.HEIGHT))
         Spacer(Modifier.height(VotDimens.space12))
         titleRow(Modifier.padding(horizontal = VotDimens.screenPadding))
         Spacer(Modifier.height(VotDimens.space12))
@@ -566,7 +565,6 @@ private fun PlayerTurntable(
     onPrevious: () -> Unit,
     skipAnimation: SkipAnimationState,
     modifier: Modifier = Modifier,
-    coverModifier: Modifier = Modifier,
 ) {
     val position = rememberLivePosition(nowPlaying)
     val shown = scrub.positionMs ?: position
@@ -701,7 +699,6 @@ private fun PlayerTurntable(
                         )
                     }.sharedCover(LocalPlayerCoverKey.current, playerFlightMs(), flyOnLeave = false)
                     .size(cover)
-                    .then(coverModifier),
         ) { shown ->
             TurntableCover(cover = cover, coverUrl = shown.coverUrl)
         }
