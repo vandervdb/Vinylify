@@ -14,20 +14,21 @@ class LandscapeLayoutTest {
     }
 
     @Test
-    fun `les styles changent pour le format en cours seulement`() {
-        val layout = LandscapeLayout(format = LandscapeFormat.ThreeColumns)
+    fun `les styles changent en deux colonnes`() {
+        val layout = LandscapeLayout(format = LandscapeFormat.TwoColumns)
 
         val changed = layout.withStyles { it.copy(deck = DeckStyle.Plinth) }
 
-        assertEquals(DeckStyle.Plinth, changed.threeColumns.deck)
-        assertEquals(DeckStyle.Flat, changed.twoColumns.deck)
+        assertEquals(DeckStyle.Plinth, changed.twoColumns.deck)
     }
 
     @Test
-    fun `le mode nuit n'a pas de styles a changer`() {
-        val night = LandscapeLayout(format = LandscapeFormat.Night)
+    fun `trois colonnes et mode nuit n'ont pas de styles a changer`() {
+        listOf(LandscapeFormat.ThreeColumns, LandscapeFormat.Night).forEach { format ->
+            val layout = LandscapeLayout(format = format)
 
-        assertEquals(night, night.withStyles { it.copy(panel = PanelStyle.Outlined) })
+            assertEquals(layout, layout.withStyles { it.copy(panel = PanelStyle.Outlined) })
+        }
     }
 
     @Test
