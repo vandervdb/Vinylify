@@ -173,7 +173,7 @@ private fun NightDeck(
         horizontalArrangement = Arrangement.spacedBy(VotDimens.space20),
     ) {
         Box(Modifier.fillMaxHeight().plinth().padding(horizontal = 12.dp, vertical = 12.dp)) {
-            ClearedDeck(turntable, Modifier, Modifier.fillMaxHeight())
+            ClearedDeck(turntable, Modifier.fillMaxHeight())
         }
         Column(
             Modifier

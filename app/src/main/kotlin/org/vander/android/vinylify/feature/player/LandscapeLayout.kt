@@ -27,40 +27,18 @@ import javax.inject.Singleton
 enum class LandscapeFormat { TwoColumns, ThreeColumns, Night }
 
 /**
- * Habillage de la platine, parcouru d'un balayage vertical sur la pochette.
- * Maquettes : à plat (A), socle en relief avec rail métal (C), socle seul (E).
- */
-enum class DeckStyle { Flat, PlinthWithRail, Plinth }
-
-/**
- * Habillage du reste de l'écran, parcouru d'un balayage vertical hors de la platine.
- * Maquettes : à plat (A), panneau en creux (C), en creux cerclé de métal (G).
- */
-enum class PanelStyle { Flat, Recessed, Outlined }
-
-/**
  * Écrans du mode nuit, parcourus d'un balayage vertical hors de la platine (page Lecteur paysage,
  * planches « Épuré nuit » et « Nuit 1 » à « Nuit 5 »).
  */
 enum class NightScreen { Deck, Clock, SleepTimer, Amp, Tuner, Sleeve }
 
-/** Le format choisi et les deux styles des deux colonnes, seul format habillé. */
+/** Le format choisi et les réglages du mode nuit. */
 data class LandscapeLayout(
     val format: LandscapeFormat = LandscapeFormat.TwoColumns,
-    val twoColumns: Styles = Styles(),
     /** Assombrissement du mode nuit, de 0 (aucun) à [NIGHT_DIM_MAX]. */
     val nightDim: Float = 0f,
     val nightScreen: NightScreen = NightScreen.Deck,
-) {
-    data class Styles(
-        val deck: DeckStyle = DeckStyle.Flat,
-        val panel: PanelStyle = PanelStyle.Flat,
-    )
-
-    /** Sans effet hors des deux colonnes : les autres formats n'ont pas d'habillage à changer. */
-    fun withStyles(transform: (Styles) -> Styles): LandscapeLayout =
-        if (format == LandscapeFormat.TwoColumns) copy(twoColumns = transform(twoColumns)) else this
-}
+)
 
 /**
  * Plafond de l'assombrissement : au plus sombre l'heure reste lisible, et le potentiomètre,
@@ -87,7 +65,6 @@ class LandscapeLayoutStore
             context.layoutStore.data.map { prefs ->
                 LandscapeLayout(
                     format = prefs[FORMAT].toEnum(LandscapeFormat.TwoColumns),
-                    twoColumns = LandscapeLayout.Styles(prefs[DECK_2].toEnum(DeckStyle.Flat), prefs[PANEL_2].toEnum(PanelStyle.Flat)),
                     nightDim = (prefs[NIGHT_DIM] ?: 0f).coerceIn(0f, NIGHT_DIM_MAX),
                     nightScreen = prefs[NIGHT_SCREEN].toEnum(NightScreen.Deck),
                 )
@@ -104,8 +81,6 @@ class LandscapeLayoutStore
         private suspend fun write(layout: LandscapeLayout) {
             context.layoutStore.edit { prefs ->
                 prefs[FORMAT] = layout.format.name
-                prefs[DECK_2] = layout.twoColumns.deck.name
-                prefs[PANEL_2] = layout.twoColumns.panel.name
                 prefs[NIGHT_DIM] = layout.nightDim
                 prefs[NIGHT_SCREEN] = layout.nightScreen.name
             }
@@ -113,8 +88,6 @@ class LandscapeLayoutStore
 
         private companion object {
             val FORMAT = stringPreferencesKey("format")
-            val DECK_2 = stringPreferencesKey("deck_2")
-            val PANEL_2 = stringPreferencesKey("panel_2")
             val NIGHT_DIM = floatPreferencesKey("night_dim")
             val NIGHT_SCREEN = stringPreferencesKey("night_screen")
         }

@@ -40,18 +40,16 @@ import org.vander.android.vinylify.feature.lyrics.LyricsBody
 import org.vander.android.vinylify.feature.lyrics.LyricsState
 import org.vander.spotify.android.NowPlaying
 
-/** La platine : [modifier] la dimensionne, [coverModifier] s'ajoute à la pochette. */
-internal typealias TurntableSlot = @Composable (modifier: Modifier, coverModifier: Modifier) -> Unit
+/** La platine, dimensionnée par [modifier]. */
+internal typealias TurntableSlot = @Composable (modifier: Modifier) -> Unit
 
 internal typealias PartSlot = @Composable (modifier: Modifier) -> Unit
 
 /**
  * Lecteur en paysage, plein écran. Trois formats, parcourus d'un balayage horizontal hors de la
- * platine : deux colonnes (maquettes A, C, E, G), trois colonnes (B) et épuré nuit.
+ * platine : deux colonnes (maquette A), trois colonnes (B) et épuré nuit.
  *
- * En deux colonnes, un balayage vertical sur la pochette change l'habillage de la platine, ailleurs
- * celui du reste ; en mode nuit, il change d'écran nuit. Les trois colonnes n'ont qu'un habillage.
- * Haut = suivant, bas = précédent ; le cycle revient au style de départ.
+ * En mode nuit, un balayage vertical change d'écran nuit : haut = suivant, bas = précédent.
  */
 @Composable
 internal fun LandscapePlayer(
@@ -75,23 +73,11 @@ internal fun LandscapePlayer(
     keys: PartSlot,
     modifier: Modifier = Modifier,
 ) {
-    val coverSwipe =
-        Modifier.verticalSwipe(
-            onSwipeUp = { onLayoutChange { it.withStyles { s -> s.copy(deck = s.deck.cycle(1)) } } },
-            onSwipeDown = { onLayoutChange { it.withStyles { s -> s.copy(deck = s.deck.cycle(-1)) } } },
-        )
     val formatSwipe =
         Modifier.horizontalSwipe(
             onSwipeLeft = { onLayoutChange { it.copy(format = it.format.cycle(1)) } },
             onSwipeRight = { onLayoutChange { it.copy(format = it.format.cycle(-1)) } },
         )
-    val panelSwipe =
-        Modifier
-            .verticalSwipe(
-                onSwipeUp = { onLayoutChange { it.withStyles { s -> s.copy(panel = s.panel.cycle(1)) } } },
-                onSwipeDown = { onLayoutChange { it.withStyles { s -> s.copy(panel = s.panel.cycle(-1)) } } },
-            ).then(formatSwipe)
-    // En mode nuit, le balayage vertical change d'écran nuit au lieu d'habillage.
     val nightSwipe =
         Modifier
             .verticalSwipe(
@@ -105,8 +91,8 @@ internal fun LandscapePlayer(
         when (format.shown) {
             LandscapeFormat.TwoColumns ->
                 TwoColumns(
-                    layout.twoColumns, nowPlaying, lyricsState, showLyrics, onToggleLyrics, scrubMs, sounding,
-                    turntable, titleRow, keys, coverSwipe, panelSwipe, face,
+                    nowPlaying, lyricsState, showLyrics, onToggleLyrics, scrubMs, sounding,
+                    turntable, titleRow, keys, formatSwipe, face,
                 )
             LandscapeFormat.ThreeColumns ->
                 ThreeColumns(
@@ -132,10 +118,9 @@ internal fun LandscapePlayer(
     }
 }
 
-/** Maquettes A (à plat), C (socle et rail, en creux), E (socle seul), G (en creux cerclé de métal). */
+/** Maquette A : la platine à gauche ; à droite le titre, les VU et les touches. */
 @Composable
 private fun TwoColumns(
-    styles: LandscapeLayout.Styles,
     nowPlaying: NowPlaying,
     lyricsState: LyricsState,
     showLyrics: Boolean,
@@ -145,20 +130,14 @@ private fun TwoColumns(
     turntable: TurntableSlot,
     titleRow: PartSlot,
     keys: PartSlot,
-    coverSwipe: Modifier,
-    panelSwipe: Modifier,
+    formatSwipe: Modifier,
     modifier: Modifier,
 ) {
-    val deckRoll = rememberDrumRoll(styles.deck) { from, to -> cycleStep(from, to) }
-    val panelRoll = rememberDrumRoll(styles.panel) { from, to -> cycleStep(from, to) }
-    val deckStyle = deckRoll.shown
-    val panelStyle = panelRoll.shown
-    val flat = deckStyle == DeckStyle.Flat && panelStyle == PanelStyle.Flat
     Row(
-        modifier.padding(if (flat) PaddingFlat else PaddingDressed),
-        horizontalArrangement = Arrangement.spacedBy(if (flat) VotDimens.space32 else VotDimens.space12),
+        modifier.padding(PaddingFlat),
+        horizontalArrangement = Arrangement.spacedBy(VotDimens.space32),
     ) {
-        Box(Modifier.fillMaxHeight().drumRoll(deckRoll, RollAxis.Horizontal).deckSurface(deckStyle)) {
+        Box(Modifier.fillMaxHeight()) {
             val aspect = Modifier.fillMaxHeight().aspectRatio(Deck.WIDTH / (Deck.HEIGHT + Deck.ARM_OVERHANG), matchHeightConstraintsFirst = true)
             if (showLyrics) {
                 LyricsPanel(lyricsState, nowPlaying, onBack = onToggleLyrics, modifier = Modifier.padding(top = LyricsToggleHeight, bottom = VotDimens.space8).then(aspect))
@@ -168,7 +147,6 @@ private fun TwoColumns(
                 // pour que le centre du disque tombe au niveau du milieu des VU, à droite.
                 ClearedDeck(
                     turntable,
-                    coverSwipe,
                     Modifier
                         .align(Alignment.Center)
                         .offset(y = -DeckRaise)
@@ -178,15 +156,11 @@ private fun TwoColumns(
             }
             LyricsToggle(showLyrics, onToggleLyrics, Modifier.align(Alignment.TopStart))
         }
-        if (deckStyle == DeckStyle.PlinthWithRail) MetalRail()
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .drumRoll(panelRoll, RollAxis.Horizontal)
-                .panelSurface(panelStyle)
-                .then(panelSwipe)
-                .padding(if (panelStyle == PanelStyle.Flat) PaddingNone else PaddingInPanel)
+                .then(formatSwipe)
                 .padding(bottom = VotDimens.space8),
         ) {
             titleRow(Modifier)
@@ -233,7 +207,7 @@ private fun ThreeColumns(
         }
         Column(Modifier.weight(1.5f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ClearedDeck(turntable, Modifier, Modifier.fillMaxHeight())
+                ClearedDeck(turntable, Modifier.fillMaxHeight())
                 saveButton(Modifier.align(Alignment.TopStart))
             }
             Spacer(Modifier.height(VotDimens.space12))
@@ -257,7 +231,6 @@ private fun ThreeColumns(
 @Composable
 internal fun ClearedDeck(
     turntable: TurntableSlot,
-    coverModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
     val total = Deck.HEIGHT + Deck.ARM_OVERHANG
@@ -267,29 +240,16 @@ internal fun ClearedDeck(
                 .padding(top = maxHeight * (Deck.ARM_OVERHANG / total))
                 .fillMaxWidth()
                 .aspectRatio(Deck.WIDTH / Deck.HEIGHT),
-            coverModifier,
         )
     }
 }
 
 private val PaddingFlat = PaddingValues(horizontal = 20.dp)
 private val PaddingDressed = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-private val PaddingInPanel = PaddingValues(12.dp)
-private val PaddingNone = PaddingValues(0.dp)
 private val LyricsToggleHeight = 48.dp
 
 /** Mesuré sur le téléphone : de quoi aligner le centre du disque sur le milieu des VU à deux colonnes. */
 private val DeckRaise = 14.dp
-
-private fun Modifier.deckSurface(style: DeckStyle): Modifier =
-    if (style == DeckStyle.Flat) this else plinth().padding(horizontal = 12.dp, vertical = 4.dp)
-
-private fun Modifier.panelSurface(style: PanelStyle): Modifier =
-    when (style) {
-        PanelStyle.Flat -> this
-        PanelStyle.Recessed -> recessed(outlined = false)
-        PanelStyle.Outlined -> recessed(outlined = true)
-    }
 
 /** Le compteur seul, sans les VU qui passent de part et d'autre de la platine. */
 @Composable
