@@ -154,7 +154,7 @@ fun AppRoot(session: SessionViewModel) {
                         val player = hiltViewModel<PlayerViewModel>(parent)
                         val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
                         val connection by player.connection.collectAsStateWithLifecycle()
-                        val isSaved by player.isSaved.collectAsStateWithLifecycle()
+                        val isSaved by player.heartFilled.collectAsStateWithLifecycle()
                         MiniPlayer(
                             nowPlaying = nowPlaying,
                             connection = connection,
