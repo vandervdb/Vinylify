@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +45,7 @@ import androidx.navigation.compose.composable
 import kotlinx.serialization.Serializable
 import org.vander.android.vinylify.BuildConfig
 import org.vander.android.vinylify.R
+import org.vander.android.vinylify.data.history.ListeningStats
 import org.vander.android.vinylify.designsystem.AndroidAppTheme
 import org.vander.android.vinylify.designsystem.VinylFeedbackErrorText
 import org.vander.android.vinylify.designsystem.VinylSurfaceCard
@@ -99,7 +102,7 @@ fun SettingsScreen(
             Row(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = VotDimens.screenPadding, end = VotDimens.screenPadding, bottom = VotDimens.space12)) {
                 Box(Modifier.weight(1f)) { ProfileHeader(state) }
                 Column(Modifier.weight(1f)) {
-                    SettingsSections(versionName, onManageAccount) { confirmingSignOut = true }
+                    SettingsSections(state, versionName, onManageAccount) { confirmingSignOut = true }
                 }
             }
         } else {
@@ -114,7 +117,7 @@ fun SettingsScreen(
                 ProfileHeader(state)
 
                 Spacer(Modifier.height(VotDimens.space30))
-                SettingsSections(versionName, onManageAccount) { confirmingSignOut = true }
+                SettingsSections(state, versionName, onManageAccount) { confirmingSignOut = true }
                 Spacer(Modifier.height(VotDimens.space20))
             }
         }
@@ -140,9 +143,10 @@ fun SettingsScreen(
     }
 }
 
-/** Les cartes Compte et À propos, puis la déconnexion : sous le profil en portrait, à droite en paysage. */
+/** Les cartes Compte, Statistiques d'écoute et À propos, puis la déconnexion : sous le profil en portrait, à droite en paysage. */
 @Composable
 private fun SettingsSections(
+    state: SettingsUiState,
     versionName: String,
     onManageAccount: () -> Unit,
     onSignOutClick: () -> Unit,
@@ -160,6 +164,20 @@ private fun SettingsSections(
     }
 
     Spacer(Modifier.height(VotDimens.space20))
+    SectionLabel(stringResource(R.string.settings_section_stats))
+    Card {
+        StatsBlock(stringResource(R.string.settings_stats_week), state.weekStats)
+        Spacer(Modifier.height(VotDimens.space8))
+        StatsBlock(stringResource(R.string.settings_stats_month), state.monthStats)
+        Text(
+            stringResource(R.string.settings_stats_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = VinylTextMuted,
+            modifier = Modifier.padding(start = VotDimens.space14, end = VotDimens.space14, bottom = VotDimens.space14),
+        )
+    }
+
+    Spacer(Modifier.height(VotDimens.space20))
     SectionLabel(stringResource(R.string.settings_section_about))
     Card {
         Row(Modifier.fillMaxWidth().padding(VotDimens.space14), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -171,6 +189,51 @@ private fun SettingsSections(
     Spacer(Modifier.height(VotDimens.space32))
     OutlinedButton(onClick = onSignOutClick, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.profile_sign_out), color = VinylFeedbackErrorText)
+    }
+}
+
+/** Une période : son titre, puis le temps d'écoute, le nombre d'écoutes, l'artiste et le titre en tête. */
+@Composable
+private fun StatsBlock(
+    title: String,
+    stats: ListeningStats?,
+) {
+    val empty = stringResource(R.string.settings_stats_empty)
+    Text(
+        title,
+        style = MaterialTheme.typography.labelLarge,
+        color = VinylTextSecondary,
+        modifier = Modifier.padding(start = VotDimens.space14, end = VotDimens.space14, top = VotDimens.space14),
+    )
+    StatRow(stringResource(R.string.settings_stats_time), stats?.let { formatListeningTime(it.listeningMs) } ?: empty)
+    StatRow(stringResource(R.string.settings_stats_plays), stats?.playCount?.toString() ?: empty)
+    StatRow(stringResource(R.string.settings_stats_top_artist), stats?.topArtist ?: empty)
+    StatRow(stringResource(R.string.settings_stats_top_track), stats?.topTrack ?: empty)
+}
+
+@Composable
+private fun StatRow(
+    label: String,
+    value: String,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = VotDimens.space14, vertical = VotDimens.space8),
+        horizontalArrangement = Arrangement.spacedBy(VotDimens.space14),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = VinylTextEmphasis)
+        Text(value, color = VinylTextMuted, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    }
+}
+
+/** « 12 h 05 » au-delà d'une heure, « 42 min » en deçà. */
+@Composable
+private fun formatListeningTime(ms: Long): String {
+    val minutes = ms / 60_000
+    return if (minutes >= 60) {
+        stringResource(R.string.settings_stats_duration_hm, minutes / 60, minutes % 60)
+    } else {
+        stringResource(R.string.settings_stats_duration_m, minutes)
     }
 }
 
@@ -188,6 +251,21 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun SettingsScreenPreview() {
     AndroidAppTheme {
-        SettingsScreen(SettingsUiState("Théo", null, true, 243, 1284, 61), versionName = "0.1.0", onBack = {}, onManageAccount = {}, onSignOut = {})
+        SettingsScreen(
+            state =
+                SettingsUiState(
+                    userName = "Théo",
+                    isPremium = true,
+                    albumCount = 243,
+                    likedCount = 1284,
+                    followingCount = 61,
+                    weekStats = ListeningStats(38, 8_040_000, "Air", "La Femme d'argent"),
+                    monthStats = ListeningStats(161, 34_200_000, "Daft Punk", "Alive 2007"),
+                ),
+            versionName = "0.1.0",
+            onBack = {},
+            onManageAccount = {},
+            onSignOut = {},
+        )
     }
 }

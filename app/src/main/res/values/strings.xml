@@ -232,6 +232,17 @@
     <!-- Réglages -->
     <string name="settings_title">Réglages</string>
     <string name="settings_section_account">Compte</string>
+    <string name="settings_section_stats">Statistiques d\'écoute</string>
+    <string name="settings_stats_week">7 derniers jours</string>
+    <string name="settings_stats_month">30 derniers jours</string>
+    <string name="settings_stats_time">Temps d\'écoute</string>
+    <string name="settings_stats_plays">Écoutes</string>
+    <string name="settings_stats_top_artist">Artiste le plus écouté</string>
+    <string name="settings_stats_top_track">Titre le plus écouté</string>
+    <string name="settings_stats_duration_hm">%1$d h %2$02d</string>
+    <string name="settings_stats_duration_m">%1$d min</string>
+    <string name="settings_stats_empty">–</string>
+    <string name="settings_stats_note">Estimé à partir des écoutes relevées sur cet appareil : un titre passé avant la fin compte en entier.</string>
     <string name="settings_section_about">À propos</string>
     <string name="settings_version">Version</string>
     <string name="settings_sign_out_title">Se déconnecter ?</string>
