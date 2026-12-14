@@ -1,8 +1,5 @@
 package org.vander.android.vinylify.feature.player
 
-import org.vander.android.vinylify.feature.link
-import org.vander.android.vinylify.feature.artistLink
-import org.vander.android.vinylify.feature.albumLink
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.component.MarqueeTextInfinite
 import androidx.compose.foundation.layout.height
@@ -119,7 +116,6 @@ fun MiniPlayer(
                 Column(Modifier.weight(1f)) {
                     MarqueeTextInfinite(
                         text = nowPlaying?.title ?: idleTitle(connection),
-                        modifier = Modifier.link(albumLink(nowPlaying?.albumId)),
                         textStyle = ListTitleTextStyle.copy(fontSize = 15.sp, lineHeight = 22.sp),
                         color = VinylTextEmphasis,
                         fadeColor = VinylSurfaceCard,
@@ -129,7 +125,6 @@ fun MiniPlayer(
                     nowPlaying?.let {
                         MarqueeTextInfinite(
                             text = it.artist,
-                            modifier = Modifier.link(artistLink(it.artistId)),
                             textStyle = ListTitleTextStyle.copy(fontSize = 12.sp, lineHeight = 18.sp),
                             color = VinylTextSecondary,
                             fadeColor = VinylSurfaceCard,
