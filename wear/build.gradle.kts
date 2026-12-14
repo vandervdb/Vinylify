@@ -13,8 +13,28 @@ android {
         applicationId = "org.vander.android.vinylify"
         minSdk = 30
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        // Google Play exige un code différent de celui du téléphone sous le même applicationId.
+        versionCode = 100_000_000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = providers.gradleProperty("vinylify.versionName").get()
+    }
+
+    // Même clé que le téléphone, sans quoi les deux applications ne se parlent pas.
+    val releaseKeystore: String? = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {

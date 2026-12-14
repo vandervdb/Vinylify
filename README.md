@@ -81,6 +81,18 @@ di/             modules Hilt
 
 Tests unitaires : `./gradlew :app:testDebugUnitTest`.
 
+## Montre (Wear OS)
+
+L'application de la montre pilote la lecture à travers le téléphone. Chaque release joint `Vinylify-wear-<tag>.apk`, signé avec la même clé que celui du téléphone (les deux doivent venir de la même release).
+
+1. Sur la montre, active les options pour les développeurs, puis **Débogage sans fil** et **Associer un appareil**. La montre et l'ordinateur doivent être sur le même réseau.
+2. Depuis l'ordinateur :
+   ```bash
+   adb pair <ip>:<port d'association>
+   adb connect <ip>:<port de débogage>
+   adb -s <ip>:<port de débogage> install Vinylify-wear-<tag>.apk
+   ```
+
 ## CI / CD
 
 - **CI** (`.github/workflows/ci.yml`) : à chaque push sur `main` et chaque pull request, récupère l'AAR App Remote, lance les tests unitaires et compile les variantes debug et release (R8 et lint compris). L'APK debug est joint au run.

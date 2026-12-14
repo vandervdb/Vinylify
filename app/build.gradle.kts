@@ -42,7 +42,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // Chaque build de CI a un numéro croissant : un APK ne s'installe pas par-dessus un code égal ou plus haut.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.2.0"
+        versionName = providers.gradleProperty("vinylify.versionName").get()
 
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")
         buildConfigField("String", "SPOTIFY_REDIRECT_URI", "\"org-vander-androidapp://callback\"")
