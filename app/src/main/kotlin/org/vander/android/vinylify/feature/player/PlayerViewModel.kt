@@ -378,6 +378,8 @@ class PlayerViewModel
                 TrackInfo(
                     year = detail?.album?.releaseYear,
                     avatarUrl = main?.cover?.url,
+                    // L'album en premier, mais Spotify les laisse presque toujours vides : l'artiste prend le relais.
+                    genres = (detail?.album?.genres?.takeIf { it.isNotEmpty() } ?: main?.genres.orEmpty()).take(MAX_GENRES),
                 )
             }
 
@@ -485,5 +487,6 @@ class PlayerViewModel
             const val QUEUE_RETRY_STEP_MS = 1_000L
             const val JUMP_TIMEOUT_MS = 4_000L
             const val HTTP_FORBIDDEN = 403
+            const val MAX_GENRES = 3
         }
     }
