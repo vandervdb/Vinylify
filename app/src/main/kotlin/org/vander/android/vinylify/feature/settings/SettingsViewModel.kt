@@ -16,6 +16,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.vander.android.vinylify.data.crate.CrateStore
+import org.vander.android.vinylify.data.history.ListeningStats
+import org.vander.android.vinylify.data.history.STATS_MONTH_MS
+import org.vander.android.vinylify.data.history.STATS_WEEK_MS
+import org.vander.android.vinylify.data.history.listeningStats
 import org.vander.android.vinylify.data.history.PlayHistoryStore
 import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
@@ -29,6 +33,7 @@ import javax.inject.Inject
  * @property userName `null` tant que le profil n'est pas chargé.
  * @property isPremium `null` si l'offre est inconnue ; la mention « Premium » n'est alors pas affichée.
  * @property likedCount `null` tant que le total n'est pas connu : un « 0 » mentirait. Même chose pour [albumCount] et [followingCount].
+ * @property weekStats écoutes des 7 derniers jours, `null` tant que l'historique n'est pas lu. Même chose pour [monthStats] (30 jours).
  */
 data class SettingsUiState(
     val userName: String? = null,
@@ -37,6 +42,8 @@ data class SettingsUiState(
     val albumCount: Int? = null,
     val likedCount: Int? = null,
     val followingCount: Int? = null,
+    val weekStats: ListeningStats? = null,
+    val monthStats: ListeningStats? = null,
 )
 
 /**
@@ -59,7 +66,7 @@ class SettingsViewModel
         private val likedCount = MutableStateFlow<Int?>(null)
         private val collectionsLoaded = MutableStateFlow(false)
 
-        val state: StateFlow<SettingsUiState> =
+        private val profile =
             combine(user, likedCount, spotify.savedAlbums, spotify.followedArtists, collectionsLoaded) { user, liked, albums, artists, loaded ->
                 SettingsUiState(
                     userName = user?.displayName ?: user?.id?.value,
@@ -68,6 +75,16 @@ class SettingsViewModel
                     albumCount = albums.total.takeIf { loaded },
                     likedCount = liked,
                     followingCount = artists.total.takeIf { loaded },
+                )
+            }
+
+        // Les statistiques sont calculées sur l'historique gardé sur l'appareil, et recalculées dès qu'il change.
+        val state: StateFlow<SettingsUiState> =
+            combine(profile, history.history) { profile, plays ->
+                val now = System.currentTimeMillis()
+                profile.copy(
+                    weekStats = listeningStats(plays, sinceMs = now - STATS_WEEK_MS),
+                    monthStats = listeningStats(plays, sinceMs = now - STATS_MONTH_MS),
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
