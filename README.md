@@ -9,6 +9,24 @@ Une application Android qui transforme ta bibliothèque Spotify en discothèque 
 
 *Accueil · Bibliothèque · Recherche · Lecteur · Paroles*
 
+### Lecteur en paysage
+
+Deux dispositions, qu'un balayage horizontal fait alterner : trois colonnes (paroles et VU-mètre gauche, platine, VU-mètre droit et fiche du titre) et deux colonnes (platine, horloge et commandes).
+
+<p align="center">
+  <img src="docs/screenshots/lecteur-paysage-3-colonnes.png" alt="Lecteur en paysage, trois colonnes" width="49%">
+  <img src="docs/screenshots/lecteur-paysage-2-colonnes.png" alt="Lecteur en paysage, deux colonnes" width="49%">
+</p>
+
+### À suivre
+
+La sous-pochette qui dépasse de la pochette s'ouvre d'un tap et liste les titres à suivre, en portrait comme en paysage.
+
+<p align="center">
+  <img src="docs/screenshots/a-suivre.png" alt="À suivre, en portrait" width="24%">
+  <img src="docs/screenshots/lecteur-paysage-a-suivre.png" alt="À suivre, en paysage" width="73%">
+</p>
+
 ## Ce que fait l'application
 
 - **Connexion Spotify** par OAuth PKCE (aucun secret embarqué). La session est conservée, le jeton est chiffré (Tink + Android Keystore).
