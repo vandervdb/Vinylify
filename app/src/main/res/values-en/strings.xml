@@ -234,6 +234,7 @@
     <string name="track_fact_album">ALBUM</string>
     <string name="content_desc_hide_keyboard">Hide keyboard</string>
     <string name="track_fact_year">YEAR</string>
+    <string name="track_fact_genre">GENRE</string>
     <string name="track_fact_artist">ARTIST</string>
     <string name="content_desc_close_lyrics">Close lyrics</string>
     <string name="lyrics_loading">Looking for lyrics…</string>

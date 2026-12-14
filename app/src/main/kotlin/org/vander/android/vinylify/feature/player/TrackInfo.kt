@@ -34,12 +34,13 @@ import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.android.NowPlaying
 
 /**
- * Ce que le titre en cours dit de lui hors du lecteur : année de l'album et avatar de l'artiste.
+ * Ce que le titre en cours dit de lui hors du lecteur : année de l'album, avatar et genres.
  * Chaque champ reste vide tant qu'il n'est pas lu, ou si Spotify le refuse.
  */
 data class TrackInfo(
     val year: Int? = null,
     val avatarUrl: String? = null,
+    val genres: List<String> = emptyList(),
 )
 
 /** L'artiste du titre : libellé, avatar rond et nom, un toucher sur l'avatar ou le nom ouvre sa page. */
@@ -113,6 +114,11 @@ internal fun TrackFacts(
         }
         info.year?.let { year ->
             Fact(R.string.track_fact_year) { Text(year.toString(), style = FactValueStyle(), color = VinylTextEmphasis) }
+        }
+        if (info.genres.isNotEmpty()) {
+            Fact(R.string.track_fact_genre) {
+                Text(info.genres.joinToString(", "), style = FactValueStyle(), color = VinylTextEmphasis)
+            }
         }
     }
 }
