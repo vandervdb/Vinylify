@@ -9,6 +9,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.vander.android.vinylify.data.playlist.PlaylistIndex
 import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
@@ -54,7 +58,8 @@ class PlayerViewModel
         private val spotify: SpotifyClient,
         private val player: SpotifyPlayer,
         logger: Logger,
-        private val link: PlayerLink
+        private val link: PlayerLink,
+        private val playlistIndex: PlaylistIndex,
     ) : ViewModel() {
         private val log = logger.withTag("PlayerViewModel")
 
@@ -64,6 +69,15 @@ class PlayerViewModel
         /** `null` tant que l'état « liké » du titre courant n'est pas connu. */
         private val _isSaved = MutableStateFlow<Boolean?>(null)
         val isSaved: StateFlow<Boolean?> = _isSaved.asStateFlow()
+
+        /**
+         * Ce que montre le cœur : plein si le titre est liké **ou** dans une playlist modifiable.
+         * Le tap, lui, ne regarde que [isSaved] : il aime ou retire le titre.
+         */
+        val heartFilled: StateFlow<Boolean?> =
+            combine(_isSaved, nowPlaying, playlistIndex.tracks) { saved, playing, inPlaylists ->
+                if (playing?.track?.let { it in inPlaylists } == true) true else saved
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Pochettes de part et d'autre du titre joué, pour les montrer pendant qu'on feuillette. */
         private val _neighbors = MutableStateFlow(CoverNeighbors())
@@ -104,6 +118,7 @@ class PlayerViewModel
             link.retain()
             connectWhenSignedIn()
             trackSavedState()
+            syncPlaylistIndex()
             trackNeighbors()
             trackUpcomingSaved()
             trackInfoState()
@@ -156,6 +171,7 @@ class PlayerViewModel
                     .addToPlaylist(playlist.id, state.track)
                     .logFailure(log) { "Add ${state.track.value} to ${playlist.id.value} failed" }
                     .onSuccess {
+                        playlistIndex.recordAdded(playlist.id, state.track)
                         closePlaylistPicker()
                         _pickerResults.emit(PlaylistAddResult.Added(playlist.name))
                     }.onFailure { error ->
@@ -259,7 +275,7 @@ class PlayerViewModel
             val target = queued[index].id
             if (index > 0) {
                 val covers = riffleCovers(queued.take(index + 1).map { it.toSleeve() })
-                _queueJump.value = QueueJump(from, covers, fromSaved = _isSaved.value)
+                _queueJump.value = QueueJump(from, covers, fromSaved = heartFilled.value)
             }
             jump =
                 viewModelScope.launch {
@@ -438,6 +454,14 @@ class PlayerViewModel
         private fun logConnection() {
             viewModelScope.launch {
                 connection.collect { log.i { "App Remote: ${it::class.simpleName}" } }
+            }
+        }
+
+        /** Relit en arrière-plan les playlists modifiées depuis la dernière fois, pour le cœur. */
+        private fun syncPlaylistIndex() {
+            viewModelScope.launch {
+                spotify.session.first { it is SessionState.Authorized }
+                playlistIndex.sync()
             }
         }
 

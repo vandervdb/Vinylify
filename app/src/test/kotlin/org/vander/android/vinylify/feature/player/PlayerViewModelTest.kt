@@ -12,6 +12,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.vander.android.vinylify.data.playlist.InMemoryIndexStore
+import org.vander.android.vinylify.data.playlist.PlaylistIndex
 import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.testing.MainDispatcherRule
 import org.vander.android.vinylify.testing.testLogger
@@ -58,7 +60,7 @@ class PlayerViewModelTest {
         emittedAtElapsedMs = 0,
     )
 
-    private fun viewModel() = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
+    private fun viewModel() = PlayerViewModel(client, player, testLogger(), PlayerLink(player), PlaylistIndex(client, InMemoryIndexStore(), testLogger()))
 
     private fun queued(
         current: Track,
@@ -97,7 +99,7 @@ class PlayerViewModelTest {
     fun `les titres a suivre likes sont reconnus`() {
         val client = FakeSpotifyClient(savedTracks = setOf(TrackId("t3")))
         client.emitQueue(Queue(Track(TrackId("t1"), "t1"), listOf("t2", "t3").map { Track(TrackId(it), it) }))
-        val subject = PlayerViewModel(client, player, testLogger(), PlayerLink(player))
+        val subject = PlayerViewModel(client, player, testLogger(), PlayerLink(player), PlaylistIndex(client, InMemoryIndexStore(), testLogger()))
         client.emitSession(SessionState.Authorized)
         runBlocking { player.connect() }
 
@@ -429,6 +431,19 @@ class PlayerViewModelTest {
         subject.openPlaylistPicker()
 
         assertEquals(listOf("a"), subject.picker.value!!.playlists.map { it.name })
+    }
+
+    @Test
+    fun `le coeur est plein quand le titre est dans une playlist sans etre like`() {
+        client.userPlaylists = listOf(playlist("a", "fake-user").copy(snapshotId = "s1"))
+        client.playlistTracks[PlaylistId("a")] = setOf(TrackId("t1"))
+        val subject = playingViewModel()
+
+        player.emitNowPlaying(nowPlaying())
+
+        assertEquals(true, subject.heartFilled.value)
+        // Le tap, lui, reste celui des titres likes : l'etat « like » n'a pas bouge.
+        assertEquals(false, subject.isSaved.value)
     }
 
     @Test

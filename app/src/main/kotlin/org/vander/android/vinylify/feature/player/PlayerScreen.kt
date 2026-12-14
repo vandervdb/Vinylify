@@ -182,7 +182,7 @@ fun NavGraphBuilder.playerNavGraph(
     ) { entry ->
         val viewModel = playerOwner(entry)
         val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
-        val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
+        val isSaved by viewModel.heartFilled.collectAsStateWithLifecycle()
         val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
         val lyricsState by lyricsOwner(entry).state.collectAsStateWithLifecycle()
         val upcoming by viewModel.upcoming.collectAsStateWithLifecycle()
