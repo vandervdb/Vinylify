@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.feature.artist
 
+import org.vander.android.vinylify.feature.albumLink
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.unit.Dp
@@ -273,7 +274,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.artistLists(
     if (detail.topTracks.isNotEmpty()) {
         item(key = "top-header") { Text(stringResource(R.string.artist_top_tracks), style = MaterialTheme.typography.titleMedium, color = VinylTextEmphasis) }
         itemsIndexed(detail.topTracks.take(TOP_TRACKS_SHOWN), key = { _, t -> "top:${t.id.value}" }) { index, track ->
-            TrackLine(index + 1, track.name, track.album?.name, track.durationMs, { onTrackClick(track) })
+            TrackLine(index + 1, track.name, track.album?.name, track.durationMs, { onTrackClick(track) }, onTitleClick = albumLink(track.album?.id), onSubtitleClick = albumLink(track.album?.id))
         }
     }
     if (detail.albums.isNotEmpty()) {

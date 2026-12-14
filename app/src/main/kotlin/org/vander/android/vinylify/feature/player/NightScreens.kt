@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.player
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -125,7 +128,7 @@ private fun NowPlayingBand(
             color = VinylTextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).link(albumLink(nowPlaying.albumId)),
         )
         Text(
             nowPlaying.artist.uppercase(),
@@ -133,6 +136,7 @@ private fun NowPlayingBand(
             color = VinylTextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.link(artistLink(nowPlaying.artistId)),
         )
     }
 }
@@ -399,8 +403,9 @@ internal fun NightSleeve(
                 textAlign = TextAlign.End,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.link(albumLink(nowPlaying.albumId)),
             )
-            Text(nowPlaying.artist, style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, textAlign = TextAlign.End, maxLines = 1)
+            Text(nowPlaying.artist, style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.link(artistLink(nowPlaying.artistId)))
         }
     }
 }

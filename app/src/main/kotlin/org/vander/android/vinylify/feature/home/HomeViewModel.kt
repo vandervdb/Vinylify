@@ -165,7 +165,7 @@ class HomeViewModel(
         return HomeUiState(
             sections = sections,
             playingEntryId = playingEntryId(sections, nowPlaying),
-            resume = latest?.let { ResumeListening(title = it.title, subtitle = it.detail, isSaved = null) },
+            resume = latest?.let { ResumeListening(title = it.title, subtitle = it.detail, isSaved = null, albumId = it.titleAlbumId, artistId = it.artistId) },
             isLoaded = fetched || history.isNotEmpty(),
             keptSinceMs = history.lastOrNull()?.playedAtMs,
             loadFailed = failed,

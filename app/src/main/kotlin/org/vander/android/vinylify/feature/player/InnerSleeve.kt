@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.player
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -183,6 +186,7 @@ private fun SleeveRow(
                 color = PaperInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.link(albumLink(track.album?.id)),
             )
             val detail = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp)
             Row {
@@ -192,7 +196,7 @@ private fun SleeveRow(
                     color = PaperInkSoft,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false).link(artistLink(track.artists.firstOrNull()?.id)),
                 )
                 // À part : des artistes nombreux sont tronqués, pas l'année.
                 track.album?.releaseYear?.let { Text(" · $it", style = detail, color = PaperInkSoft, maxLines = 1) }

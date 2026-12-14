@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.lyrics
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import org.vander.android.vinylify.feature.player.HideSystemBars
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
@@ -100,13 +103,24 @@ fun LyricsScreen(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.lyrics_title), style = MaterialTheme.typography.titleLarge, color = VinylTextEmphasis)
                 if (nowPlaying != null) {
-                    Text(
-                        "${nowPlaying.title} · ${nowPlaying.artist}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VinylTextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row {
+                        Text(
+                            nowPlaying.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VinylTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).link(albumLink(nowPlaying.albumId)),
+                        )
+                        Text(
+                            " · ${nowPlaying.artist}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VinylTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.link(artistLink(nowPlaying.artistId)),
+                        )
+                    }
                 }
             }
         }

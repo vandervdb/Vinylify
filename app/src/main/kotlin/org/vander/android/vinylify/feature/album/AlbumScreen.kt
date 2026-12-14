@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.album
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
 import org.vander.android.vinylify.component.LandscapeCoverSize
 import org.vander.android.vinylify.component.DetailLandscapeFrame
 import org.vander.android.vinylify.component.DetailLandscape
@@ -182,7 +184,7 @@ private fun AlbumLandscape(
             val kicker = listOfNotNull(stringResource(R.string.album_kind), detail.album.releaseYear?.toString()).joinToString(" · ")
             Text(kicker.withNumerals(), style = MaterialTheme.typography.labelLarge, color = VinylTextSecondary)
             Text(detail.album.name, style = MaterialTheme.typography.headlineMedium, color = VinylTextEmphasis, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(detail.album.artistNames, style = ListTitleTextStyle, color = VinylTextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail.album.artistNames, style = ListTitleTextStyle, color = VinylTextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.link(artistLink(detail.album.artists.firstOrNull()?.id)))
             Spacer(Modifier.height(VotDimens.space12))
             Button(onClick = onPlayAlbum) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -198,7 +200,7 @@ private fun AlbumLandscape(
         },
     ) {
         items(detail.tracks, key = { it.id.value }) { track ->
-            TrackLine(track.trackNumber, track.name, track.artistNames.takeIf { it != detail.album.artistNames }, track.durationMs, { onTrackClick(track) })
+            TrackLine(track.trackNumber, track.name, track.artistNames.takeIf { it != detail.album.artistNames }, track.durationMs, { onTrackClick(track) }, onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
     }
 }
@@ -228,7 +230,7 @@ private fun Loaded(
                 val kicker = listOfNotNull(stringResource(R.string.album_kind), detail.album.releaseYear?.toString()).joinToString(" · ")
                 Text(kicker.withNumerals(), style = MaterialTheme.typography.labelLarge, color = VinylTextSecondary)
                 Text(detail.album.name, style = MaterialTheme.typography.headlineLarge, color = VinylTextEmphasis)
-                Text(detail.album.artistNames, style = ListTitleTextStyle, color = VinylTextSecondary)
+                Text(detail.album.artistNames, style = ListTitleTextStyle, color = VinylTextSecondary, modifier = Modifier.link(artistLink(detail.album.artists.firstOrNull()?.id)))
             }
         }
         item(key = "play") {
@@ -246,7 +248,7 @@ private fun Loaded(
             )
         }
         items(detail.tracks, key = { it.id.value }) { track ->
-            TrackLine(track.trackNumber, track.name, track.artistNames.takeIf { it != detail.album.artistNames }, track.durationMs, { onTrackClick(track) })
+            TrackLine(track.trackNumber, track.name, track.artistNames.takeIf { it != detail.album.artistNames }, track.durationMs, { onTrackClick(track) }, onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
     }
 }

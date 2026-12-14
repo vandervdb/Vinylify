@@ -1,5 +1,11 @@
 package org.vander.android.vinylify
 
+import androidx.navigation.NavHostController
+import androidx.navigation.toRoute
+import org.vander.android.vinylify.feature.artist.ArtistRoute
+import org.vander.android.vinylify.feature.album.AlbumRoute
+import org.vander.android.vinylify.feature.MediaLinks
+import org.vander.android.vinylify.feature.LocalMediaLinks
 import org.vander.android.vinylify.navigation.SideRail
 import org.vander.android.vinylify.navigation.RailInset
 import org.vander.android.vinylify.feature.player.HideSystemBars
@@ -124,9 +130,11 @@ fun AppRoot(session: SessionViewModel) {
         ReconnectPlayerEffect(hiltViewModel<PlayerViewModel>(mainGraphEntry))
     }
 
+    val links = remember(navController) { navController.mediaLinks() }
+
     // Le MiniPlayer et le NavHost sont frères : la portée partagée les couvre tous deux.
     SharedTransitionLayout {
-        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this, LocalMediaLinks provides links) {
             MainShell(
                 chrome = chrome,
                 holdBottomPadding = connectionStillVisible,
@@ -168,6 +176,26 @@ fun AppRoot(session: SessionViewModel) {
         }
     }
 }
+
+/**
+ * La page s'empile sur l'onglet courant, le Lecteur et les Paroles se refermant d'abord. Toucher le
+ * nom de la page déjà affichée ne l'empile pas une seconde fois.
+ */
+private fun NavHostController.mediaLinks() =
+    MediaLinks(
+        openAlbum = { id ->
+            val top = currentBackStackEntry
+            if (top?.destination?.hasRoute<AlbumRoute>() != true || top.toRoute<AlbumRoute>().id != id) {
+                navigate(AlbumRoute(id)) { popUpTo<PlayerRoute> { inclusive = true } }
+            }
+        },
+        openArtist = { id ->
+            val top = currentBackStackEntry
+            if (top?.destination?.hasRoute<ArtistRoute>() != true || top.toRoute<ArtistRoute>().id != id) {
+                navigate(ArtistRoute(id)) { popUpTo<PlayerRoute> { inclusive = true } }
+            }
+        },
+    )
 
 /** Une tentative de reconnexion à chaque passage au premier plan. */
 @Composable

@@ -1,5 +1,8 @@
 package org.vander.android.vinylify.feature.home
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -180,6 +183,8 @@ fun HomeContent(
                                 title = resume.title,
                                 subtitle = resume.subtitle,
                                 isSaved = resume.isSaved,
+                                onTitleClick = albumLink(resume.albumId),
+                                onSubtitleClick = artistLink(resume.artistId),
                                 onListen = onResumeListen,
                                 onToggleSave = onResumeToggleSave,
                                 // La hauteur manque : deux lignes de titre en displaySmall poussaient « Écouter » sous le mini-lecteur.
@@ -209,6 +214,8 @@ fun HomeContent(
                                 title = resume.title,
                                 subtitle = resume.subtitle,
                                 isSaved = resume.isSaved,
+                                onTitleClick = albumLink(resume.albumId),
+                                onSubtitleClick = artistLink(resume.artistId),
                                 onListen = onResumeListen,
                                 onToggleSave = onResumeToggleSave,
                                 modifier = Modifier.fullBleed(SIDE_PADDING, SIDE_PADDING),
@@ -285,6 +292,7 @@ private fun RecentRow(
                 Column(Modifier.weight(1f)) {
                     Text(
                         entry.title,
+                        modifier = Modifier.link(albumLink(entry.titleAlbumId)),
                         style = ListTitleTextStyle,
                         color = if (isPlaying) VinylCopperSoft else VinylTextEmphasis,
                         maxLines = 1,
@@ -292,6 +300,7 @@ private fun RecentRow(
                     )
                     Text(
                         subtitle.withNumerals(),
+                        modifier = Modifier.link(artistLink(entry.artistId)),
                         style = MaterialTheme.typography.bodySmall,
                         color = VinylTextSecondary,
                         maxLines = 1,
@@ -356,6 +365,7 @@ private fun PlayedTrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
+                modifier = Modifier.link(albumLink(track.albumId)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = VinylTextEmphasis,
                 maxLines = 1,
@@ -363,6 +373,7 @@ private fun PlayedTrackRow(
             )
             Text(
                 track.artists,
+                modifier = Modifier.link(artistLink(track.artistId)),
                 style = MaterialTheme.typography.bodySmall,
                 color = VinylTextSecondary,
                 maxLines = 1,

@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.playlist
 
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import org.vander.android.vinylify.component.LandscapeCoverSize
 import org.vander.android.vinylify.component.DetailLandscapeFrame
 import org.vander.android.vinylify.component.DetailLandscape
@@ -190,7 +192,7 @@ private fun PlaylistLandscape(
         },
     ) {
         itemsIndexed(detail.tracks, key = { index, track -> "$index:${track.id.value}" }) { index, track ->
-            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) })
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, onTitleClick = albumLink(track.album?.id), onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
     }
 }
@@ -237,7 +239,7 @@ private fun Loaded(
         }
         // Index dans la clé : un même titre peut figurer plusieurs fois dans une playlist.
         itemsIndexed(detail.tracks, key = { index, track -> "$index:${track.id.value}" }) { index, track ->
-            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) })
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, onTitleClick = albumLink(track.album?.id), onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
     }
 }

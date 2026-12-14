@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.designsystem.component
 
+import org.vander.android.vinylify.feature.link
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,8 @@ fun VinylHeroFeature(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
     titleStyle: TextStyle = MaterialTheme.typography.displaySmall,
+    onTitleClick: (() -> Unit)? = null,
+    onSubtitleClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = VotDimens.space20),
@@ -102,6 +105,7 @@ fun VinylHeroFeature(
         )
         Text(
             text = title,
+            modifier = Modifier.link(onTitleClick),
             style = titleStyle,
             color = VinylTextEmphasis,
             maxLines = TITLE_MAX_LINES,
@@ -109,6 +113,7 @@ fun VinylHeroFeature(
         )
         Text(
             text = subtitle.withNumerals(),
+            modifier = Modifier.link(onSubtitleClick),
             style = MaterialTheme.typography.bodyMedium,
             color = VinylTextOnGradient,
             maxLines = 1,
