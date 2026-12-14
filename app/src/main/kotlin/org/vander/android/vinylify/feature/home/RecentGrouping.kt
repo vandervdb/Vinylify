@@ -98,6 +98,16 @@ private fun List<PlayHistory>.toEntry(playlists: Map<String, Playlist>): RecentE
             else -> track.name to track.artistNames
         }
 
+    // Une écoute seule, ou un groupe nommé d'après son album : les seuls cas où les textes désignent un album et un artiste.
+    val namesAlbum = kind == ContentKind.Album && album != null
+    val titleAlbumId = album?.id?.takeIf { size == 1 || namesAlbum }
+    val artists =
+        when {
+            size == 1 -> track.artists
+            namesAlbum -> album?.artists.orEmpty().ifEmpty { track.artists }
+            else -> emptyList()
+        }
+
     val progress =
         album
             ?.takeIf { kind == ContentKind.Album && size > 1 && it.trackCount > 1 }
@@ -116,6 +126,18 @@ private fun List<PlayHistory>.toEntry(playlists: Map<String, Playlist>): RecentE
         firstPlayedAtMs = last().playedAtMs,
         totalDurationMs = sumOf { it.track.durationMs },
         albumProgress = progress,
-        tracks = map { RecentTrack(id = it.track.id.value, title = it.track.name, artists = it.track.artistNames, playedAtMs = it.playedAtMs) },
+        tracks =
+            map {
+                RecentTrack(
+                    id = it.track.id.value,
+                    title = it.track.name,
+                    artists = it.track.artistNames,
+                    playedAtMs = it.playedAtMs,
+                    albumId = it.track.album?.id,
+                    artistId = it.track.artists.firstOrNull()?.id,
+                )
+            },
+        titleAlbumId = titleAlbumId,
+        artistId = artists.firstOrNull()?.id,
     )
 }

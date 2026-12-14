@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.search
 
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
@@ -235,6 +237,7 @@ private fun AlbumResult(
         coverModifier = Modifier.sharedCover(sharedCoverKey(ContentKind.Album, album.id)),
         // L'Album s'en sert de placeholder : sa pochette pleine taille n'est pas encore en cache.
         coverCacheKey = sharedCoverKey("album", album.id),
+        onSubtitleClick = artistLink(album.artists.firstOrNull()?.id),
     )
 }
 
@@ -275,7 +278,15 @@ private fun TrackResult(
     track: org.vander.spotify.model.Track,
     onClick: (org.vander.spotify.model.Track) -> Unit,
 ) {
-    TrackLine(null, track.name, track.artistNames, track.durationMs, { onClick(track) })
+    TrackLine(
+        null,
+        track.name,
+        track.artistNames,
+        track.durationMs,
+        { onClick(track) },
+        onTitleClick = albumLink(track.album?.id),
+        onSubtitleClick = artistLink(track.artists.firstOrNull()?.id),
+    )
 }
 
 /** Le pendant de [section] pour la grille : l'en-tête prend toute la largeur. */

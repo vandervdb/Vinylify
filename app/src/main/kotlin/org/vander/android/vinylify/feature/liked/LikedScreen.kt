@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.liked
 
+import org.vander.android.vinylify.feature.artistLink
+import org.vander.android.vinylify.feature.albumLink
 import org.vander.android.vinylify.component.LandscapeCoverSize
 import org.vander.android.vinylify.component.DetailLandscapeFrame
 import org.vander.android.vinylify.component.DetailLandscape
@@ -153,7 +155,7 @@ private fun LikedLandscape(
             if (index >= state.tracks.lastIndex - LOAD_AHEAD) {
                 LaunchedEffect(state.tracks.size) { onLoadMore() }
             }
-            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, numberWidth = NUMBER_WIDTH)
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, numberWidth = NUMBER_WIDTH, onTitleClick = albumLink(track.album?.id), onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
         if (state.failed) {
             item(key = "retry") { Button(onClick = onLoadMore) { Text(stringResource(R.string.snack_retry)) } }
@@ -205,7 +207,7 @@ private fun Loaded(
             if (index >= state.tracks.lastIndex - LOAD_AHEAD) {
                 LaunchedEffect(state.tracks.size) { onLoadMore() }
             }
-            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, numberWidth = NUMBER_WIDTH)
+            TrackLine(index + 1, track.name, track.artistNames, track.durationMs, { onTrackClick(track) }, numberWidth = NUMBER_WIDTH, onTitleClick = albumLink(track.album?.id), onSubtitleClick = artistLink(track.artists.firstOrNull()?.id))
         }
         if (state.failed) {
             item(key = "retry") { Button(onClick = onLoadMore) { Text(stringResource(R.string.snack_retry)) } }

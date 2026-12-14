@@ -32,6 +32,7 @@ data class LibraryRow(
     val coverUrl: String?,
     val detail: String? = null,
     val trackCount: Int = 0,
+    val artistId: String? = null,
 )
 
 /**
@@ -78,7 +79,7 @@ class LibraryViewModel
             ) { albums, playlists, artists, (selected, liked, done) ->
                 val albumRows =
                     albums.items.map {
-                        LibraryRow(it.id, ContentKind.Album, it.name, spotifyImageUrl(it.cover?.url), detail = it.artistNames)
+                        LibraryRow(it.id, ContentKind.Album, it.name, spotifyImageUrl(it.cover?.url), detail = it.artistNames, artistId = it.artists.firstOrNull()?.id)
                     }
                 val playlistRows =
                     playlists.items.map {

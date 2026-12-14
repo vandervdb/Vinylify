@@ -1,5 +1,7 @@
 package org.vander.android.vinylify.feature.library
 
+import org.vander.android.vinylify.feature.link
+import org.vander.android.vinylify.feature.artistLink
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import org.vander.android.vinylify.designsystem.component.MarqueeLazyGrid
 import androidx.compose.ui.platform.LocalConfiguration
@@ -254,7 +256,7 @@ private fun LibraryRowItem(
             model = row.coverUrl,
             memoryCacheKey = sharedCoverKey(row.kind, row.id),
         )
-        RowTexts(row.title, subtitleOf(row))
+        RowTexts(row.title, subtitleOf(row), onSubtitleClick = artistLink(row.artistId))
     }
 }
 
@@ -297,10 +299,11 @@ private fun LikedRow(
 private fun RowTexts(
     title: String,
     subtitle: String,
+    onSubtitleClick: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
         MarqueeTextInfinite(text = title, textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)
-        Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.link(onSubtitleClick))
     }
 }
 

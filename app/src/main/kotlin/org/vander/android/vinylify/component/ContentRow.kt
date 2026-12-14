@@ -1,5 +1,6 @@
 package org.vander.android.vinylify.component
 
+import org.vander.android.vinylify.feature.link
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.withNumerals
 import org.vander.android.vinylify.designsystem.DurationTextStyle
@@ -36,6 +37,7 @@ fun ContentRow(
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier,
     coverCacheKey: String? = null,
+    onSubtitleClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -49,7 +51,7 @@ fun ContentRow(
         )
         Column(Modifier.weight(1f)) {
             MarqueeTextInfinite(text = title, textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)
-            Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.link(onSubtitleClick))
         }
     }
 }
@@ -67,6 +69,8 @@ fun TrackLine(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     numberWidth: Dp = 24.dp,
+    onTitleClick: (() -> Unit)? = null,
+    onSubtitleClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -77,9 +81,9 @@ fun TrackLine(
             Text(number.toString().withNumerals(), style = MaterialTheme.typography.bodyMedium, color = VinylTextSecondary, maxLines = 1, modifier = Modifier.size(width = numberWidth, height = 24.dp))
         }
         Column(Modifier.weight(1f)) {
-            MarqueeTextInfinite(text = title, textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)
+            MarqueeTextInfinite(text = title, modifier = Modifier.link(onTitleClick), textStyle = ListTitleTextStyle, color = VinylTextEmphasis, fadeColor = MaterialTheme.colorScheme.background)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle.withNumerals(), style = MaterialTheme.typography.bodySmall, color = VinylTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.link(onSubtitleClick))
             }
         }
         if (durationMs > 0) {

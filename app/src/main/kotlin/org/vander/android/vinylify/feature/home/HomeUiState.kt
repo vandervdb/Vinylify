@@ -69,6 +69,10 @@ data class RecentEntry(
     val totalDurationMs: Long = 0,
     val albumProgress: AlbumProgress? = null,
     val tracks: List<RecentTrack> = emptyList(),
+    /** Album que [title] désigne, `null` quand il nomme une playlist. */
+    val titleAlbumId: String? = null,
+    /** Premier artiste cité par [detail], `null` quand il ne cite pas d'artiste. */
+    val artistId: String? = null,
 )
 
 data class AlbumProgress(
@@ -81,6 +85,8 @@ data class RecentTrack(
     val title: String,
     val artists: String,
     val playedAtMs: Long,
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 /**
@@ -92,6 +98,8 @@ data class ResumeListening(
     val title: String,
     val subtitle: String,
     val isSaved: Boolean?,
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 /** Les puces de l'écran Bibliothèque, dans l'ordre de la maquette. */
