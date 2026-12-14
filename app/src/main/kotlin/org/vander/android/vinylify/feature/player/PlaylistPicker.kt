@@ -4,6 +4,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import coil.compose.AsyncImage
+import org.vander.android.vinylify.util.spotifyImageUrl
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -192,25 +202,41 @@ private fun PlaylistRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = VotDimens.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(VotDimens.space12),
     ) {
-        Text(
-            playlist.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = VinylTextEmphasis,
-            maxLines = 1,
+        AsyncImage(
+            model = spotifyImageUrl(playlist.cover?.url),
+            contentDescription = null,
+            placeholder = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+            error = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+            fallback = rememberVectorPainter(Icons.AutoMirrored.Filled.QueueMusic),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(COVER_SIZE).clip(RoundedCornerShape(4.dp)),
         )
-        Text(
-            pluralStringResource(R.plurals.playlist_picker_track_count, playlist.trackCount, playlist.trackCount),
-            style = MaterialTheme.typography.bodySmall,
-            color = VinylTextSecondary,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                playlist.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = VinylTextEmphasis,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                pluralStringResource(R.plurals.playlist_picker_track_count, playlist.trackCount, playlist.trackCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = VinylTextSecondary,
+            )
+        }
     }
 }
+
+private val COVER_SIZE = 48.dp
 
 @Preview(showBackground = true, backgroundColor = 0xFF3A2780)
 @Composable
