@@ -11,11 +11,23 @@ Une application Android qui transforme ta bibliothèque Spotify en discothèque 
 
 ### Lecteur en paysage
 
-Deux dispositions, qu'un balayage horizontal fait alterner : trois colonnes (paroles et VU-mètre gauche, platine, VU-mètre droit et fiche du titre) et deux colonnes (platine, horloge et commandes).
+Trois dispositions, qu'un balayage horizontal fait alterner : **deux colonnes** (platine, VU-mètres et commandes), **trois colonnes** (paroles, platine et fiche du titre entre deux VU-mètres) et le **mode nuit**.
 
 <p align="center">
-  <img src="docs/screenshots/lecteur-paysage-3-colonnes.png" alt="Lecteur en paysage, trois colonnes" width="49%">
   <img src="docs/screenshots/lecteur-paysage-2-colonnes.png" alt="Lecteur en paysage, deux colonnes" width="49%">
+  <img src="docs/screenshots/lecteur-paysage-3-colonnes.png" alt="Lecteur en paysage, trois colonnes" width="49%">
+</p>
+
+### Mode nuit
+
+Pensé pour le téléphone posé sur la table de nuit : fond très sombre, sans grain, et une **horloge** en grand. Un balayage vertical passe d'un écran à l'autre (platine, horloge, ampli, tuner, pochette), les commandes de lecture restent à portée, et le bouton **Lumière** règle l'assombrissement de l'écran.
+
+<p align="center">
+  <img src="docs/screenshots/nuit-platine.png" alt="Mode nuit, platine et horloge" width="49%">
+  <img src="docs/screenshots/nuit-horloge.png" alt="Mode nuit, horloge" width="49%">
+  <img src="docs/screenshots/nuit-ampli.png" alt="Mode nuit, VU-mètres" width="49%">
+  <img src="docs/screenshots/nuit-tuner.png" alt="Mode nuit, tuner" width="49%">
+  <img src="docs/screenshots/nuit-pochette.png" alt="Mode nuit, pochette" width="49%">
 </p>
 
 ### À suivre
