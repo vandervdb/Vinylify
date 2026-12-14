@@ -3,7 +3,7 @@
 Une application Android qui transforme ta bibliothèque Spotify en discothèque : une platine vinyle qui tourne, une pochette qui la surplombe, des paroles gravées sur le disque.
 
 > **Direction artistique et code entièrement réalisés en vibecoding.**
-> Aucune ligne n'a été écrite à la main : l'identité visuelle (platine, polices, couleurs, animations) comme l'application ont été conçues et codées en dialoguant avec [Claude](https://claude.com/claude-code). Ce dépôt est autant une expérience qu'une application : jusqu'où peut-on aller en décrivant ce qu'on veut, en regardant le résultat sur un vrai téléphone et en corrigeant à la voix.
+> Aucune ligne n'a été écrite à la main : l'identité visuelle (platine, polices, couleurs, animations) comme l'application ont été conçues et codées en dialoguant avec [Claude](https://claude.com/claude-code), lancé dans **Orca** (qui gère les worktrees et les terminaux de l'agent) et appuyé par **Serena** (serveur MCP de navigation symbolique dans le code). Ce dépôt est autant une expérience qu'une application : jusqu'où peut-on aller en décrivant ce qu'on veut, en regardant le résultat sur un vrai téléphone et en corrigeant à la voix.
 
 ![Accueil, Bibliothèque, Recherche, Lecteur et Paroles](docs/screenshots/apercu.png)
 
