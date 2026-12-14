@@ -74,6 +74,7 @@ fun MiniPlayer(
     onSkipNext: () -> Unit,
     onPreviousTrack: () -> Unit,
     onRetryConnect: () -> Unit,
+    onOpenPlaylists: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -152,14 +153,7 @@ fun MiniPlayer(
         if (nowPlaying != null) {
             // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
             val saved = isSaved == true
-            IconButton(onClick = onToggleSave) {
-                Icon(
-                    imageVector = if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription =
-                        stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-                    tint = if (saved) VinylCopper else VinylTextSecondary,
-                )
-            }
+            SaveHeart(saved, onToggleSave, onOpenPlaylists)
             IconButton(onClick = onTogglePlayPause) {
                 Icon(
                     imageVector = if (nowPlaying.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,

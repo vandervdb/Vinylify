@@ -8,7 +8,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -24,11 +27,13 @@ import org.vander.android.vinylify.feature.widget.PlayerLink
 import org.vander.android.vinylify.util.logFailure
 import org.vander.android.vinylify.util.spotifyImageUrl
 import org.vander.spotify.SpotifyClient
+import org.vander.spotify.SpotifyError
 import org.vander.spotify.android.NowPlaying
 import org.vander.spotify.android.PlayerConnection
 import org.vander.spotify.android.RepeatMode
 import org.vander.spotify.android.SpotifyPlayer
 import org.vander.spotify.auth.SessionState
+import org.vander.spotify.model.Playlist
 import org.vander.spotify.model.Queue
 import org.vander.spotify.model.Track
 import org.vander.spotify.model.TrackId
@@ -76,6 +81,15 @@ class PlayerViewModel
         private val _savedById = MutableStateFlow<Map<TrackId, Boolean>>(emptyMap())
         val savedById: StateFlow<Map<TrackId, Boolean>> = _savedById.asStateFlow()
 
+        /** La fenêtre « Ajouter à une playlist » ; `null` quand elle est fermée. */
+        private val _picker = MutableStateFlow<PlaylistPickerState?>(null)
+        val picker: StateFlow<PlaylistPickerState?> = _picker.asStateFlow()
+
+        private val _pickerResults = MutableSharedFlow<PlaylistAddResult>(extraBufferCapacity = 1)
+        val pickerResults: SharedFlow<PlaylistAddResult> = _pickerResults.asSharedFlow()
+
+        private var pickerLoad: Job? = null
+
         private var jump: Job? = null
 
         /** Relecture de la file en cours : la précédente est abandonnée quand une nouvelle part. */
@@ -118,6 +132,66 @@ class PlayerViewModel
                         remember(track, target)
                     }
             }
+        }
+
+        /** Ouvre le choix d'une playlist pour le titre joué ; sans titre, il n'y a rien à ajouter. */
+        fun openPlaylistPicker() {
+            val playing = nowPlaying.value ?: return
+            // Sans identifiant (fichier local, publicité) il n'y a rien à ajouter.
+            val track = playing.track ?: return
+            _picker.value = PlaylistPickerState(track = track, title = playing.title)
+            loadPickerPlaylists()
+        }
+
+        fun closePlaylistPicker() {
+            pickerLoad?.cancel()
+            _picker.value = null
+        }
+
+        fun addToPlaylist(playlist: Playlist) {
+            val state = _picker.value?.takeIf { !it.adding } ?: return
+            _picker.value = state.copy(adding = true)
+            viewModelScope.launch {
+                spotify
+                    .addToPlaylist(playlist.id, state.track)
+                    .logFailure(log) { "Add ${state.track.value} to ${playlist.id.value} failed" }
+                    .onSuccess {
+                        closePlaylistPicker()
+                        _pickerResults.emit(PlaylistAddResult.Added(playlist.name))
+                    }.onFailure { error ->
+                        // La fenêtre reste ouverte : on peut réessayer ou choisir une autre playlist.
+                        _picker.update { it?.copy(adding = false) }
+                        val forbidden = error is SpotifyError.Api && error.status == HTTP_FORBIDDEN
+                        _pickerResults.emit(if (forbidden) PlaylistAddResult.NeedsReconnect else PlaylistAddResult.Failed)
+                    }
+            }
+        }
+
+        /** Lit toutes les pages de playlists et ne garde que celles où l'on peut écrire. */
+        private fun loadPickerPlaylists() {
+            pickerLoad?.cancel()
+            pickerLoad =
+                viewModelScope.launch {
+                    val me = spotify.currentUser().logFailure(log) { "Current user failed to load" }.getOrNull()?.id?.value
+                    if (me == null) {
+                        _picker.update { it?.copy(loading = false, failed = true) }
+                        return@launch
+                    }
+                    val editable = mutableListOf<Playlist>()
+                    var offset: Int? = 0
+                    while (offset != null) {
+                        val page =
+                            spotify.savedPlaylists(offset = offset).logFailure(log) { "Playlists page $offset failed" }.getOrNull()
+                        if (page == null) {
+                            _picker.update { it?.copy(loading = false, failed = true) }
+                            return@launch
+                        }
+                        editable += page.playlists.filter { it.isEditableBy(me) }
+                        _picker.update { it?.copy(playlists = editable.toList()) }
+                        offset = page.nextOffset
+                    }
+                    _picker.update { it?.copy(loading = false) }
+                }
         }
 
         fun togglePlayPause() {
@@ -384,5 +458,6 @@ class PlayerViewModel
             const val QUEUE_ATTEMPTS = 6
             const val QUEUE_RETRY_STEP_MS = 1_000L
             const val JUMP_TIMEOUT_MS = 4_000L
+            const val HTTP_FORBIDDEN = 403
         }
     }

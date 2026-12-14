@@ -233,6 +233,7 @@ fun NavGraphBuilder.playerNavGraph(
             onToggleShuffle = viewModel::toggleShuffle,
             onCycleRepeat = viewModel::cycleRepeat,
             onToggleSave = viewModel::toggleSave,
+            onOpenPlaylists = viewModel::openPlaylistPicker,
             onOpenArtist = onOpenArtist,
             onOpenAlbum = onOpenAlbum,
             landscapeLayout = landscapeLayout,
@@ -268,6 +269,7 @@ fun PlayerScreen(
     onToggleSave: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
+    onOpenPlaylists: () -> Unit = {},
     landscapeLayout: LandscapeLayout = LandscapeLayout(),
     onLandscapeLayoutChange: ((LandscapeLayout) -> LandscapeLayout) -> Unit = {},
     sleep: SleepTimerState = SleepTimerState(),
@@ -347,11 +349,11 @@ fun PlayerScreen(
         )
     }
     val titleRow = @Composable { modifier: Modifier ->
-        TrackTitleRow(nowPlaying, isSaved, riffle == null, onToggleSave, onOpenArtist, onOpenAlbum, modifier)
+        TrackTitleRow(nowPlaying, isSaved, riffle == null, onToggleSave, onOpenPlaylists, onOpenArtist, onOpenAlbum, modifier)
     }
     // Trois colonnes : le titre sur deux lignes, à la taille du nom de l'artiste (qui est à droite) et le cœur au coin de la platine.
     val title = @Composable { modifier: Modifier -> TrackTitle(nowPlaying, onOpenAlbum, modifier, maxLines = 2, style = MaterialTheme.typography.titleMedium) }
-    val saveButton = @Composable { modifier: Modifier -> SaveButton(isSaved, riffle == null, onToggleSave, modifier) }
+    val saveButton = @Composable { modifier: Modifier -> SaveButton(isSaved, riffle == null, onToggleSave, onOpenPlaylists, modifier) }
     val face = @Composable { modifier: Modifier ->
         PlayerFace(nowPlaying, if (riffle != null) 0L else scrub.positionMs, sounding, modifier)
     }
@@ -461,6 +463,7 @@ private fun TrackTitleRow(
     isSaved: Boolean?,
     canToggleSave: Boolean,
     onToggleSave: () -> Unit,
+    onOpenPlaylists: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onOpenAlbum: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -479,7 +482,7 @@ private fun TrackTitleRow(
                 modifier = Modifier.clickable(enabled = artistId != null) { artistId?.let(onOpenArtist) },
             )
         }
-        SaveButton(isSaved, canToggleSave, onToggleSave)
+        SaveButton(isSaved, canToggleSave, onToggleSave, onOpenPlaylists)
     }
 }
 
@@ -508,19 +511,13 @@ private fun SaveButton(
     isSaved: Boolean?,
     canToggleSave: Boolean,
     onToggleSave: () -> Unit,
+    onOpenPlaylists: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
     val saved = isSaved == true
     // Inerte pendant un saut : il agirait sur un titre qui n'est pas celui affiché.
-    IconButton(onClick = onToggleSave, enabled = canToggleSave, modifier = modifier) {
-        Icon(
-            if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            contentDescription =
-                stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-            tint = if (saved) VinylCopper else VinylTextSecondary,
-        )
-    }
+    SaveHeart(saved, onToggleSave, onOpenPlaylists, modifier, enabled = canToggleSave)
 }
 
 /** Attente maximale du nouvel état après un `seekTo` parti du bras. */
