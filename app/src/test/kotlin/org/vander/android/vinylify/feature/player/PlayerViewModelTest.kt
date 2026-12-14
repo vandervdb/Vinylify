@@ -5,6 +5,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,10 +24,13 @@ import org.vander.spotify.android.testing.PlayerCommand
 import org.vander.spotify.auth.SessionState
 import org.vander.spotify.model.Album
 import org.vander.spotify.model.Image
+import org.vander.spotify.model.Playlist
+import org.vander.spotify.model.PlaylistId
 import org.vander.spotify.model.Queue
 import org.vander.spotify.model.Track
 import org.vander.spotify.model.TrackId
 import org.vander.spotify.testing.FakeSpotifyClient
+import org.vander.spotify.testing.SpotifyCall
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
@@ -397,4 +401,78 @@ class PlayerViewModelTest {
 
         assertEquals(1_000L, interpolatePosition(past))
     }
+
+    private fun playlist(
+        id: String,
+        ownerId: String,
+    ) = Playlist(PlaylistId(id), id, ownerId = ownerId)
+
+    @Test
+    fun `la fenetre des playlists ne propose que celles ou l'on peut ecrire`() {
+        client.userPlaylists = listOf(playlist("a", "fake-user"), playlist("b", "autre"))
+        val subject = playingViewModel()
+        player.emitNowPlaying(nowPlaying())
+
+        subject.openPlaylistPicker()
+
+        val state = subject.picker.value!!
+        assertEquals(listOf("a"), state.playlists.map { it.name })
+        assertEquals(false, state.loading)
+    }
+
+    @Test
+    fun `une playlist rendue deux fois n'apparait qu'une fois`() {
+        client.userPlaylists = listOf(playlist("a", "fake-user"), playlist("a", "fake-user"))
+        val subject = playingViewModel()
+        player.emitNowPlaying(nowPlaying())
+
+        subject.openPlaylistPicker()
+
+        assertEquals(listOf("a"), subject.picker.value!!.playlists.map { it.name })
+    }
+
+    @Test
+    fun `sans titre joue la fenetre ne s'ouvre pas`() {
+        val subject = playingViewModel()
+
+        subject.openPlaylistPicker()
+
+        assertNull(subject.picker.value)
+    }
+
+    @Test
+    fun `ajouter a une playlist referme la fenetre et l'annonce`() =
+        runTest {
+            client.userPlaylists = listOf(playlist("a", "fake-user"))
+            val subject = playingViewModel()
+            player.emitNowPlaying(nowPlaying())
+            subject.openPlaylistPicker()
+            val results = mutableListOf<PlaylistAddResult>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { subject.pickerResults.collect { results += it } }
+
+            subject.addToPlaylist(subject.picker.value!!.playlists.single())
+            runCurrent()
+
+            assertNull(subject.picker.value)
+            assertEquals(listOf<PlaylistAddResult>(PlaylistAddResult.Added("a")), results)
+            assertTrue(SpotifyCall.AddToPlaylist(PlaylistId("a"), TrackId("t1")) in client.calls)
+        }
+
+    @Test
+    fun `un refus 403 garde la fenetre ouverte et demande de se reconnecter`() =
+        runTest {
+            client.userPlaylists = listOf(playlist("a", "fake-user"))
+            val subject = playingViewModel()
+            player.emitNowPlaying(nowPlaying())
+            subject.openPlaylistPicker()
+            val results = mutableListOf<PlaylistAddResult>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) { subject.pickerResults.collect { results += it } }
+            client.nextFailure = SpotifyError.Api(403, "Forbidden")
+
+            subject.addToPlaylist(subject.picker.value!!.playlists.single())
+            runCurrent()
+
+            assertEquals(listOf<PlaylistAddResult>(PlaylistAddResult.NeedsReconnect), results)
+            assertEquals(false, subject.picker.value!!.adding)
+        }
 }

@@ -1,8 +1,5 @@
 package org.vander.android.vinylify.feature.player
 
-import org.vander.android.vinylify.feature.link
-import org.vander.android.vinylify.feature.artistLink
-import org.vander.android.vinylify.feature.albumLink
 import org.vander.android.vinylify.designsystem.ListTitleTextStyle
 import org.vander.android.vinylify.designsystem.component.MarqueeTextInfinite
 import androidx.compose.foundation.layout.height
@@ -74,6 +71,7 @@ fun MiniPlayer(
     onSkipNext: () -> Unit,
     onPreviousTrack: () -> Unit,
     onRetryConnect: () -> Unit,
+    onOpenPlaylists: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -118,7 +116,6 @@ fun MiniPlayer(
                 Column(Modifier.weight(1f)) {
                     MarqueeTextInfinite(
                         text = nowPlaying?.title ?: idleTitle(connection),
-                        modifier = Modifier.link(albumLink(nowPlaying?.albumId)),
                         textStyle = ListTitleTextStyle.copy(fontSize = 15.sp, lineHeight = 22.sp),
                         color = VinylTextEmphasis,
                         fadeColor = VinylSurfaceCard,
@@ -128,7 +125,6 @@ fun MiniPlayer(
                     nowPlaying?.let {
                         MarqueeTextInfinite(
                             text = it.artist,
-                            modifier = Modifier.link(artistLink(it.artistId)),
                             textStyle = ListTitleTextStyle.copy(fontSize = 12.sp, lineHeight = 18.sp),
                             color = VinylTextSecondary,
                             fadeColor = VinylSurfaceCard,
@@ -152,14 +148,7 @@ fun MiniPlayer(
         if (nowPlaying != null) {
             // Toujours affiché : tant que l'état est inconnu, le cœur est vide et un tap le relit.
             val saved = isSaved == true
-            IconButton(onClick = onToggleSave) {
-                Icon(
-                    imageVector = if (saved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription =
-                        stringResource(if (saved) R.string.content_desc_remove_from_library else R.string.content_desc_save_to_library),
-                    tint = if (saved) VinylCopper else VinylTextSecondary,
-                )
-            }
+            SaveHeart(saved, onToggleSave, onOpenPlaylists)
             IconButton(onClick = onTogglePlayPause) {
                 Icon(
                     imageVector = if (nowPlaying.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,

@@ -17,6 +17,19 @@
     <!-- Shared content descriptions -->
     <string name="content_desc_spotify_logo">Spotify logo</string>
     <string name="content_desc_remove_from_library">Remove from saved library</string>
+    <string name="content_desc_add_to_playlist">Add to a playlist</string>
+    <string name="playlist_picker_title">Add to a playlist</string>
+    <string name="playlist_picker_search_hint">Search playlists</string>
+    <string name="playlist_picker_empty">No editable playlist.</string>
+    <string name="playlist_picker_no_match">No matching playlist.</string>
+    <string name="playlist_picker_load_failed">Couldn\'t load your playlists.</string>
+    <string name="playlist_picker_added">Added to \u201c%1$s\u201d</string>
+    <string name="playlist_picker_needs_reconnect">Spotify refused: sign out and back in to allow playlist changes.</string>
+    <string name="playlist_picker_failed">Couldn\'t add the track to the playlist.</string>
+    <plurals name="playlist_picker_track_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
     <string name="content_desc_save_to_library">Save to library</string>
     <string name="content_desc_play">Play</string>
     <string name="content_desc_pause">Pause</string>

@@ -64,6 +64,7 @@ import org.vander.android.vinylify.feature.connection.SessionViewModel
 import org.vander.android.vinylify.feature.player.MiniPlayer
 import org.vander.android.vinylify.feature.player.PlayerRoute
 import org.vander.android.vinylify.feature.player.PlayerViewModel
+import org.vander.android.vinylify.feature.player.PlaylistPickerHost
 import org.vander.android.vinylify.navigation.AppNavHost
 import org.vander.android.vinylify.navigation.BottomBar
 import org.vander.android.vinylify.navigation.LocalDestinationScope
@@ -127,7 +128,10 @@ fun AppRoot(session: SessionViewModel) {
     // Hors du slot MiniPlayer : la reconnexion doit aussi jouer sur les écrans qui ne l'affichent pas,
     // Lecteur et Paroles compris, où une liaison coupée en arrière-plan laissait toutes les touches muettes.
     if (mainGraphEntry != null) {
-        ReconnectPlayerEffect(hiltViewModel<PlayerViewModel>(mainGraphEntry))
+        val player = hiltViewModel<PlayerViewModel>(mainGraphEntry)
+        ReconnectPlayerEffect(player)
+        // Une seule fenêtre pour le cœur du Lecteur comme celui du MiniPlayer.
+        PlaylistPickerHost(player, snack)
     }
 
     val links = remember(navController) { navController.mediaLinks() }
@@ -162,6 +166,7 @@ fun AppRoot(session: SessionViewModel) {
                             onSkipNext = player::skipNext,
                             onPreviousTrack = player::previousTrack,
                             onRetryConnect = player::retryConnect,
+                            onOpenPlaylists = player::openPlaylistPicker,
                         )
                     }
                 },

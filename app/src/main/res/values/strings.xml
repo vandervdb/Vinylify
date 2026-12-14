@@ -18,6 +18,19 @@
     <string name="content_desc_spotify_logo">Logo Spotify</string>
     <string name="content_desc_remove_from_library">Retirer de la bibliothèque</string>
     <string name="content_desc_save_to_library">Ajouter à la bibliothèque</string>
+    <string name="content_desc_add_to_playlist">Ajouter à une playlist</string>
+    <string name="playlist_picker_title">Ajouter à une playlist</string>
+    <string name="playlist_picker_search_hint">Rechercher une playlist</string>
+    <string name="playlist_picker_empty">Aucune playlist modifiable.</string>
+    <string name="playlist_picker_no_match">Aucune playlist ne correspond.</string>
+    <string name="playlist_picker_load_failed">Impossible de charger tes playlists.</string>
+    <string name="playlist_picker_added">Ajouté à « %1$s »</string>
+    <string name="playlist_picker_needs_reconnect">Spotify refuse : déconnecte-toi puis reconnecte-toi pour autoriser la modification des playlists.</string>
+    <string name="playlist_picker_failed">Impossible d\'ajouter le titre à la playlist.</string>
+    <plurals name="playlist_picker_track_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
     <string name="content_desc_play">Lecture</string>
     <string name="content_desc_pause">Pause</string>
     <string name="content_desc_playlist_playing">%1$s, en cours de lecture</string>
