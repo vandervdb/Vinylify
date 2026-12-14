@@ -421,6 +421,17 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `une playlist rendue deux fois n'apparait qu'une fois`() {
+        client.userPlaylists = listOf(playlist("a", "fake-user"), playlist("a", "fake-user"))
+        val subject = playingViewModel()
+        player.emitNowPlaying(nowPlaying())
+
+        subject.openPlaylistPicker()
+
+        assertEquals(listOf("a"), subject.picker.value!!.playlists.map { it.name })
+    }
+
+    @Test
     fun `sans titre joue la fenetre ne s'ouvre pas`() {
         val subject = playingViewModel()
 

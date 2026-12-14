@@ -186,7 +186,9 @@ class PlayerViewModel
                             _picker.update { it?.copy(loading = false, failed = true) }
                             return@launch
                         }
-                        editable += page.playlists.filter { it.isEditableBy(me) }
+                        // Une playlist peut revenir sur deux pages si la liste bouge pendant la lecture.
+                        val known = editable.mapTo(HashSet()) { it.id }
+                        editable += page.playlists.filter { it.isEditableBy(me) && known.add(it.id) }
                         _picker.update { it?.copy(playlists = editable.toList()) }
                         offset = page.nextOffset
                     }
