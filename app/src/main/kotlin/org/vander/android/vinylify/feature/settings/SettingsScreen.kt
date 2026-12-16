@@ -226,16 +226,9 @@ private fun StatRow(
     }
 }
 
-/** « 12 h 05 » au-delà d'une heure, « 42 min » en deçà. */
+/** Toujours en minutes, « 42 min » comme « 725 min ». */
 @Composable
-private fun formatListeningTime(ms: Long): String {
-    val minutes = ms / 60_000
-    return if (minutes >= 60) {
-        stringResource(R.string.settings_stats_duration_hm, minutes / 60, minutes % 60)
-    } else {
-        stringResource(R.string.settings_stats_duration_m, minutes)
-    }
-}
+private fun formatListeningTime(ms: Long): String = stringResource(R.string.settings_stats_duration_m, ms / 60_000)
 
 @Composable
 private fun SectionLabel(text: String) {
